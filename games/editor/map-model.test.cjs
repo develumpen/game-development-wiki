@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
   const {cellLine,floodCells,layerValue,writeCell}=await import('./map-model.js');
   const {compileProject,}=await import('../engine/project.js');
   const {blockedTile}=await import('../engine/world.js');
-  const p=require('../innsmouth/project.json'), m=p.world.maps.town;
+  const p=require('../willowbrook/project.json'), m=p.world.maps.town;
   assert.deepEqual(cellLine([0,0],[4,2]),[[0,0],[1,1],[2,1],[3,2],[4,2]]);
   assert.deepEqual(cellLine([4,2],[0,0]).at(-1),[0,0]);
   const sample={tiles:['...','.#.','...']};
