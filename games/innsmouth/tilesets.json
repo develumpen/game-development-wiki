@@ -34,24 +34,32 @@
     "H": {
       "solid": true,
       "minimap": 1
+    },
+    "P": {
+      "solid": false,
+      "minimap": 5
+    },
+    "F": {
+      "solid": false,
+      "minimap": 4
     }
   },
   "sets": {
     "town": {
       "floor": {
-        "image": "scenery",
+        "image": "Grass_Middle",
         "rect": [
-          80,
+          0,
           0,
           16,
           16
         ]
       },
       "variant": {
-        "image": "scenery",
+        "image": "Grass_Middle",
         "rect": [
-          80,
-          16,
+          0,
+          0,
           16,
           16
         ]
@@ -67,148 +75,28 @@
           ]
         },
         "~": {
-          "image": "atlas",
-          "rect": [
-            72,
-            72,
-            16,
-            16
-          ]
-        }
-      },
-      "decorations": {
-        "H": {
-          "image": "scenery",
+          "image": "Water_Middle",
           "rect": [
             0,
             0,
-            48,
-            32
-          ],
-          "anchor": "group",
-          "offset": [
-            0,
-            0
-          ]
-        },
-        "T": {
-          "image": "scenery",
-          "rect": [
-            48,
-            0,
-            24,
-            32
-          ],
-          "offset": [
-            -4,
-            -16
-          ]
-        }
-      }
-    },
-    "harbor": {
-      "floor": {
-        "image": "atlas",
-        "rect": [
-          48,
-          96,
-          16,
-          16
-        ]
-      },
-      "variant": {
-        "image": "atlas",
-        "rect": [
-          48,
-          96,
-          16,
-          16
-        ]
-      },
-      "tiles": {
-        "#": {
-          "image": "atlas",
-          "rect": [
-            72,
-            96,
             16,
             16
           ]
         },
-        "~": {
-          "image": "atlas",
-          "rect": [
-            72,
-            72,
-            16,
-            16
-          ]
-        }
-      },
-      "decorations": {
-        "H": {
-          "image": "scenery",
+        "P": {
+          "image": "Path_Middle",
           "rect": [
             0,
             0,
-            48,
-            32
-          ],
-          "anchor": "group",
-          "offset": [
-            0,
-            0
-          ]
-        },
-        "T": {
-          "image": "scenery",
-          "rect": [
-            48,
-            0,
-            24,
-            32
-          ],
-          "offset": [
-            -4,
-            -16
-          ]
-        }
-      }
-    },
-    "interior": {
-      "floor": {
-        "image": "atlas",
-        "rect": [
-          24,
-          96,
-          16,
-          16
-        ]
-      },
-      "variant": {
-        "image": "atlas",
-        "rect": [
-          72,
-          120,
-          16,
-          16
-        ]
-      },
-      "tiles": {
-        "#": {
-          "image": "atlas",
-          "rect": [
-            72,
-            96,
             16,
             16
           ]
         },
-        "~": {
-          "image": "atlas",
+        "F": {
+          "image": "FarmLand_Tile",
           "rect": [
-            72,
-            72,
+            16,
+            16,
             16,
             16
           ]

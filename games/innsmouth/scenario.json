@@ -1,104 +1,78 @@
 {
-  "title": "The Bells of Innsmouth",
-  "hp": 32,
-  "attack": 6,
-  "moveSpeed": 3,
+  "title": "Willowbrook",
+  "hp": 40,
+  "attack": 8,
+  "moveSpeed": 4,
   "spawn": {
     "map": "town",
-    "x": 2,
-    "y": 9
+    "x": 11,
+    "y": 10
   },
   "bag": {
     "tonic": 3
   },
   "items": {
     "tonic": {
-      "name": "Medicine",
-      "heal": 18
+      "name": "Healing potion",
+      "heal": 20
     },
-    "ledger": {
-      "name": "Harbor ledger"
+    "seeds": {
+      "name": "Seed pouch"
     },
-    "key": {
-      "name": "Iron key"
-    },
-    "letter": {
-      "name": "Research notes"
-    },
-    "manifest": {
-      "name": "Cargo manifest"
-    },
-    "clapper": {
-      "name": "Bell clapper"
+    "sunstone": {
+      "name": "Sunstone"
     }
   },
   "quests": {
-    "missing": "Find the missing researcher",
-    "bells": "Silence the midnight bell"
+    "seeds": "Recover the seeds",
+    "ruins": "The lost sunstone",
+    "sheep": "Find the lost sheep"
   },
   "questHints": {
-    "missing": [
+    "seeds": [
       {
         "when": {
-          "flag": "chapel"
+          "flag": "slimeDown"
         },
-        "text": "Enter the chapel from the northeast harbor exit. Search its northwest corner for Ellis."
+        "text": "Return the seeds to the mayor in Willowbrook."
       },
       {
-        "when": {
-          "flag": "ledgerFound"
-        },
-        "text": "Return the harbor ledger to Mrs. Ward in Innsmouth square."
-      },
-      {
-        "when": {
-          "flag": "manifestFound"
-        },
-        "text": "Return to the chest in the northeast fishery. Defeat its robed guard if needed."
-      },
-      {
-        "when": {
-          "flag": "cult58"
-        },
-        "text": "The fishery chest needs a cargo manifest. Search the warehouse through the southeast exit. Look for a clue to the strongbox code."
-      },
-      {
-        "text": "Leave the square to the east. The fishery is at the southeast harbor exit. Defeat its guard and inspect the northeast chest."
+        "text": "Go east to Fernwood and defeat the slime near the east path."
       }
     ],
-    "bells": [
+    "ruins": [
       {
         "when": {
-          "flag": "clapperFound"
+          "flag": "skeletonDown"
         },
-        "text": "Return to the chapel bell in the northeast corner. Defeat the bell keeper if he still stands."
+        "text": "Return the sunstone to the mayor."
       },
+      {
+        "text": "Follow the north road in Fernwood to the ruins. Defeat the guardian."
+      }
+    ],
+    "sheep": [
       {
         "when": {
-          "flag": "rescued"
+          "flag": "sheepFound"
         },
-        "text": "Enter the crypt through the southeast chapel exit. Find the clapper in the northeast and defeat its guardian."
+        "text": "Return to the farmer in Sunny Farm."
       },
       {
-        "text": "Enter the chapel from the northeast harbor exit. Find Ellis in the northwest before investigating the bell."
+        "text": "Find the sheep east of the northern pond in Fernwood."
       }
     ]
   },
   "enemies": {
-    "cult": {
-      "name": "Cultist",
-      "hp": 18,
+    "slime": {
+      "name": "Slime",
+      "hp": 24,
       "attack": 3
     },
-    "fish": {
-      "name": "Reef walker",
-      "hp": 24,
-      "attack": 4
-    },
-    "keeper": {
-      "name": "Bell keeper",
-      "hp": 30,
-      "attack": 4
+    "skeleton": {
+      "name": "Skeleton",
+      "hp": 40,
+      "attack": 5
     }
   }
 }

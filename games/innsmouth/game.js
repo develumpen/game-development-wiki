@@ -4,6 +4,7 @@ import {drawWorldMap,drawMinimap} from '../engine/maps.js';
 import {drawTerrain,loadTileImages} from '../engine/world.js';
 import {compileProject,readProject} from '../engine/project.js';
 const response=await fetch(new URL('./project.json',import.meta.url));if(!response.ok)throw Error('Cannot load project');const defaultProject=await response.json();
+import {drawAnimatedSprite} from '../engine/animation.js';
 import {createArt} from './assets.js';
 export function mount(container){
  const host=document.createElement('div'),file=document.createElement('input'),status=document.createElement('p');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Import game project');container.append('Import game project: ',file,status,host);let active=mountProject(host,defaultProject);
@@ -96,7 +97,7 @@ function drawJournal(){
  const records=g.enemyRecords(),total=records.reduce((n,e)=>n+e.count,0);text('TOTAL DEFEATED: '+total,10,35);
  if(!records.length)text('No enemies defeated yet.',10,58);
  const start=Math.max(0,Math.min(journalCursor,records.length-3));
- records.slice(start,start+3).forEach((e,i)=>{const y=48+i*29;art.sprite(e.id,10,y-2);line(e.name+' X'+e.count,40,y);line('HP '+e.hp+'  ATK '+e.attack,40,y+11);});
+ records.slice(start,start+3).forEach((e,i)=>{const y=48+i*29;sprite(e.id,10,y-2);line(e.name+' X'+e.count,40,y);line('HP '+e.hp+'  ATK '+e.attack,40,y+11);});
  }
  text(journalPage==='replay'?'A NEXT  LEFT PREV  B BACK':'A SELECT  B BACK',10,142);
 }
@@ -138,6 +139,7 @@ function drawMenu(){
  if(menuNote)wrap(menuNote,35).forEach((l,i)=>text(l,10,115+i*8));
  text(menu==='title'?'A CONFIRM':'A CONFIRM  B BACK',10,142);
 }
+function sprite(id,x,y,scale=1,step=0){if(!drawAnimatedSprite(ctx,ui.animations?.[id],tileImages,x+12*scale,y+24*scale,last/1000,scale))art.sprite(id,x,y,scale,step);}
 function render(){if(!spriteImage.complete||!spriteImage.naturalWidth||Object.values(tileImages).some(i=>!i.complete||!i.naturalWidth)){art.rect(0,0,W,H,0);text(spriteImage.complete&&Object.values(tileImages).every(i=>i.complete)?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
 const cx=clamp(Math.round((s.x+.5)*T-W/2),0,Math.max(0,m.tiles[0].length*T-W));
 const cy=clamp(Math.round((s.y+.5)*T-65),0,Math.max(0,m.tiles.length*T-130));
@@ -145,13 +147,13 @@ ctx.save();ctx.beginPath();ctx.rect(0,12,W,130);ctx.clip();
 drawTerrain(ctx,m,d.tileset,tileImages,cx,cy,12);
 const heroId=g.facing[1]<0?'back':g.facing[1]>0?'hero':g.facing[0]<0?'left':'right';
 const entities=[...g.events(),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
-for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.player){art.rect(x-5,y-2,10,2,1);}art.sprite(o.sprite,x-12,y-24,1,o.player?phase:0);}
+for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.player){art.rect(x-5,y-2,10,2,1);}sprite(o.sprite,x-12,y-24,1,o.player?phase:0);}
 ctx.restore();
 if(g.mode==='world'&&!menu)drawMinimap(g,art,W);
 art.rect(0,142,W,18,0);text(g.mode==='world'&&g.nearbyEvent()?'A INTERACT B BAG START MENU':'A TALK B BAG START MENU',3,148,3);
 
 if(g.mode==='dialog'){box(2,103,236,55);wrap(g.lines[0]).forEach((l,i)=>text(l,7,110+i*10));text('A >',214,146);}
-if(g.mode==='combat'){art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);art.sprite(g.enemyId,84,14,3);box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);wrap(g.message,36).forEach((l,i)=>text(l,7,109+i*8));g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
+if(g.mode==='combat'){art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);sprite(g.enemyId,84,14,3);box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);wrap(g.message,36).forEach((l,i)=>text(l,7,109+i*8));g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
 if(g.mode==='journal')drawJournal();
 if(g.mode==='bag'){box(5,15,230,140);text('INVENTORY',10,22);const rows=bagRows(),start=Math.max(0,bagCursor-7);rows.slice(start,start+8).forEach((o,i)=>text((start+i===bagCursor?'> ':'  ')+(o==='World map'?o:d.items[o].name+' x'+g.count(o)),10,40+i*12));text('A use / B close',10,140);}
 if(g.mode==='choice'){box(5,15,230,140);text('CHOOSE',10,22);g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,10,40+i*12));}

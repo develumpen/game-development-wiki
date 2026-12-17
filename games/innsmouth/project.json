@@ -1,107 +1,81 @@
 {
   "version": 1,
-  "id": "innsmouth",
+  "id": "willowbrook",
   "scenario": {
-    "title": "The Bells of Innsmouth",
-    "hp": 32,
-    "attack": 6,
-    "moveSpeed": 3,
+    "title": "Willowbrook",
+    "hp": 40,
+    "attack": 8,
+    "moveSpeed": 4,
     "spawn": {
       "map": "town",
-      "x": 2,
-      "y": 9
+      "x": 11,
+      "y": 10
     },
     "bag": {
       "tonic": 3
     },
     "items": {
       "tonic": {
-        "name": "Medicine",
-        "heal": 18
+        "name": "Healing potion",
+        "heal": 20
       },
-      "ledger": {
-        "name": "Harbor ledger"
+      "seeds": {
+        "name": "Seed pouch"
       },
-      "key": {
-        "name": "Iron key"
-      },
-      "letter": {
-        "name": "Research notes"
-      },
-      "manifest": {
-        "name": "Cargo manifest"
-      },
-      "clapper": {
-        "name": "Bell clapper"
+      "sunstone": {
+        "name": "Sunstone"
       }
     },
     "quests": {
-      "missing": "Find the missing researcher",
-      "bells": "Silence the midnight bell"
+      "seeds": "Recover the seeds",
+      "ruins": "The lost sunstone",
+      "sheep": "Find the lost sheep"
     },
     "questHints": {
-      "missing": [
+      "seeds": [
         {
           "when": {
-            "flag": "chapel"
+            "flag": "slimeDown"
           },
-          "text": "Enter the chapel from the northeast harbor exit. Search its northwest corner for Ellis."
+          "text": "Return the seeds to the mayor in Willowbrook."
         },
         {
-          "when": {
-            "flag": "ledgerFound"
-          },
-          "text": "Return the harbor ledger to Mrs. Ward in Innsmouth square."
-        },
-        {
-          "when": {
-            "flag": "manifestFound"
-          },
-          "text": "Return to the chest in the northeast fishery. Defeat its robed guard if needed."
-        },
-        {
-          "when": {
-            "flag": "cult58"
-          },
-          "text": "The fishery chest needs a cargo manifest. Search the warehouse through the southeast exit. Look for a clue to the strongbox code."
-        },
-        {
-          "text": "Leave the square to the east. The fishery is at the southeast harbor exit. Defeat its guard and inspect the northeast chest."
+          "text": "Go east to Fernwood and defeat the slime near the east path."
         }
       ],
-      "bells": [
+      "ruins": [
         {
           "when": {
-            "flag": "clapperFound"
+            "flag": "skeletonDown"
           },
-          "text": "Return to the chapel bell in the northeast corner. Defeat the bell keeper if he still stands."
+          "text": "Return the sunstone to the mayor."
         },
+        {
+          "text": "Follow the north road in Fernwood to the ruins. Defeat the guardian."
+        }
+      ],
+      "sheep": [
         {
           "when": {
-            "flag": "rescued"
+            "flag": "sheepFound"
           },
-          "text": "Enter the crypt through the southeast chapel exit. Find the clapper in the northeast and defeat its guardian."
+          "text": "Return to the farmer in Sunny Farm."
         },
         {
-          "text": "Enter the chapel from the northeast harbor exit. Find Ellis in the northwest before investigating the bell."
+          "text": "Find the sheep east of the northern pond in Fernwood."
         }
       ]
     },
     "enemies": {
-      "cult": {
-        "name": "Cultist",
-        "hp": 18,
+      "slime": {
+        "name": "Slime",
+        "hp": 24,
         "attack": 3
       },
-      "fish": {
-        "name": "Reef walker",
-        "hp": 24,
-        "attack": 4
-      },
-      "keeper": {
-        "name": "Bell keeper",
-        "hp": 30,
-        "attack": 4
+      "skeleton": {
+        "name": "Skeleton",
+        "hp": 40,
+        "attack": 5
       }
     }
   },
@@ -109,1136 +83,569 @@
     "version": 1,
     "maps": {
       "town": {
-        "name": "Innsmouth square",
-        "tiles": [
-          "################",
-          "#HHH....HHH....#",
-          "#HHH....HHH....#",
-          "#..............#",
-          "#..TT.....TT...#",
-          "#..............#",
-          "#HHH....HHH....#",
-          "#HHH....HHH....#",
-          "#..............#",
-          "#..............#",
-          "################"
-        ],
-        "events": [
-          {
-            "x": 2,
-            "y": 8,
-            "sprite": "ward",
-            "nodes": [
-              {
-                "lines": [
-                  "MRS. WARD",
-                  "Dr. Ellis vanished last night.",
-                  "He rented the room above my shop.",
-                  "Every night he heard a bell from the sea.",
-                  "He was tracing shipments to the old fishery.",
-                  "Find the harbor ledger. The docks lie east.",
-                  "Avoid the watchmen. They serve no law."
-                ],
-                "effects": [
-                  {
-                    "quest": "missing",
-                    "status": "active"
-                  },
-                  {
-                    "flag": "brief"
-                  }
-                ],
-                "when": {
-                  "not": "brief"
-                },
-                "journalTitle": "Mrs. Ward - missing researcher"
-              },
-              {
-                "lines": [
-                  "The east road leads to the docks.",
-                  "Bring back the ledger."
-                ],
-                "effects": [],
-                "when": {
-                  "not": "ledgerFound"
-                }
-              },
-              {
-                "lines": [
-                  "You found the ledger!",
-                  "Ellis is held beneath the chapel.",
-                  "Take this key. Stop their midnight bell."
-                ],
-                "effects": [
-                  {
-                    "flag": "chapel"
-                  },
-                  {
-                    "quest": "missing",
-                    "status": "Rescue Ellis"
-                  },
-                  {
-                    "quest": "bells",
-                    "status": "active"
-                  },
-                  {
-                    "item": "key"
-                  },
-                  {
-                    "item": "tonic",
-                    "n": 2
-                  },
-                  {
-                    "heal": 32
-                  }
-                ],
-                "when": {
-                  "not": "chapel"
-                },
-                "journalTitle": "Mrs. Ward - chapel key"
-              },
-              {
-                "lines": [
-                  "The chapel is north of the docks.",
-                  "Do not let the bell ring."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ]
-          },
-          {
-            "x": 7,
-            "y": 3,
-            "sprite": "npc",
-            "nodes": [
-              {
-                "lines": [
-                  "FISHERMAN",
-                  "The sea has been still for days.",
-                  "Yet something walks beneath the pier.",
-                  "The dockmen call their cargo SALT.",
-                  "Remember that word if you find a locked strongbox."
-                ],
-                "effects": [],
-                "when": {},
-                "journalTitle": "Fisherman - cargo code",
-                "journalQuests": [
-                  "missing"
-                ]
-              }
-            ]
-          },
-          {
-            "x": 12,
-            "y": 8,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A discarded medical kit."
-                ],
-                "effects": [
-                  {
-                    "item": "tonic"
-                  },
-                  {
-                    "flag": "townKit"
-                  }
-                ],
-                "when": {}
-              }
-            ],
-            "when": {
-              "not": "townKit"
-            }
-          },
-          {
-            "x": 14,
-            "y": 5,
-            "pass": true,
-            "to": {
-              "map": "docks",
-              "x": 2,
-              "y": 5
-            },
-            "when": {
-              "flag": "brief"
-            },
-            "sprite": "door"
-          }
-        ],
+        "name": "Willowbrook",
+        "tileset": "town",
         "world": {
-          "x": 30,
-          "y": 82,
-          "label": "Square"
+          "x": 0,
+          "y": 0
         },
-        "tileset": "town"
-      },
-      "docks": {
-        "name": "Harbor",
         "tiles": [
-          "################",
-          "#~~~~~~~~~~~~~~#",
-          "#..............#",
-          "#..##...##.....#",
-          "#..##...##.....#",
-          "#..............#",
-          "#..##...##.....#",
-          "#..##...##.....#",
-          "#..............#",
-          "#..............#",
-          "################"
+          "TTTTTTTTTTTTTTTTTTTTTTTT",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..HHH.....P...HHH.....T",
+          "T..HHH.....P...HHH.....T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "PPPPPPPPPPPPPPPPPPPPPPPP",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P....HHH....T",
+          "T..........P....HHH....T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "TTTTTTTTTTTTTTTTTTTTTTTT"
         ],
         "events": [
           {
-            "x": 1,
-            "y": 5,
-            "pass": true,
-            "to": {
-              "map": "town",
-              "x": 13,
-              "y": 5
-            },
-            "sprite": "door"
-          },
-          {
-            "x": 14,
-            "y": 2,
-            "pass": true,
-            "to": {
-              "map": "chapel",
-              "x": 2,
-              "y": 8
-            },
-            "when": {
-              "flag": "chapel"
-            },
-            "sprite": "door"
-          },
-          {
-            "x": 14,
-            "y": 8,
-            "pass": true,
-            "to": {
-              "map": "fishery",
-              "x": 2,
-              "y": 8
-            },
-            "sprite": "door"
-          },
-          {
-            "x": 6,
-            "y": 5,
-            "sprite": "cult",
-            "nodes": [
-              {
-                "lines": [
-                  "A dock watchman blocks the way.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "cult65"
-                  }
-                ],
-                "when": {},
-                "enemy": "cult"
-              }
-            ],
-            "when": {
-              "not": "cult65"
-            }
-          },
-          {
-            "x": 11,
-            "y": 8,
-            "sprite": "fish",
-            "nodes": [
-              {
-                "lines": [
-                  "A shape rises from the brine.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "fish118"
-                  }
-                ],
-                "when": {},
-                "enemy": "fish"
-              }
-            ],
-            "when": {
-              "not": "fish118"
-            }
-          },
-          {
-            "x": 5,
-            "y": 2,
-            "sprite": "sailor",
-            "nodes": [
-              {
-                "lines": [
-                  "OLD SAILOR",
-                  "The fishery is at the southeast pier.",
-                  "The chapel stands at the northeast end.",
-                  "Keep medicine close."
-                ],
-                "effects": [],
-                "when": {},
-                "journalTitle": "Old sailor - directions",
-                "journalQuests": [
-                  "missing"
-                ]
-              }
-            ]
-          },
-          {
-            "x": 10,
-            "y": 2,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A bottle of medicine."
-                ],
-                "effects": [
-                  {
-                    "item": "tonic"
-                  },
-                  {
-                    "flag": "dockKit"
-                  }
-                ],
-                "when": {}
-              }
-            ],
-            "when": {
-              "not": "dockKit"
-            }
-          }
-        ],
-        "world": {
-          "x": 105,
-          "y": 82,
-          "label": "Harbor"
-        },
-        "tileset": "harbor"
-      },
-      "fishery": {
-        "name": "Abandoned fishery",
-        "tiles": [
-          "################",
-          "#..............#",
-          "#..#####.......#",
-          "#......#.......#",
-          "#......#..###..#",
-          "#.........#....#",
-          "#..####...#....#",
-          "#..............#",
-          "#..............#",
-          "#..............#",
-          "################"
-        ],
-        "events": [
-          {
-            "x": 1,
-            "y": 8,
-            "pass": true,
-            "to": {
-              "map": "docks",
-              "x": 13,
-              "y": 8
-            },
-            "sprite": "door"
-          },
-          {
-            "x": 14,
+            "x": 0,
             "y": 9,
             "pass": true,
             "to": {
-              "map": "warehouse",
-              "x": 2,
-              "y": 13
-            },
-            "sprite": "door"
-          },
-          {
-            "x": 5,
-            "y": 8,
-            "sprite": "cult",
-            "nodes": [
-              {
-                "lines": [
-                  "A robed guard steps forward.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "cult58"
-                  }
-                ],
-                "when": {},
-                "enemy": "cult"
-              }
-            ],
-            "when": {
-              "not": "cult58"
-            }
-          },
-          {
-            "x": 12,
-            "y": 3,
-            "sprite": "fish",
-            "nodes": [
-              {
-                "lines": [
-                  "A reef walker bares its teeth.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "fish123"
-                  }
-                ],
-                "when": {},
-                "enemy": "fish"
-              }
-            ],
-            "when": {
-              "not": "fish123"
-            }
-          },
-          {
-            "x": 13,
-            "y": 1,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A guard has the key to this chest."
-                ],
-                "effects": [],
-                "when": {
-                  "not": "cult58"
-                }
-              },
-              {
-                "lines": [
-                  "The chest has an empty manifest slot.",
-                  "Search the warehouse to the southeast."
-                ],
-                "effects": [],
-                "when": {
-                  "not": "manifestFound"
-                },
-                "journalTitle": "Fishery chest - manifest",
-                "journalQuests": [
-                  "missing"
-                ]
-              },
-              {
-                "lines": [
-                  "The ledger lists human cargo.",
-                  "Ellis has been taken to the chapel.",
-                  "Return to Mrs. Ward in the square."
-                ],
-                "effects": [
-                  {
-                    "item": "ledger"
-                  },
-                  {
-                    "flag": "ledgerFound"
-                  }
-                ],
-                "when": {},
-                "journalTitle": "Harbor ledger",
-                "journalQuests": [
-                  "missing"
-                ]
-              }
-            ],
-            "when": {
-              "not": "ledgerFound"
-            }
-          },
-          {
-            "x": 2,
-            "y": 1,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A medicine bottle lies in the dust."
-                ],
-                "effects": [
-                  {
-                    "item": "tonic"
-                  },
-                  {
-                    "flag": "fishKit"
-                  }
-                ],
-                "when": {}
-              }
-            ],
-            "when": {
-              "not": "fishKit"
-            }
-          }
-        ],
-        "world": {
-          "x": 105,
-          "y": 118,
-          "label": "Fishery"
-        },
-        "tileset": "interior"
-      },
-      "chapel": {
-        "name": "Chapel undercroft",
-        "tiles": [
-          "################",
-          "#..............#",
-          "#..##....##....#",
-          "#..##....##....#",
-          "#..............#",
-          "#..##....##....#",
-          "#..##....##....#",
-          "#..............#",
-          "#..............#",
-          "#..............#",
-          "################"
-        ],
-        "events": [
-          {
-            "x": 1,
-            "y": 8,
-            "pass": true,
-            "to": {
-              "map": "docks",
-              "x": 13,
-              "y": 2
-            },
-            "sprite": "door"
-          },
-          {
-            "x": 14,
-            "y": 8,
-            "pass": true,
-            "to": {
-              "map": "crypt",
-              "x": 2,
-              "y": 13
-            },
-            "when": {
-              "flag": "rescued"
-            },
-            "sprite": "door"
-          },
-          {
-            "x": 5,
-            "y": 7,
-            "sprite": "cult",
-            "nodes": [
-              {
-                "lines": [
-                  "An initiate whispers a warning.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "cult57"
-                  }
-                ],
-                "when": {},
-                "enemy": "cult"
-              }
-            ],
-            "when": {
-              "not": "cult57"
-            }
-          },
-          {
-            "x": 9,
-            "y": 4,
-            "sprite": "fish",
-            "nodes": [
-              {
-                "lines": [
-                  "A pale guardian emerges.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "fish94"
-                  }
-                ],
-                "when": {},
-                "enemy": "fish"
-              }
-            ],
-            "when": {
-              "not": "fish94"
-            }
-          },
-          {
-            "x": 12,
-            "y": 2,
-            "sprite": "keeper",
-            "nodes": [
-              {
-                "lines": [
-                  "The bell keeper raises his staff.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "keeper122"
-                  },
-                  {
-                    "flag": "keeperDown"
-                  }
-                ],
-                "when": {},
-                "enemy": "keeper"
-              }
-            ],
-            "when": {
-              "not": "keeper122"
-            }
-          },
-          {
-            "x": 3,
-            "y": 1,
-            "sprite": "ellis",
-            "nodes": [
-              {
-                "lines": [
-                  "ELLIS",
-                  "You found me! The bell calls the reef walkers.",
-                  "They took its clapper into the crypt.",
-                  "The passage is at the southeast end.",
-                  "Recover the clapper and defeat the keeper.",
-                  "Destroy the ritual mechanism before midnight.",
-                  "Here are my notes and medicine."
-                ],
-                "effects": [
-                  {
-                    "item": "letter"
-                  },
-                  {
-                    "flag": "rescued"
-                  },
-                  {
-                    "quest": "missing",
-                    "status": "complete"
-                  },
-                  {
-                    "item": "tonic",
-                    "n": 2
-                  },
-                  {
-                    "heal": 32
-                  }
-                ],
-                "when": {},
-                "journalTitle": "Dr. Ellis - the ritual",
-                "journalQuests": [
-                  "bells"
-                ]
-              }
-            ],
-            "when": {
-              "not": "rescued"
-            }
-          },
-          {
-            "x": 13,
-            "y": 1,
-            "sprite": "bell",
-            "nodes": [
-              {
-                "lines": [
-                  "The bell is still bound to its clapper.",
-                  "Retrieve it from the crypt."
-                ],
-                "effects": [],
-                "when": {
-                  "not": "clapperFound"
-                }
-              },
-              {
-                "lines": [
-                  "The rope falls silent.",
-                  "Ellis escapes with the evidence.",
-                  "Dawn breaks over Innsmouth."
-                ],
-                "effects": [
-                  {
-                    "quest": "bells",
-                    "status": "complete"
-                  },
-                  {
-                    "end": true
-                  }
-                ],
-                "when": {
-                  "flag": "rescued"
-                },
-                "journalTitle": "The midnight bell"
-              },
-              {
-                "lines": [
-                  "Ellis is still trapped. Find him first."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "when": {
-              "flag": "keeperDown"
-            }
-          },
-          {
-            "x": 2,
-            "y": 5,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A sealed medical kit."
-                ],
-                "effects": [
-                  {
-                    "item": "tonic",
-                    "n": 2
-                  },
-                  {
-                    "flag": "chapelKit"
-                  }
-                ],
-                "when": {}
-              }
-            ],
-            "when": {
-              "not": "chapelKit"
-            }
-          }
-        ],
-        "world": {
-          "x": 105,
-          "y": 46,
-          "label": "Chapel"
-        },
-        "tileset": "interior"
-      },
-      "warehouse": {
-        "name": "Harbor warehouse",
-        "tiles": [
-          "########################",
-          "#......................#",
-          "#...#............#.....#",
-          "#...#...#####....#.....#",
-          "#...#............#.....#",
-          "#...#...#........#.....#",
-          "#...#...#........#.....#",
-          "#...#...#...######.....#",
-          "#...#...#........#.....#",
-          "#...#...#........#.....#",
-          "#...#...#........#..#..#",
-          "#...#...#...........#..#",
-          "#.......#...........#..#",
-          "#......................#",
-          "########################"
-        ],
-        "events": [
-          {
-            "x": 1,
-            "y": 13,
-            "pass": true,
-            "to": {
-              "map": "fishery",
-              "x": 13,
+              "map": "farm",
+              "x": 22,
               "y": 9
             },
             "sprite": "door"
           },
           {
-            "x": 3,
-            "y": 12,
-            "sprite": "sailor",
+            "x": 23,
+            "y": 9,
+            "pass": true,
+            "to": {
+              "map": "woods",
+              "x": 1,
+              "y": 9
+            },
+            "sprite": "door"
+          },
+          {
+            "x": 11,
+            "y": 7,
+            "sprite": "npc",
             "nodes": [
               {
                 "lines": [
-                  "A frightened porter hides behind a crate.",
-                  "The strongbox belongs to the midnight crew.",
-                  "Their cargo code is written somewhere in town.",
-                  "If you forget, their manifest mentions salt."
+                  "MAYOR",
+                  "Slimes stole our seed chest.",
+                  "Head east to Fernwood.",
+                  "Bring the seeds back to me."
+                ],
+                "effects": [
+                  {
+                    "quest": "seeds",
+                    "status": "active"
+                  },
+                  {
+                    "flag": "seedsStarted"
+                  }
+                ],
+                "when": {
+                  "not": "seedsStarted"
+                },
+                "journalTitle": "Mayor - stolen seeds"
+              },
+              {
+                "lines": [
+                  "You saved our planting season!",
+                  "The ruins north of Fernwood",
+                  "are haunted by a skeleton.",
+                  "Bring back its sunstone."
+                ],
+                "effects": [
+                  {
+                    "item": "seeds",
+                    "n": -1
+                  },
+                  {
+                    "quest": "seeds",
+                    "status": "complete"
+                  },
+                  {
+                    "quest": "ruins",
+                    "status": "active"
+                  },
+                  {
+                    "flag": "ruinsStarted"
+                  },
+                  {
+                    "heal": 40
+                  },
+                  {
+                    "item": "tonic",
+                    "n": 2
+                  }
+                ],
+                "when": {
+                  "item": "seeds"
+                },
+                "journalTitle": "Mayor - the ruins"
+              },
+              {
+                "lines": [
+                  "The sunstone is safe again!",
+                  "Willowbrook thanks you."
+                ],
+                "effects": [
+                  {
+                    "item": "sunstone",
+                    "n": -1
+                  },
+                  {
+                    "quest": "ruins",
+                    "status": "complete"
+                  },
+                  {
+                    "flag": "ruinsDone"
+                  }
+                ],
+                "when": {
+                  "item": "sunstone"
+                }
+              },
+              {
+                "lines": [
+                  "Thank you, adventurer."
                 ],
                 "effects": [],
-                "when": {},
-                "journalTitle": "Warehouse porter",
-                "journalQuests": [
-                  "missing"
-                ]
+                "when": {
+                  "flag": "ruinsDone"
+                }
+              },
+              {
+                "lines": [
+                  "Follow the east road."
+                ],
+                "effects": [],
+                "when": {}
+              }
+            ]
+          },
+          {
+            "x": 5,
+            "y": 10,
+            "sprite": "Chest",
+            "nodes": [
+              {
+                "lines": [
+                  "A chest of healing potions."
+                ],
+                "effects": [
+                  {
+                    "item": "tonic",
+                    "n": 2
+                  },
+                  {
+                    "flag": "chestOpened"
+                  }
+                ],
+                "when": {}
+              }
+            ],
+            "when": {
+              "not": "chestOpened"
+            }
+          }
+        ]
+      },
+      "farm": {
+        "name": "Sunny Farm",
+        "tileset": "town",
+        "world": {
+          "x": -1,
+          "y": 0
+        },
+        "tiles": [
+          "TTTTTTTTTTTTTTTTTTTTTTTT",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..FFFFFF..P..FFFFFF...T",
+          "T..FFFFFF..P..FFFFFF...T",
+          "T..FFFFFF..P..FFFFFF...T",
+          "T..FFFFFF..P..FFFFFF...T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "TPPPPPPPPPPPPPPPPPPPPPPP",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..HHH.....P...........T",
+          "T..HHH.....P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "TTTTTTTTTTTTTTTTTTTTTTTT"
+        ],
+        "events": [
+          {
+            "x": 23,
+            "y": 9,
+            "pass": true,
+            "to": {
+              "map": "town",
+              "x": 1,
+              "y": 9
+            },
+            "sprite": "door"
+          },
+          {
+            "x": 11,
+            "y": 7,
+            "sprite": "npc",
+            "nodes": [
+              {
+                "lines": [
+                  "FARMER",
+                  "My sheep wandered into Fernwood.",
+                  "Find her and tell me she is safe."
+                ],
+                "effects": [
+                  {
+                    "quest": "sheep",
+                    "status": "active"
+                  },
+                  {
+                    "flag": "sheepStarted"
+                  }
+                ],
+                "when": {
+                  "not": "sheepStarted"
+                }
+              },
+              {
+                "lines": [
+                  "You found her! Thank you."
+                ],
+                "effects": [
+                  {
+                    "quest": "sheep",
+                    "status": "complete"
+                  },
+                  {
+                    "flag": "sheepDone"
+                  },
+                  {
+                    "item": "tonic",
+                    "n": 2
+                  }
+                ],
+                "when": {
+                  "flag": "sheepFound",
+                  "not": "sheepDone"
+                }
+              },
+              {
+                "lines": [
+                  "The animals are doing well."
+                ],
+                "effects": [],
+                "when": {
+                  "flag": "sheepDone"
+                }
+              },
+              {
+                "lines": [
+                  "Look near the northern pond."
+                ],
+                "effects": [],
+                "when": {}
               }
             ]
           },
           {
             "x": 6,
             "y": 8,
-            "sprite": "cult",
+            "sprite": "Chicken",
             "nodes": [
               {
                 "lines": [
-                  "A smuggler reaches for his knife.",
-                  "You must go no further."
+                  "Cluck!"
                 ],
-                "effects": [
-                  {
-                    "flag": "cult68"
-                  }
-                ],
-                "when": {},
-                "enemy": "cult"
+                "effects": [],
+                "when": {}
               }
-            ],
-            "when": {
-              "not": "cult68"
-            }
+            ]
           },
           {
-            "x": 10,
-            "y": 10,
-            "sprite": "crate",
+            "x": 8,
+            "y": 12,
+            "sprite": "Cow",
             "nodes": [
               {
                 "lines": [
-                  "A torn label: SALT.",
-                  "The letters have been circled in red."
+                  "Moo!"
                 ],
-                "effects": [
-                  {
-                    "flag": "codeHint"
-                  }
-                ],
-                "when": {},
-                "journalTitle": "Cargo label",
-                "journalQuests": [
-                  "missing"
-                ]
+                "effects": [],
+                "when": {}
               }
             ]
           },
           {
             "x": 15,
-            "y": 5,
-            "sprite": "fish",
+            "y": 8,
+            "sprite": "Pig",
             "nodes": [
               {
                 "lines": [
-                  "A reef walker guards the inner storage room.",
-                  "You must go no further."
+                  "Oink!"
                 ],
-                "effects": [
-                  {
-                    "flag": "fish155"
-                  }
-                ],
-                "when": {},
-                "enemy": "fish"
-              }
-            ],
-            "when": {
-              "not": "fish155"
-            }
-          },
-          {
-            "x": 21,
-            "y": 2,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A locked strongbox. Three words are engraved.",
-                  "Which is the cargo code?"
-                ],
-                "journalTitle": "Warehouse strongbox",
-                "journalQuests": [
-                  "missing"
-                ],
-                "choices": [
-                  {
-                    "label": "SALT",
-                    "effects": [
-                      {
-                        "flag": "manifestFound"
-                      },
-                      {
-                        "item": "manifest"
-                      }
-                    ],
-                    "lines": [
-                      "The lock clicks.",
-                      "You take the cargo manifest.",
-                      "Return to the chest in the fishery."
-                    ]
-                  },
-                  {
-                    "label": "FOG",
-                    "lines": [
-                      "The lock refuses to turn."
-                    ]
-                  },
-                  {
-                    "label": "TIDE",
-                    "lines": [
-                      "The lock refuses to turn."
-                    ]
-                  }
-                ]
-              }
-            ],
-            "when": {
-              "not": "manifestFound"
-            }
-          },
-          {
-            "x": 10,
-            "y": 13,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A medical satchel."
-                ],
-                "effects": [
-                  {
-                    "item": "tonic",
-                    "n": 2
-                  },
-                  {
-                    "flag": "warehouseKit"
-                  }
-                ],
+                "effects": [],
                 "when": {}
               }
-            ],
-            "when": {
-              "not": "warehouseKit"
-            }
+            ]
+          },
+          {
+            "x": 18,
+            "y": 12,
+            "sprite": "Sheep",
+            "nodes": [
+              {
+                "lines": [
+                  "Baa!"
+                ],
+                "effects": [],
+                "when": {}
+              }
+            ]
           }
-        ],
-        "world": {
-          "x": 185,
-          "y": 118,
-          "label": "Warehouse"
-        },
-        "tileset": "interior"
+        ]
       },
-      "crypt": {
-        "name": "Flooded crypt",
+      "woods": {
+        "name": "Fernwood",
+        "tileset": "town",
+        "world": {
+          "x": 1,
+          "y": 0
+        },
         "tiles": [
-          "########################",
-          "#......................#",
-          "#...#.............#....#",
-          "#...#.............#....#",
-          "#...#...######....#....#",
-          "#...#.............#....#",
-          "#...#...#.........#....#",
-          "#...#...#.........#....#",
-          "#...#...#...#####.#....#",
-          "#...#...#.........#....#",
-          "#...#...#.........#....#",
-          "#.......#.........#....#",
-          "#.......#..............#",
-          "#......................#",
-          "########################"
+          "TTTTTTTTTTTPTTTTTTTTTTTT",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T....~~~~..P...........T",
+          "T....~~~~..P...........T",
+          "T....~~~~..P...........T",
+          "T....~~~~..P...........T",
+          "T....~~~~..P...........T",
+          "T..........P...........T",
+          "PPPPPPPPPPPPPPPPPPPPPPPT",
+          "T..........P...........T",
+          "T..........P...~~~~....T",
+          "T..........P...~~~~....T",
+          "T..........P...~~~~....T",
+          "T..........P...~~~~....T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "TTTTTTTTTTTTTTTTTTTTTTTT"
         ],
         "events": [
           {
-            "x": 1,
-            "y": 13,
+            "x": 0,
+            "y": 9,
             "pass": true,
             "to": {
-              "map": "chapel",
-              "x": 13,
-              "y": 8
+              "map": "town",
+              "x": 22,
+              "y": 9
             },
             "sprite": "door"
           },
           {
-            "x": 3,
-            "y": 11,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "Ellis scratched a warning into the wood.",
-                  "The guardians strike hardest every third turn.",
-                  "Guard when the enemy prepares a heavy blow."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ]
-          },
-          {
-            "x": 6,
-            "y": 7,
-            "sprite": "fish",
-            "nodes": [
-              {
-                "lines": [
-                  "Something crawls out of a burial niche.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "fish67"
-                  }
-                ],
-                "when": {},
-                "enemy": "fish"
-              }
-            ],
-            "when": {
-              "not": "fish67"
-            }
-          },
-          {
             "x": 11,
-            "y": 11,
-            "sprite": "cult",
-            "nodes": [
-              {
-                "lines": [
-                  "A chanting acolyte blocks the corridor.",
-                  "You must go no further."
-                ],
-                "effects": [
-                  {
-                    "flag": "cult1111"
-                  }
-                ],
-                "when": {},
-                "enemy": "cult"
-              }
-            ],
-            "when": {
-              "not": "cult1111"
-            }
+            "y": 0,
+            "pass": true,
+            "to": {
+              "map": "ruins",
+              "x": 11,
+              "y": 16
+            },
+            "sprite": "door"
           },
           {
-            "x": 14,
-            "y": 2,
-            "sprite": "crate",
-            "nodes": [
-              {
-                "lines": [
-                  "A copper inscription: THE SEA REMEMBERS.",
-                  "The ritual binds the bell to an ancient clapper."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ]
-          },
-          {
-            "x": 21,
+            "x": 13,
             "y": 5,
-            "sprite": "keeper",
+            "sprite": "Sheep",
             "nodes": [
               {
                 "lines": [
-                  "A crypt guardian protects the clapper.",
-                  "You must go no further."
+                  "Baa! The sheep is safe."
                 ],
                 "effects": [
                   {
-                    "flag": "keeper215"
+                    "flag": "sheepFound"
                   }
                 ],
-                "when": {},
-                "enemy": "keeper"
-              }
-            ],
-            "when": {
-              "not": "keeper215"
-            }
-          },
-          {
-            "x": 21,
-            "y": 2,
-            "sprite": "bell",
-            "nodes": [
-              {
-                "lines": [
-                  "The guardian is still watching."
-                ],
-                "effects": [],
                 "when": {
-                  "not": "keeper215"
-                }
+                  "flag": "sheepStarted"
+                },
+                "journalQuests": [
+                  "sheep"
+                ]
               },
               {
                 "lines": [
-                  "You prise the clapper free.",
-                  "The distant ringing stops for a moment.",
-                  "Return to the chapel bell."
+                  "A lost sheep."
                 ],
-                "effects": [
-                  {
-                    "flag": "clapperFound"
-                  },
-                  {
-                    "item": "clapper"
-                  }
-                ],
-                "when": {},
-                "journalTitle": "Crypt - recovered clapper",
-                "journalQuests": [
-                  "bells"
-                ]
+                "effects": [],
+                "when": {}
               }
-            ],
-            "when": {
-              "not": "clapperFound"
-            }
+            ]
           },
           {
-            "x": 10,
-            "y": 13,
-            "sprite": "crate",
+            "x": 16,
+            "y": 8,
+            "sprite": "slime",
             "nodes": [
               {
                 "lines": [
-                  "A dry bag of medicine."
+                  "A slime guards the seed chest!"
                 ],
                 "effects": [
                   {
-                    "item": "tonic",
-                    "n": 2
+                    "flag": "slimeDown"
                   },
                   {
-                    "flag": "cryptKit"
+                    "item": "seeds",
+                    "n": 1
                   }
                 ],
+                "when": {
+                  "flag": "seedsStarted"
+                },
+                "enemy": "slime",
+                "journalQuests": [
+                  "seeds"
+                ]
+              },
+              {
+                "lines": [
+                  "The slime looks restless."
+                ],
+                "effects": [],
                 "when": {}
               }
             ],
             "when": {
-              "not": "cryptKit"
+              "not": "slimeDown"
+            }
+          },
+          {
+            "x": 7,
+            "y": 12,
+            "sprite": "slime",
+            "nodes": [
+              {
+                "lines": [
+                  "A wild slime attacks!"
+                ],
+                "effects": [
+                  {
+                    "flag": "wildDown"
+                  },
+                  {
+                    "item": "tonic",
+                    "n": 1
+                  }
+                ],
+                "when": {},
+                "enemy": "slime"
+              }
+            ],
+            "when": {
+              "not": "wildDown"
             }
           }
-        ],
+        ]
+      },
+      "ruins": {
+        "name": "Old Ruins",
+        "tileset": "town",
         "world": {
-          "x": 185,
-          "y": 46,
-          "label": "Crypt"
+          "x": 1,
+          "y": -1
         },
-        "tileset": "interior"
+        "tiles": [
+          "TTTTTTTTTTTTTTTTTTTTTTTT",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T...######.P..######...T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "TPPPPPPPPPPPPPPPPPPPPPPT",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T...######.P..######...T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "T..........P...........T",
+          "TTTTTTTTTTTPTTTTTTTTTTTT"
+        ],
+        "events": [
+          {
+            "x": 11,
+            "y": 17,
+            "pass": true,
+            "to": {
+              "map": "woods",
+              "x": 11,
+              "y": 1
+            },
+            "sprite": "door"
+          },
+          {
+            "x": 11,
+            "y": 5,
+            "sprite": "skeleton",
+            "nodes": [
+              {
+                "lines": [
+                  "The skeleton raises its blade!"
+                ],
+                "effects": [
+                  {
+                    "flag": "skeletonDown"
+                  },
+                  {
+                    "item": "sunstone",
+                    "n": 1
+                  }
+                ],
+                "when": {
+                  "flag": "ruinsStarted"
+                },
+                "enemy": "skeleton",
+                "journalQuests": [
+                  "ruins"
+                ]
+              },
+              {
+                "lines": [
+                  "The guardian watches silently."
+                ],
+                "effects": [],
+                "when": {}
+              }
+            ],
+            "when": {
+              "not": "skeletonDown"
+            }
+          }
+        ]
       }
     }
   },
@@ -1278,24 +685,32 @@
       "H": {
         "solid": true,
         "minimap": 1
+      },
+      "P": {
+        "solid": false,
+        "minimap": 5
+      },
+      "F": {
+        "solid": false,
+        "minimap": 4
       }
     },
     "sets": {
       "town": {
         "floor": {
-          "image": "scenery",
+          "image": "Grass_Middle",
           "rect": [
-            80,
+            0,
             0,
             16,
             16
           ]
         },
         "variant": {
-          "image": "scenery",
+          "image": "Grass_Middle",
           "rect": [
-            80,
-            16,
+            0,
+            0,
             16,
             16
           ]
@@ -1311,148 +726,28 @@
             ]
           },
           "~": {
-            "image": "atlas",
-            "rect": [
-              72,
-              72,
-              16,
-              16
-            ]
-          }
-        },
-        "decorations": {
-          "H": {
-            "image": "scenery",
+            "image": "Water_Middle",
             "rect": [
               0,
               0,
-              48,
-              32
-            ],
-            "anchor": "group",
-            "offset": [
-              0,
-              0
-            ]
-          },
-          "T": {
-            "image": "scenery",
-            "rect": [
-              48,
-              0,
-              24,
-              32
-            ],
-            "offset": [
-              -4,
-              -16
-            ]
-          }
-        }
-      },
-      "harbor": {
-        "floor": {
-          "image": "atlas",
-          "rect": [
-            48,
-            96,
-            16,
-            16
-          ]
-        },
-        "variant": {
-          "image": "atlas",
-          "rect": [
-            48,
-            96,
-            16,
-            16
-          ]
-        },
-        "tiles": {
-          "#": {
-            "image": "atlas",
-            "rect": [
-              72,
-              96,
               16,
               16
             ]
           },
-          "~": {
-            "image": "atlas",
-            "rect": [
-              72,
-              72,
-              16,
-              16
-            ]
-          }
-        },
-        "decorations": {
-          "H": {
-            "image": "scenery",
+          "P": {
+            "image": "Path_Middle",
             "rect": [
               0,
               0,
-              48,
-              32
-            ],
-            "anchor": "group",
-            "offset": [
-              0,
-              0
-            ]
-          },
-          "T": {
-            "image": "scenery",
-            "rect": [
-              48,
-              0,
-              24,
-              32
-            ],
-            "offset": [
-              -4,
-              -16
-            ]
-          }
-        }
-      },
-      "interior": {
-        "floor": {
-          "image": "atlas",
-          "rect": [
-            24,
-            96,
-            16,
-            16
-          ]
-        },
-        "variant": {
-          "image": "atlas",
-          "rect": [
-            72,
-            120,
-            16,
-            16
-          ]
-        },
-        "tiles": {
-          "#": {
-            "image": "atlas",
-            "rect": [
-              72,
-              96,
               16,
               16
             ]
           },
-          "~": {
-            "image": "atlas",
+          "F": {
+            "image": "FarmLand_Tile",
             "rect": [
-              72,
-              72,
+              16,
+              16,
               16,
               16
             ]
@@ -1503,15 +798,15 @@
   },
   "presentation": {
     "intro": [
-      "INNSMOUTH, 1927",
-      "Find Mrs. Ward in the square.",
-      "A talks. B opens your bag.",
-      "Start saves. Select opens journal."
+      "WELCOME TO WILLOWBROOK",
+      "Speak to the mayor north of you.",
+      "Explore the farm and Fernwood.",
+      "A talks. B opens your bag."
     ],
-    "ending": "THE BELLS FALL SILENT",
-    "endingText": "Both quests complete.",
-    "defeat": "LOST IN THE FOG",
-    "defeatText": "Your investigation ends.",
+    "ending": "WILLOWBROOK IS SAFE",
+    "endingText": "Your adventure continues.",
+    "defeat": "YOU FAINTED",
+    "defeatText": "Load a save or try again.",
     "palette": [
       "#151e2b",
       "#394553",
@@ -1545,7 +840,115 @@
       "crate": 9,
       "bell": 10,
       "door": 11,
-      "ellis": 5
+      "ellis": 5,
+      "slime": 7,
+      "skeleton": 8
+    },
+    "animations": {
+      "Chicken": {
+        "image": "Chicken",
+        "frames": [
+          [
+            0,
+            0,
+            32,
+            32
+          ],
+          [
+            32,
+            0,
+            32,
+            32
+          ]
+        ],
+        "fps": 3,
+        "drawSize": [
+          32,
+          32
+        ]
+      },
+      "Cow": {
+        "image": "Cow",
+        "frames": [
+          [
+            0,
+            0,
+            32,
+            32
+          ],
+          [
+            32,
+            0,
+            32,
+            32
+          ]
+        ],
+        "fps": 3,
+        "drawSize": [
+          32,
+          32
+        ]
+      },
+      "Pig": {
+        "image": "Pig",
+        "frames": [
+          [
+            0,
+            0,
+            32,
+            32
+          ],
+          [
+            32,
+            0,
+            32,
+            32
+          ]
+        ],
+        "fps": 3,
+        "drawSize": [
+          32,
+          32
+        ]
+      },
+      "Sheep": {
+        "image": "Sheep",
+        "frames": [
+          [
+            0,
+            0,
+            32,
+            32
+          ],
+          [
+            32,
+            0,
+            32,
+            32
+          ]
+        ],
+        "fps": 3,
+        "drawSize": [
+          32,
+          32
+        ]
+      },
+      "Chest": {
+        "image": "Chest",
+        "frames": [
+          [
+            0,
+            0,
+            16,
+            16
+          ]
+        ],
+        "fps": 1,
+        "drawSize": [
+          16,
+          16
+        ]
+      }
     }
   }
 }
