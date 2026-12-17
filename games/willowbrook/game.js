@@ -13,7 +13,7 @@ export function mount(container){
  return {stop(){active?.stop?.();}};
 }
 export function mountProject(container,project){
-const d=compileProject(project),ui=project.presentation,tileImages=loadTileImages(d.tileset,import.meta.url),spriteImage=new Image();spriteImage.src=new URL(ui.spriteImage,import.meta.url).href;const g=new TileRPG(d),store=new RPGSaveStore(project.id==='innsmouth'?'innsmouth':'project-'+project.id);
+const d=compileProject(project),ui=project.presentation,tileImages=loadTileImages(d.tileset,import.meta.url),spriteImage=new Image();spriteImage.src=new URL(ui.spriteImage,import.meta.url).href;const g=new TileRPG(d),store=new RPGSaveStore(project.id==='willowbrook'?'willowbrook':'project-'+project.id);
 let mapOpen=false,bagCursor=0;
 let journalPage='home',journalCursor=0,journalQuest=null,journalReplay=null,journalLine=0;
 let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,phase=0;

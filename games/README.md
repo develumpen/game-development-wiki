@@ -1,6 +1,6 @@
 # Games
 
-Each game owns scenario data, assets and rendering. Shared systems live in `engine/`. Mount through the existing ConsoleWrapper. RPG event nodes are evaluated in order; conditions support flag, not and item. Effects support item/n, flag, quest/status, heal and end. Map gates use to: {map,x,y}; pass marks a walk-on event. Combat rewards apply only after victory. Add a new scenario by supplying maps, spawn, solid tiles, items, enemies, quests and player stats. No external assets are used by Innsmouth.
+Each game owns scenario data, assets and rendering. Shared systems live in `engine/`. Mount through the existing ConsoleWrapper. RPG event nodes are evaluated in order; conditions support flag, not and item. Effects support item/n, flag, quest/status, heal and end. Map gates use to: {map,x,y}; pass marks a walk-on event. Combat rewards apply only after victory. Add a new scenario by supplying maps, spawn, solid tiles, items, enemies, quests and player stats. No external assets are used by Willowbrook.
 
 ## Gameplay patterns
 
@@ -8,9 +8,9 @@ Each TileRPG instance owns an observer bus. Use `const off = game.bus.subscribe(
 
 See [Game Programming Patterns — JavaScript](../books/game-programming-patterns/index.md).
 
-## Innsmouth art and movement
+## Willowbrook art and movement
 
-The original raster atlas lives at `innsmouth/atlas.png` (24px sprite cells; 16px terrain cells). The game renderer uses nearest-neighbor sampling, a scrolling camera, depth ordering, and directional walk cycles. Simulation positions are fractional tile units; the renderer rounds to native pixels. Configure movement with `moveSpeed` (tiles per second). Run `node games/engine/rpg.test.cjs` for a deterministic story and engine regression test; it is not a substitute for a timed human playthrough.
+The original raster atlas lives at `willowbrook/atlas.png` (24px sprite cells; 16px terrain cells). The game renderer uses nearest-neighbor sampling, a scrolling camera, depth ordering, and directional walk cycles. Simulation positions are fractional tile units; the renderer rounds to native pixels. Configure movement with `moveSpeed` (tiles per second). Run `node games/engine/rpg.test.cjs` for a deterministic story and engine regression test; it is not a substitute for a timed human playthrough.
 
 ## Save and load
 

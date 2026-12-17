@@ -48,7 +48,7 @@ These guidelines apply to the whole repository and all future wiki edits, not ju
 - Pixel-art games must use an explicit native logical resolution, integer-coordinate drawing, nearest-neighbor sampling, and integer device-pixel presentation scaling wherever the viewport permits. Never use filtered resizing or CSS transforms on the game canvas.
 - Use bitmap glyphs for in-game text; do not rely on antialiased browser fonts at native pixel resolution.
 - Inspect actual rendered screenshots at desktop and mobile sizes and compare against supplied visual references before claiming visual fidelity or pixel-perfect output. Disclose any untested rendering paths.
-- For Innsmouth, use a muted Game Boy Advance-inspired palette and detailed original art, not monochrome placeholder graphics. Reference: https://www.reddit.com/r/PixelArt/comments/18kiacb/call_of_cthulhu_game_boy_mockup/ (inspiration only).
+- For Willowbrook, use a muted Game Boy Advance-inspired palette and detailed original art, not monochrome placeholder graphics. Reference: https://www.reddit.com/r/PixelArt/comments/18kiacb/call_of_cthulhu_game_boy_mockup/ (inspiration only).
 
 - For free-roaming JRPGs, use continuous time-based movement with normalized diagonals and collision; keep fractional simulation positions and snap only the rendered coordinates to logical pixels. Do not implement tile-by-tile stepping unless explicitly requested.
 
