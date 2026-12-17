@@ -35,3 +35,6 @@ footer{margin-top:55px;border-top:1px solid var(--line);padding-top:18px;color:v
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 .lab{background:var(--card);border:1px solid var(--line);margin:.6rem 0;border-radius:8px;padding:.6rem 1rem;min-width:0}.lab summary{cursor:pointer;color:var(--accent);font-weight:600}.lab iframe{display:block;width:100%;max-width:512px;aspect-ratio:1;border:0;margin:1rem auto}.lab pre{overflow:auto;max-height:32rem;font:14px/1.55 monospace}.main{min-width:0}.sidebar nav a{padding-block:5px}.sidebar .nav-heading{margin-top:15px}@media(max-width:780px){.sidebar .nav-heading{display:block;width:100%}.sidebar nav{max-height:14rem;overflow:auto}}
+/* Room for the square canvas and shared controls in embedded demos. */
+.lab{container-type:inline-size}
+.lab iframe{aspect-ratio:auto;height:740px;height:calc(min(100cqw, 512px) + 200px)}

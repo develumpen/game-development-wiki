@@ -1,0 +1,42 @@
+/* Compact handheld-inspired shell. No external assets. */
+.cw-shell {
+    box-sizing: border-box; width: 100%; max-width: 512px; margin: 0 auto;
+    padding: 12px; border: 1px solid #b9b5b0;
+    border-radius: 14px 14px 38px 14px; background: #e5e2dc;
+    color: #292a34; font: 600 13px/1 system-ui, sans-serif;
+    box-shadow: inset 0 -3px 0 #c7c3bd;
+}
+.cw-shell *, .cw-shell *::before, .cw-shell *::after { box-sizing: border-box; }
+.cw-screen { padding: 5px; border-radius: 7px 7px 15px 7px; background: #454653; }
+.cw-screen canvas { display: block; width: 100%; height: auto; margin: 0;
+    background: #20212a; image-rendering: pixelated; }
+.cw-controls { display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin: 10px 4px 0; }
+.cw-dpad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 1fr); flex: 0 1 132px; height: 132px; min-width: 0; }
+.cw-button { border: 0; padding: 0; margin: 0; background: #30313a; color: #fff;
+    font: inherit; cursor: pointer; touch-action: none; user-select: none;
+    -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent; box-shadow: inset 0 -3px 0 #0005; }
+.cw-button:focus-visible { outline: 3px solid #1767ad; outline-offset: 2px; z-index: 1; }
+.cw-button.is-down, .cw-button:active { filter: brightness(1.27); box-shadow: inset 0 2px 4px #0006; }
+.cw-dpad .cw-button { font-size: 21px; }
+.cw-up { grid-area: 1 / 2; border-radius: 7px 7px 0 0; }
+.cw-left { grid-area: 2 / 1; border-radius: 7px 0 0 7px; }
+.cw-right { grid-area: 2 / 3; border-radius: 0 7px 7px 0; }
+.cw-down { grid-area: 3 / 2; border-radius: 0 0 7px 7px; }
+.cw-center { grid-area: 2 / 2; background: #30313a; }
+.cw-face { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.cw-face .cw-button { width: 48px; height: 48px; border-radius: 50%;
+    background: #92244d; font-size: 17px; }
+.cw-face .cw-a { transform: translateY(-12px); }
+.cw-face .cw-b { transform: translateY(9px); }
+.cw-system { display: flex; justify-content: center; gap: 10px; margin-top: 4px; }
+.cw-system .cw-button { min-width: 68px; min-height: 44px; border-radius: 24px;
+    background: #555563; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 300px) {
+    .cw-shell { padding: 8px; }
+    .cw-controls { gap: 7px; margin-inline: 0; }
+    .cw-face { gap: 6px; }
+    .cw-face .cw-button { width: 44px; height: 44px; }
+}

@@ -45,7 +45,8 @@ The theme uses only local CSS, vanilla JavaScript, and Jekyll's built-in Liquid 
 - [Graphics & hardware](topics/gba-graphics.md)
 - [Level design & map analysis](topics/reference-maps.md)
 - [Code examples](topics/code-examples.md)
+- [Console Wrapper](topics/console-wrapper.md)
 
 ## Example credits
 
-The JavaScript in examples/ is from [Mozilla Developer Relations](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add), under [MPL 2.0](examples/LICENSE.txt). Art by Kenney (CC0). The preview HTML is local to this wiki.
+The original tilemap demo JavaScript in examples/ is from [Mozilla Developer Relations](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add), under [MPL 2.0](examples/LICENSE.txt). Art by Kenney (CC0). The preview HTML and shared Console Wrapper are local to this wiki. For every new canvas demo, use [the shared controller](topics/console-wrapper.md) rather than implementing separate touch buttons.
