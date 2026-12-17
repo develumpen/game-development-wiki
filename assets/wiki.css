@@ -46,3 +46,44 @@ footer{margin-top:55px;border-top:1px solid var(--line);padding-top:18px;color:v
 /* Code examples use the same neutral palette in both themes. */
 .content pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow:auto;max-width:100%;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
 .content pre code{font:inherit;background:none;padding:0}
+
+/* Shared article typography and Markdown elements. */
+.content{min-width:0;overflow-wrap:break-word}
+.content :is(h2,h3,h4,h5,h6){line-height:1.35;scroll-margin-top:1rem}
+.content h2{margin-top:2.2rem;padding-bottom:.35rem;border-bottom:1px solid var(--line)}
+.content h3{font-size:1.25rem;margin:1.65rem 0 .65rem}
+.content h4{font-size:1.08rem;margin:1.4rem 0 .5rem}
+.content h5,.content h6{font-size:1rem;margin:1.2rem 0 .5rem}
+.content :is(p,ul,ol,dl,blockquote,figure,pre,.table-scroll){margin-block:1rem}
+.content :is(ul,ol) :is(ul,ol){margin-block:.35rem}
+.content li::marker{color:var(--accent)}
+.content dt{font-weight:700;margin-top:.75rem}
+.content dd{margin-inline-start:1.25rem}
+.content blockquote{border-inline-start:4px solid var(--accent);background:var(--panel);padding:.65rem 1rem;color:var(--muted);border-radius:0 6px 6px 0}
+.content blockquote > :first-child{margin-top:0}
+.content blockquote > :last-child{margin-bottom:0}
+.content hr{border:0;border-top:1px solid var(--line);margin:2rem 0}
+.content :not(pre)>code{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:.08em .3em;font-size:.88em;overflow-wrap:anywhere}
+.content pre{white-space:pre;overflow-wrap:normal;tab-size:4}
+.content pre code{border:0;overflow-wrap:normal}
+.content :is(img,video,svg,canvas){max-width:100%;height:auto}
+.content figure{margin-inline:0}
+.content figcaption,.content caption{color:var(--muted);font-size:.875rem;line-height:1.5;padding:.5rem 0}
+.content details:not(.lab){border:1px solid var(--line);border-radius:6px;padding:.65rem 1rem;background:var(--card);margin:1rem 0}
+.content summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.content :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.content kbd{font: .85em ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--card);padding:.1em .35em}
+/* Keep native table semantics; scroll only the table on narrow screens. */
+.table-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:7px}
+.content table{width:100%;border-collapse:collapse;font-size:.9375rem;line-height:1.5;background:var(--card)}
+.content table th,.content table td{text-align:start;vertical-align:top;padding:.7rem .85rem;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+.content table th:last-child,.content table td:last-child{border-inline-end:0}
+.content table tr:last-child td{border-bottom:0}
+.content table th{background:var(--active);font-weight:700}
+.content table tbody tr:nth-child(even){background:var(--panel)}
+.content table td p:first-child{margin-top:0}
+.content table td p:last-child{margin-bottom:0}
+.content table :is(th,td){min-width:5rem}
+@media(max-width:1000px){.shell{grid-template-columns:235px minmax(0,1fr)}.main{padding-inline:clamp(20px,4vw,48px)}}
+@media(max-width:780px){.main{padding-inline:clamp(16px,4vw,30px)}.sidebar nav a{min-height:44px;display:flex;align-items:center}.search input{font-size:16px;min-height:44px}}
+@media(max-width:520px){body{line-height:1.65}.content h2{font-size:1.4rem}.content h3{font-size:1.15rem}.content pre{padding:12px;font-size:13px}.content table th,.content table td{padding:.6rem .7rem}.content table{font-size:.9rem}.content blockquote{padding:.5rem .8rem}}
