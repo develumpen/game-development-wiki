@@ -40,5 +40,17 @@
   <footer>Game Development Wiki · Markdown &amp; Jekyll</footer>
 </main>
 </div>
+<script>
+window.addEventListener('message', function (event) {
+  const data = event.data;
+  if (!data || data.type !== 'wiki-console-size' || !Number.isFinite(data.height) || data.height < 1 || data.height > 10000) return;
+  for (const frame of document.querySelectorAll('.console-demo iframe, .lab iframe')) {
+    if (frame.contentWindow === event.source) {
+      frame.style.height = Math.ceil(data.height) + 'px';
+      break;
+    }
+  }
+});
+</script>
 </body>
 </html>
