@@ -4,6 +4,7 @@ import './data.js';
 import {atlas,scenery,createArt} from './assets.js';
 export function mount(container){
 const d=Innsmouth,g=new TileRPG(d),store=new RPGSaveStore('innsmouth');
+let journalPage='home',journalCursor=0,journalQuest=null,journalReplay=null,journalLine=0;
 let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,phase=0;
 const W=240,H=160,T=16; const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function text(s,x,y,c=0){ctx.fillStyle=art.p[c];art.font(s,x,y,c);}
@@ -19,7 +20,7 @@ function menuOptions(){
 }
 function menuAction(action){
  if(action==='Resume'||action==='Back'){menu=null;return;}
- if(action==='Journal'){menu=null;g.button('select');return;}
+ if(action==='Journal'){menu=null;openJournal();return;}
  if(action==='New game'){intro();return;}
  if(action==='Continue'||action==='Load game'){
  const load=()=>{const result=store.load(g);slot=result;if(result.status==='ready'){menu=null;walk=0;phase=0;}else menuNote=result.status==='empty'?'No saved game.':result.message;};
@@ -30,6 +31,65 @@ function menuAction(action){
  const save=()=>{const result=store.save(g);slot=store.read(g);menuNote=result.status==='ready'?'Game saved.':result.message;};
  if(slot.status!=='empty'){confirmAction={kind:'save',run:save,back:menu};menu='confirm';menuCursor=0;menuNote='';}else save();
  }
+}
+function openJournal(){g.button('select');journalPage='home';journalCursor=0;journalQuest=null;journalReplay=null;journalLine=0;}
+function journalRows(){
+ if(journalPage==='home')return ['Quests','Defeated enemies'];
+ if(journalPage==='quests')return Object.keys(d.quests);
+ if(journalPage==='quest'){const q=g.questDetails(journalQuest);return ['Hint',...q.conversations.map((_,i)=>i)];}
+ return [];
+}
+function journalBack(){
+ if(journalPage==='home'){g.button('b');return;}
+ if(journalPage==='quests'||journalPage==='enemies'){journalCursor=journalPage==='enemies'?1:0;journalPage='home';return;}
+ if(journalPage==='quest'){journalPage='quests';journalCursor=Object.keys(d.quests).indexOf(journalQuest);return;}
+ journalPage='quest';journalCursor=0;
+}
+function journalButton(a){
+ if(a==='select'){g.button('select');return;}
+ if(a==='b'){journalBack();return;}
+ if(journalPage==='replay'){
+ const n=journalReplay.lines.length;
+ if(a==='a'||a==='right'||a==='down'){if(journalLine+1<n)journalLine++;else journalBack();}
+ if(a==='left'||a==='up')journalLine=Math.max(0,journalLine-1);
+ return;
+ }
+ if(journalPage==='hint'||journalPage==='enemies'){if(a==='a')journalBack();return;}
+ const rows=journalRows();
+ if(a==='up'||a==='down'){journalCursor=(journalCursor+(a==='up'?-1:1)+rows.length)%Math.max(rows.length,1);return;}
+ if(a!=='a'||!rows.length)return;
+ const selected=rows[journalCursor];
+ if(journalPage==='home'){journalPage=selected==='Quests'?'quests':'enemies';journalCursor=0;}
+ else if(journalPage==='quests'){journalQuest=selected;journalPage='quest';journalCursor=0;}
+ else if(journalPage==='quest'){if(selected==='Hint')journalPage='hint';else{journalReplay=g.questDetails(journalQuest).conversations[selected];journalLine=0;journalPage='replay';}}
+}
+function drawJournal(){
+ box(5,15,230,140);
+ const q=journalQuest?g.questDetails(journalQuest):null;
+ const title=journalPage==='enemies'?'DEFEATED ENEMIES':journalPage==='quests'?'QUESTS':journalPage==='quest'?'QUEST RECORD':journalPage==='hint'?'QUEST HINT':journalPage==='replay'?'CONVERSATION':'JOURNAL';
+ text(title,10,22);
+ function line(s,x,y,c=0){text(String(s).slice(0,Math.floor((230-x)/6)),x,y,c);}
+ function list(rows,y,step,max){const start=Math.max(0,Math.min(journalCursor-Math.floor(max/2),rows.length-max));rows.slice(start,start+max).forEach((row,i)=>line((start+i===journalCursor?'> ':'  ')+row,10,y+i*step));if(start>0||start+max<rows.length)text((journalCursor+1)+'/'+rows.length,190,22);}
+ if(journalPage==='home')list(journalRows(),45,18,5);
+ if(journalPage==='quests')Object.keys(d.quests).forEach((id,i)=>{const r=g.questDetails(id);line((i===journalCursor?'> ':'  ')+r.name,10,42+i*32);line(r.status,22,53+i*32);});
+ if(journalPage==='quest'){
+ line(q.name,10,35);line(q.status,10,45);
+ list(['Current hint',...q.conversations.map(x=>x.title)],61,12,6);
+ if(!q.conversations.length)text('No recorded conversations.',10,82);
+ }
+ if(journalPage==='hint'){line(q.name,10,35);wrap(q.hint,35).forEach((l,i)=>text(l,10,52+i*10));}
+ if(journalPage==='replay'){
+ line(journalReplay.title,10,35);line(d.maps[journalReplay.map].name,10,45);
+ wrap(journalReplay.lines[journalLine],35).forEach((l,i)=>text(l,10,65+i*10));
+ text((journalLine+1)+'/'+journalReplay.lines.length,10,125);
+ }
+ if(journalPage==='enemies'){
+ const records=g.enemyRecords(),total=records.reduce((n,e)=>n+e.count,0);text('TOTAL DEFEATED: '+total,10,35);
+ if(!records.length)text('No enemies defeated yet.',10,58);
+ const start=Math.max(0,Math.min(journalCursor,records.length-3));
+ records.slice(start,start+3).forEach((e,i)=>{const y=48+i*29;art.sprite(e.id,10,y-2);line(e.name+' X'+e.count,40,y);line('HP '+e.hp+'  ATK '+e.attack,40,y+11);});
+ }
+ text(journalPage==='replay'?'A NEXT  LEFT PREV  B BACK':'A SELECT  B BACK',10,142);
 }
 function handleButton(a){
  if(menu){
@@ -44,6 +104,8 @@ function handleButton(a){
  if(menu==='confirm'){const pending=confirmAction,yes=menuCursor===1;menu=pending.back;confirmAction=null;menuCursor=0;if(yes)pending.run();return;}
  menuAction(opts[menuCursor]);return;
  }
+ if(g.mode==='journal'){if(journalPage==='enemies'&&(a==='up'||a==='down')){journalCursor=clamp(journalCursor+(a==='up'?-1:1),0,Math.max(0,g.enemyRecords().length-3));return;}journalButton(a);return;}
+ if(a==='select'&&g.mode==='world'){openJournal();return;}
  if(a==='start'&&(g.mode==='world'||g.mode==='end'||g.mode==='defeat')){openMenu(g.mode==='world'?'pause':'ending');return;}
  g.button(a);
 }
@@ -71,7 +133,8 @@ art.rect(0,142,W,18,0);text(g.mode==='world'&&g.nearbyEvent()?'A INTERACT B BAG 
 
 if(g.mode==='dialog'){box(2,103,236,55);wrap(g.lines[0]).forEach((l,i)=>text(l,7,110+i*10));text('A >',214,146);}
 if(g.mode==='combat'){art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);art.sprite(g.enemyId,84,14,3);box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);wrap(g.message,36).forEach((l,i)=>text(l,7,109+i*8));g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
-if(g.mode==='bag'||g.mode==='journal'||g.mode==='choice'){box(5,15,230,140);text(g.mode==='bag'?'INVENTORY':g.mode==='journal'?'JOURNAL':'CHOOSE',10,22);if(g.mode==='journal'){let y=40;for(const [id,name] of Object.entries(d.quests)){text(name,10,y);text(s.quests[id]||'Not started',10,y+11);y+=30;}text('B / Select: close',10,140);}else{g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+(g.mode==='bag'?d.items[o].name+' x'+g.count(o):o),10,40+i*12));if(g.mode==='bag')text('A use / B close',10,140);}}
+if(g.mode==='journal')drawJournal();
+if(g.mode==='bag'||g.mode==='choice'){box(5,15,230,140);text(g.mode==='bag'?'INVENTORY':g.mode==='journal'?'JOURNAL':'CHOOSE',10,22);if(g.mode==='journal'){let y=40;for(const [id,name] of Object.entries(d.quests)){text(name,10,y);text(s.quests[id]||'Not started',10,y+11);y+=30;}text('B / Select: close',10,140);}else{g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+(g.mode==='bag'?d.items[o].name+' x'+g.count(o):o),10,40+i*12));if(g.mode==='bag')text('A use / B close',10,140);}}
 if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?'THE BELLS FALL SILENT':'LOST IN THE FOG',14,48);text(g.mode==='end'?'Both quests complete.':'Your investigation ends.',14,65);text('Start: load or new game',14,100);}
 if(menu)drawMenu();}
 function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;

@@ -17,3 +17,7 @@ The original raster atlas lives at `innsmouth/atlas.png` (24px sprite cells; 16p
 `TileRPG.snapshot()` returns a versioned, detached exploration-state record. `validateSnapshot(record)` checks scenario references, inventory, health, position/collision, flags, quests and facing; `restore(record)` applies a validated copy and emits a load event. The engine never accesses browser storage. `engine/save.js` supplies `RPGSaveStore(gameId, storageProvider)`, with one game-specific slot and structured ready/empty/error results. The default provider uses localStorage; other games can inject a compatible backend. Save only in world mode, after dialogue and battle rewards finish. Preserve the game ID across compatible updates and migrate or reject incompatible format versions. 
 
 Run `node games/engine/save.test.cjs` for persistence and corruption regression tests.
+
+## Quest journal and enemy records
+
+`questDetails(id)` exposes quest status, the first matching scenario hint (`questHints[id]`, ordered conditions), and recorded conversations. Quest-effect dialogue is recorded automatically; optional node `journalTitle` and `journalQuests` label related clues. Replay is read-only and must never execute dialogue effects. `enemyRecords()` exposes defeated counts and enemy definitions; victories increment the count once. Snapshot version 2 persists both records. Version 1 saves migrate provable quest milestones and encounter counts from flags; optional conversations not previously stored cannot be recovered. Run `node games/engine/journal.test.cjs`.
