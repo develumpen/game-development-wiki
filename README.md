@@ -49,4 +49,4 @@ The theme uses only local CSS, vanilla JavaScript, and Jekyll's built-in Liquid 
 
 ## Example credits
 
-The original tilemap demo JavaScript in examples/ is from [Mozilla Developer Relations](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add), under [MPL 2.0](examples/LICENSE.txt). Art by Kenney (CC0). The preview HTML and shared Console Wrapper are local to this wiki. For every new canvas demo, use [the shared controller](topics/console-wrapper.md) rather than implementing separate touch buttons.
+The original tilemap demo JavaScript in examples/ is from [Mozilla Developer Relations](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add), under [MPL 2.0](examples/LICENSE.txt). Art by Kenney (CC0). The preview HTML and shared Console Wrapper are local to this wiki. For every new canvas demo, use [the shared controller](topics/console-wrapper.md) rather than implementing separate touch buttons. Pass the game object to `ConsoleWrapper.mount(game)` and embed the playable example directly in the article with the shared console-demo include.

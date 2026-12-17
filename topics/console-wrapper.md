@@ -1,43 +1,72 @@
 ---
 title: "Console Wrapper"
-description: "Reusable handheld-style canvas shell and touch/keyboard input for wiki demos."
+description: "Reusable handheld-style shell that mounts a game and connects touch and keyboard input."
 section: "Experiments"
 nav_order: 16
 permalink: /topics/console-wrapper/
 ---
-The Console Wrapper keeps input and presentation outside the game. It adds a responsive screen bezel, four-way D-pad, A/B and Select/Start buttons. It lives entirely inside this wiki and requires no framework, assets or build step.
+The Console Wrapper owns the canvas, handheld shell, D-pad, A/B and Select/Start controls. Give it a game object and it creates the screen, starts the game and connects every button. The game owns rendering, rules and its update loop. No dependencies or build step.
 
-[Try the scrolling demo]({{ '/examples/square/scroll.html' | relative_url }}) · [JavaScript]({{ '/examples/console-wrapper/console-wrapper.js' | relative_url }}) · [CSS]({{ '/examples/console-wrapper/console-wrapper.css' | relative_url }})
+[JavaScript]({{ '/examples/console-wrapper/console-wrapper.js' | relative_url }}) · [CSS]({{ '/examples/console-wrapper/console-wrapper.css' | relative_url }})
 
-<details class="lab"><summary>Try the controller</summary>
-<iframe loading="lazy" sandbox="allow-scripts" title="Console Wrapper scrolling example" src="{{ '/examples/square/scroll.html' | relative_url }}"></iframe>
-</details>
+{% include console-demo.html title="Console Wrapper input demo" src="/examples/console-wrapper/demo.html" %}
 
-## Use it in a new demo
+## Game interface
 
-Include the shared CSS and JavaScript once. Mount the controller after the canvas exists. These paths assume the demo is in a subfolder of `examples/`.
+A game exposes its drawing dimensions and a `start({ canvas, input })` method. The wrapper supplies both objects when it starts the game. No canvas markup or manual touch wiring is needed.
+
+```js
+const game = {
+  width: 160,
+  height: 144,
+
+  start({ canvas, input }) {
+    this.ctx = canvas.getContext('2d');
+    this.input = input;
+    // Load assets and start your game loop here.
+  },
+
+  update(dt) {
+    if (this.input.isDown('left'))  this.x -= this.speed * dt;
+    if (this.input.isDown('right')) this.x += this.speed * dt;
+  },
+
+  onButtonDown(button) {
+    // Optional: one event per logical press.
+    if (button === 'start') this.paused = !this.paused;
+  },
+
+  onButtonUp(button) {
+    // Optional: one event per logical release.
+  },
+
+  stop() {
+    // Optional: cancel your animation frame and release resources.
+  }
+};
+
+const consoleInstance = ConsoleWrapper.mount(game);
+```
+
+`start` is required. The remaining methods are optional. `input.isDown(action)` is for continuous actions; `onButtonDown` and `onButtonUp` are for one-time actions. Physical keys and touch buttons share the same state and callbacks. Repeat events or two sources holding the same action do not trigger duplicate logical presses.
+
+## Include and mount
+
+For a new demo in a subfolder of `examples/`:
 
 ```html
 <link rel="stylesheet" href="../console-wrapper/console-wrapper.css">
-<canvas id="demo" width="160" height="144"></canvas>
+<div id="console"></div>
 <script src="../console-wrapper/console-wrapper.js"></script>
+<script src="game.js"></script>
 <script>
-  const pad = ConsoleWrapper.mount(document.getElementById('demo'));
+  const instance = ConsoleWrapper.mount(game, {
+    container: document.getElementById('console')
+  });
 </script>
 ```
 
-Read logical actions in the game loop, regardless of the input device.
-
-```js
-function update(dt) {
-  if (pad.isDown('left'))  player.x -= speed * dt;
-  if (pad.isDown('right')) player.x += speed * dt;
-  if (pad.isDown('up'))    player.y -= speed * dt;
-  if (pad.isDown('down'))  player.y += speed * dt;
-}
-```
-
-The API reports held state, not a one-time press. For actions like opening a menu, compare the current state against the previous update and act only on the rising edge.
+The container defaults to `document.body`. Options `width` and `height` override the game's dimensions (default 160 × 144); `title` sets the accessible screen label. The returned instance exposes `canvas`, `input`, `reset()` and `destroy()`. Destroy clears held input, calls the game's optional stop method, removes listeners and removes the shell.
 
 ## Default controls
 
@@ -52,21 +81,27 @@ The API reports held state, not a one-time press. For actions like opening a men
 Override or extend bindings with the optional `keys` map (using `KeyboardEvent.code`), or pass `keyboard: false` to disable physical keyboard handling.
 
 ```js
-const pad = ConsoleWrapper.mount(canvas, {
+ConsoleWrapper.mount(game, {
   keys: { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' }
 });
 ```
 
-Use `pad.reset()` to clear held input and `pad.destroy()` to remove the shell and listeners. Mount once per canvas; the default physical keyboard listener is window-wide, so use one active controller per document. Wiki demos each have their own iframe.
+Use one active console per document: physical keyboard input is window-wide. Each embedded wiki game runs in an isolated iframe, so independent demos can coexist in one article.
 
-## How it works
+## Embed the game in a wiki article
 
-Pointer events track each finger separately. Buttons capture their pointers while pressed, so releasing or cancelling clears the state even if the finger leaves the button. Multiple sources can hold one action; releasing one source does not clear the others. Input is cleared when the window loses focus or the document becomes hidden.
+Use the shared Jekyll include. The game appears directly in the article, without a separate page link or expandable panel.
 
-The shell changes the displayed CSS size only. Canvas drawing resolution, game rules and rendering remain the responsibility of the demo. Scrolling and zooming remain available outside the buttons.
+{% raw %}
+```liquid
+{% include console-demo.html title="My game" src="/examples/my-game/index.html" %}
+```
+{% endraw %}
 
-## Existing demos
+The include reserves room for a square canvas and controls; shorter games may leave extra space. For future examples always use this shared include and game interface rather than copying the wrapper or implementing separate touch buttons.
 
-The [compatibility adapter]({{ '/examples/console-wrapper/mozilla-adapter.js' | relative_url }}) maps the original Mozilla `Keyboard.isDown(keyCode)` API to the wrapper. Load it after Mozilla's `common.js` and the wrapper. Original game JavaScript and assets remain unchanged. The two static demos and three movement demos use the same shell; A/B/Select/Start do not trigger existing demo actions.
+## Existing Mozilla examples
 
-For future wiki examples, always include this wrapper rather than copying its markup or styles. The standard embedded preview reserves space for a square canvas and controls; adjust the iframe height for other canvas aspect ratios. Prefer the direct action API for new games.
+The [adapter]({{ '/examples/console-wrapper/mozilla-adapter.js' | relative_url }}) adds the console interface to the original Mozilla Game object, routes its numeric keyboard queries to the injected input, and starts it on the generated canvas. The original tilemap scripts and assets are untouched. A/B/Select/Start have no gameplay actions in the five existing tilemap studies, but all eight are demonstrated in the input example above.
+
+Pointer capture preserves a held button until release or cancellation, and focus loss clears held actions. The console changes only the canvas display size, not its drawing resolution. The game remains responsible for its loop, including cleanup when stopped.

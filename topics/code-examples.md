@@ -5,9 +5,9 @@ section: "Experiments"
 nav_order: 15
 permalink: /topics/code-examples/
 ---
-Open a demo to run it here. Use the on-screen D-pad on a phone or tablet, or click inside the preview and use the arrow keys on a keyboard. The first two examples are visual studies; the other three respond to directional input. All five share the same [Console Wrapper]({{ '/topics/console-wrapper/' | relative_url }}). A, B, Select and Start are available for future examples but have no game action in these studies.
+Play the examples directly below. Use the on-screen D-pad on a phone or tablet, or click inside the preview and use the arrow keys on a keyboard. The first two examples are visual studies; the other three respond to directional input. All five share the same [Console Wrapper]({{ '/topics/console-wrapper/' | relative_url }}). A, B, Select and Start are available for future examples but have no game action in these studies.
 
-The JavaScript below is unchanged from [Mozilla Developer Relations’ tilemap collection](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add). Each example uses the same [loader, keyboard handler and game loop](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/common.js). The notes summarize the linked implementations and [MDN’s tilemap guide](https://developer.mozilla.org/en-US/docs/Games/Techniques/Tilemaps). The wiki supplies the HTML layout, shared console wrapper and compatibility adapter.
+The JavaScript below is unchanged from [Mozilla Developer Relations’ tilemap collection](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add). Each example uses the same [loader, keyboard handler and game loop](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/common.js). The notes summarize the linked implementations and [MDN’s tilemap guide](https://developer.mozilla.org/en-US/docs/Games/Techniques/Tilemaps). The wiki embeds each game directly in the article, using the shared Console Wrapper and compatibility adapter.
 
 [Mozilla Public License 2.0]({{ '/examples/LICENSE.txt' | relative_url }}) covers the source. [Kenney’s artwork is CC0](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/README.md).
 
@@ -15,11 +15,9 @@ The JavaScript below is unchanged from [Mozilla Developer Relations’ tilemap c
 
 An 8 × 8 grid uses numeric IDs. Follow one cell through getTile and drawImage to see how its atlas rectangle becomes a screen rectangle. Zero skips the draw.
 
-[Open demo]({{ '/examples/square/no-scroll.html' | relative_url }}) · [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/no-scroll.js) · [Mozilla demo](https://mozdevs.github.io/gamedev-js-tiles/square/no-scroll.html)
+[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/no-scroll.js)
 
-<details class="lab"><summary>Run drawing a tile atlas</summary>
-<iframe loading="lazy" sandbox="allow-scripts" title="Drawing a tile atlas" src="{{ '/examples/square/no-scroll.html' | relative_url }}"></iframe>
-</details>
+{% include console-demo.html title="Drawing a tile atlas" src="/examples/square/no-scroll.html" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 8,
@@ -80,11 +78,9 @@ Game.render = function () {
 
 The renderer draws the background, then the character, then the upper layer. Inspect Game.render to see why part of the character can disappear behind scenery.
 
-[Open demo]({{ '/examples/square/layers.html' | relative_url }}) · [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/layers.js) · [Mozilla demo](https://mozdevs.github.io/gamedev-js-tiles/square/layers.html)
+[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/layers.js)
 
-<details class="lab"><summary>Run layers and sprite depth</summary>
-<iframe loading="lazy" sandbox="allow-scripts" title="Layers and sprite depth" src="{{ '/examples/square/layers.html' | relative_url }}"></iframe>
-</details>
+{% include console-demo.html title="Layers and sprite depth" src="/examples/square/layers.html" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 8,
@@ -162,11 +158,9 @@ Game.render = function () {
 
 Move with the D-pad or arrow keys. Compare the first visible column with the pixel offset inside that column. The camera can move smoothly while the source cells stay on a grid.
 
-[Open demo]({{ '/examples/square/scroll.html' | relative_url }}) · [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/scroll.js) · [Mozilla demo](https://mozdevs.github.io/gamedev-js-tiles/square/scroll.html)
+[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/scroll.js)
 
-<details class="lab"><summary>Run scrolling a viewport</summary>
-<iframe loading="lazy" sandbox="allow-scripts" title="Scrolling a viewport" src="{{ '/examples/square/scroll.html' | relative_url }}"></iframe>
-</details>
+{% include console-demo.html title="Scrolling a viewport" src="/examples/square/scroll.html" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 12,
@@ -292,11 +286,9 @@ Game.render = function () {
 
 Move with the D-pad or arrow keys. Look at Hero._collide for the four corner tests, then Camera.update for the follow behavior. The input chain selects one direction per update.
 
-[Open demo]({{ '/examples/square/logic-grid.html' | relative_url }}) · [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/logic-grid.js) · [Mozilla demo](https://mozdevs.github.io/gamedev-js-tiles/square/logic-grid.html)
+[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/logic-grid.js)
 
-<details class="lab"><summary>Run character collision and camera follow</summary>
-<iframe loading="lazy" sandbox="allow-scripts" title="Character collision and camera follow" src="{{ '/examples/square/logic-grid.html' | relative_url }}"></iframe>
-</details>
+{% include console-demo.html title="Character collision and camera follow" src="/examples/square/logic-grid.html" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 12,
@@ -567,11 +559,9 @@ Game.render = function () {
 
 Move with the D-pad or arrow keys, then stop. Game.render redraws the layer canvases after scrolling and reuses them while stationary. Compare this with the scrolling example.
 
-[Open demo]({{ '/examples/performance/offcanvas.html' | relative_url }}) · [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/performance/offcanvas.js) · [Mozilla demo](https://mozdevs.github.io/gamedev-js-tiles/performance/offcanvas.html)
+[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/performance/offcanvas.js)
 
-<details class="lab"><summary>Run caching layers offscreen</summary>
-<iframe loading="lazy" sandbox="allow-scripts" title="Caching layers offscreen" src="{{ '/examples/performance/offcanvas.html' | relative_url }}"></iframe>
-</details>
+{% include console-demo.html title="Caching layers offscreen" src="/examples/performance/offcanvas.html" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 12,

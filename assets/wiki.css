@@ -38,3 +38,7 @@ footer{margin-top:55px;border-top:1px solid var(--line);padding-top:18px;color:v
 /* Room for the square canvas and shared controls in embedded demos. */
 .lab{container-type:inline-size}
 .lab iframe{aspect-ratio:auto;height:740px;height:calc(min(100cqw, 512px) + 200px)}
+
+/* Playable examples are visible directly in the article. */
+.console-demo{container-type:inline-size;min-width:0;margin:1rem 0}
+.console-demo iframe{display:block;width:100%;max-width:512px;border:0;margin:0 auto;height:740px;height:calc(min(100cqw, 512px) + 200px)}

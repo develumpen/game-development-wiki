@@ -7,8 +7,22 @@
         ArrowLeft: 'left', ArrowRight: 'right', KeyX: 'a', KeyZ: 'b',
         ShiftLeft: 'select', ShiftRight: 'select', Enter: 'start' };
 
-    function mount(canvas, options = {}) {
-        if (!canvas || !canvas.parentNode) throw new Error('Canvas required');
+    function mount(game, options = {}) {
+        if (!game || typeof game.start !== 'function') {
+            throw new TypeError('ConsoleWrapper.mount requires a game with start({ canvas, input })');
+        }
+        const container = options.container || document.body;
+        const width = options.width ?? game.width ?? 160;
+        const height = options.height ?? game.height ?? 144;
+        if (!Number.isInteger(width) || width < 1 ||
+            !Number.isInteger(height) || height < 1) {
+            throw new RangeError('Game dimensions must be positive integers');
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.tabIndex = 0;
+        canvas.setAttribute('aria-label', options.title || game.title || 'Game screen');
         const keys = { ...defaults, ...options.keys };
         const held = new Map();
         const buttons = {};
@@ -31,18 +45,31 @@
                 buttons[action].classList.toggle('is-down', isDown(action));
             });
         }
+        // Notify the game only on logical transitions, not keyboard repeats
+        // or a second finger/key holding the same action.
         function press(source, action) {
             if (!Object.hasOwn(labels, action)) return;
+            if (held.get(source) === action) return;
+            if (held.has(source)) release(source);
+            const wasDown = isDown(action);
             held.set(source, action);
             redraw();
+            if (!wasDown) game.onButtonDown?.(action);
         }
         function release(source) {
-            if (held.delete(source)) redraw();
+            if (!held.has(source)) return;
+            const action = held.get(source);
+            held.delete(source);
+            redraw();
+            if (!isDown(action)) game.onButtonUp?.(action);
         }
         function reset() {
+            const actions = new Set(held.values());
             held.clear();
             redraw();
+            actions.forEach(action => game.onButtonUp?.(action));
         }
+        const input = Object.freeze({ isDown });
 
         const shell = element('div', 'cw-shell');
         const screen = element('div', 'cw-screen');
@@ -54,7 +81,7 @@
         controls.setAttribute('aria-label', 'Game controls');
         system.setAttribute('role', 'group');
         system.setAttribute('aria-label', 'System controls');
-        canvas.parentNode.insertBefore(shell, canvas);
+        container.append(shell);
         shell.append(screen, controls, system);
         screen.append(canvas);
         controls.append(dpad, face);
@@ -129,18 +156,30 @@
         listen(document, 'visibilitychange', () => {
             if (document.hidden) reset();
         });
-        return {
-            isDown,
-            reset,
-            destroy() {
+        let destroyed = false;
+        function destroy() {
+            if (destroyed) return;
+            destroyed = true;
+            try {
                 reset();
+            } finally {
                 cleanups.forEach(cleanup => cleanup());
-                if (shell.parentNode) {
-                    shell.parentNode.insertBefore(canvas, shell);
+                try {
+                    game.stop?.();
+                } finally {
                     shell.remove();
                 }
             }
-        };
+        }
+
+        // The console owns the canvas and the input; the game owns its loop.
+        try {
+            game.start({ canvas, input });
+        } catch (error) {
+            destroy();
+            throw error;
+        }
+        return { canvas, input, reset, destroy };
     }
     window.ConsoleWrapper = { mount };
 }());
