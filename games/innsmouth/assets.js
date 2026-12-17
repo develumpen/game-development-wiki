@@ -3,10 +3,11 @@ export const atlas = new Image();
 atlas.src = new URL('./atlas.png', import.meta.url).href;
 export const scenery = new Image();
 scenery.src = new URL('./scenery.png', import.meta.url).href;
-export function createArt(ctx){
-const p=['#151e2b','#394553','#777d77','#f0dfb6','#9b6950','#c69770','#5c3439','#345b68','#568b91','#a9c0b2','#485d45','#788a55','#b9a36a','#e3b66d','#70566b','#ad8290'];
+export function createArt(ctx,ui={},spriteAtlas=atlas){
+const atlas=spriteAtlas;
+const p=ui.palette||['#151e2b','#394553','#777d77','#f0dfb6','#9b6950','#c69770','#5c3439','#345b68','#568b91','#a9c0b2','#485d45','#788a55','#b9a36a','#e3b66d','#70566b','#ad8290'];
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=p[c];ctx.fillRect(Math.round(x),Math.round(y),w,h);};
-const ids={hero:0,back:1,left:2,right:3,ward:4,npc:5,sailor:5,cult:6,fish:7,keeper:8,crate:9,bell:10,door:11,ellis:5};
+const ids=ui.sprites||{hero:0,back:1,left:2,right:3,ward:4,npc:5,sailor:5,cult:6,fish:7,keeper:8,crate:9,bell:10,door:11,ellis:5};
 function cell(k,x,y,w=24,h=w){if(atlas.complete&&atlas.naturalWidth)ctx.drawImage(atlas,k%4*24,Math.floor(k/4)*24,24,24,x,y,w,h);}
 function sprite(id,x,y,scale=1,step=0){
  const k=ids[id]??5,sz=24*scale;

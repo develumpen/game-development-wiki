@@ -1,15 +1,17 @@
 import '../engine/rpg.js';
 import '../engine/save.js';
-const scenarioResponse=await fetch(new URL('./scenario.json',import.meta.url));
-if(!scenarioResponse.ok)throw Error('Cannot load scenario');
-const scenario=await scenarioResponse.json();
 import {drawWorldMap,drawMinimap} from '../engine/maps.js';
-import {loadWorld,drawTerrain,loadTileImages} from '../engine/world.js';
-const world=await loadWorld(new URL('./maps.json',import.meta.url),new URL('./tilesets.json',import.meta.url));
-const tileImages=loadTileImages(world.tileset,import.meta.url);
-import {atlas,scenery,createArt} from './assets.js';
+import {drawTerrain,loadTileImages} from '../engine/world.js';
+import {compileProject,readProject} from '../engine/project.js';
+const response=await fetch(new URL('./project.json',import.meta.url));if(!response.ok)throw Error('Cannot load project');const defaultProject=await response.json();
+import {createArt} from './assets.js';
 export function mount(container){
-const d={...scenario,...world},g=new TileRPG(d),store=new RPGSaveStore('innsmouth');
+ const host=document.createElement('div'),file=document.createElement('input'),status=document.createElement('p');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Import game project');container.append('Import game project: ',file,status,host);let active=mountProject(host,defaultProject);
+ file.onchange=async()=>{try{const p=await readProject(file.files[0]);active?.stop?.();host.replaceChildren();active=mountProject(host,p);status.textContent='Loaded '+p.scenario.title;}catch(e){status.textContent=e.message;}};
+ return {stop(){active?.stop?.();}};
+}
+export function mountProject(container,project){
+const d=compileProject(project),ui=project.presentation,tileImages=loadTileImages(d.tileset,import.meta.url),spriteImage=new Image();spriteImage.src=new URL(ui.spriteImage,import.meta.url).href;const g=new TileRPG(d),store=new RPGSaveStore(project.id==='innsmouth'?'innsmouth':'project-'+project.id);
 let mapOpen=false,bagCursor=0;
 let journalPage='home',journalCursor=0,journalQuest=null,journalReplay=null,journalLine=0;
 let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,phase=0;
@@ -18,7 +20,7 @@ function text(s,x,y,c=0){ctx.fillStyle=art.p[c];art.font(s,x,y,c);}
 function box(x,y,w,h){art.rect(x,y,w,h,0);art.rect(x+1,y+1,w-2,h-2,12);art.rect(x+3,y+3,w-6,h-6,3);}
 function wrap(s,n=36){const out=[];let line='';for(const word of s.split(' ')){if(line.length+word.length+1>n){out.push(line);line=word;}else line+=(line?' ':'')+word;}out.push(line);return out;}
 function openMenu(kind){menu=kind;menuCursor=0;menuNote='';confirmAction=null;slot=store.read(g);}
-function intro(){menu=null;g.reset();g.say(['INNSMOUTH, 1927','Find Mrs. Ward in the square.','A talks. B opens your bag.','Start saves. Select opens journal.']);}
+function intro(){menu=null;g.reset();g.say(ui.intro.length?ui.intro:[d.title]);}
 function menuOptions(){
  if(menu==='confirm')return ['No','Yes'];
  if(menu==='title')return slot.status==='ready'?['Continue','New game']:['New game'];
@@ -128,7 +130,7 @@ function handleButton(a){
 }
 function drawMenu(){
  box(5,15,230,140);
- text(menu==='title'?'THE BELLS OF INNSMOUTH':menu==='confirm'?(confirmAction.kind==='save'?'OVERWRITE SAVE?':'LOAD SAVED GAME?'):menu==='ending'?'GAME OVER':'PAUSED',10,22);
+ text(menu==='title'?d.title:menu==='confirm'?(confirmAction.kind==='save'?'OVERWRITE SAVE?':'LOAD SAVED GAME?'):menu==='ending'?'GAME OVER':'PAUSED',10,22);
  if(menu==='confirm')text(confirmAction.kind==='save'?'Replace your previous save?':'Unsaved progress will be lost.',10,35);
  else if(slot.status==='ready'){text('SAVE: '+d.maps[slot.snapshot.state.map].name,10,35);text('HP '+slot.snapshot.state.hp+'/'+slot.snapshot.state.maxHp,10,44);}
  else text(slot.status==='empty'?'NO SAVED GAME':'SAVE UNAVAILABLE',10,35);
@@ -136,7 +138,7 @@ function drawMenu(){
  if(menuNote)wrap(menuNote,35).forEach((l,i)=>text(l,10,115+i*8));
  text(menu==='title'?'A CONFIRM':'A CONFIRM  B BACK',10,142);
 }
-function render(){if(!atlas.complete||!atlas.naturalWidth||Object.values(tileImages).some(i=>!i.complete||!i.naturalWidth)){art.rect(0,0,W,H,0);text(atlas.complete&&Object.values(tileImages).every(i=>i.complete)?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
+function render(){if(!spriteImage.complete||!spriteImage.naturalWidth||Object.values(tileImages).some(i=>!i.complete||!i.naturalWidth)){art.rect(0,0,W,H,0);text(spriteImage.complete&&Object.values(tileImages).every(i=>i.complete)?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
 const cx=clamp(Math.round((s.x+.5)*T-W/2),0,Math.max(0,m.tiles[0].length*T-W));
 const cy=clamp(Math.round((s.y+.5)*T-65),0,Math.max(0,m.tiles.length*T-130));
 ctx.save();ctx.beginPath();ctx.rect(0,12,W,130);ctx.clip();
@@ -154,10 +156,10 @@ if(g.mode==='journal')drawJournal();
 if(g.mode==='bag'){box(5,15,230,140);text('INVENTORY',10,22);const rows=bagRows(),start=Math.max(0,bagCursor-7);rows.slice(start,start+8).forEach((o,i)=>text((start+i===bagCursor?'> ':'  ')+(o==='World map'?o:d.items[o].name+' x'+g.count(o)),10,40+i*12));text('A use / B close',10,140);}
 if(g.mode==='choice'){box(5,15,230,140);text('CHOOSE',10,22);g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,10,40+i*12));}
 if(mapOpen)drawWorldMap(g,art,box,text,W);
-if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?'THE BELLS FALL SILENT':'LOST IN THE FOG',14,48);text(g.mode==='end'?'Both quests complete.':'Your investigation ends.',14,65);text('Start: load or new game',14,100);}
+if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?ui.ending:ui.defeat,14,48);text(g.mode==='end'?ui.endingText:ui.defeatText,14,65);text('Start: load or new game',14,100);}
 if(menu)drawMenu();}
 function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;
 const dx=Number(input.isDown('right'))-Number(input.isDown('left')),dy=Number(input.isDown('down'))-Number(input.isDown('up'));
 const x=g.state.x,y=g.state.y,map=g.state.map;if(!menu)g.updateMovement(dx,dy,dt);if(map===g.state.map&&Math.hypot(x-g.state.x,y-g.state.y)>0.001){walk+=dt;phase=[0,1,0,2][Math.floor(walk*10)%4];}else{walk=0;phase=0;}render();frame=requestAnimationFrame(loop);}
-return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);}},{container});
+return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx,ui,spriteImage);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);}},{container});
 }
