@@ -7,7 +7,7 @@ permalink: /topics/code-examples/
 ---
 Play the examples directly below. Use the on-screen D-pad on a phone or tablet, or click inside the preview and use the arrow keys on a keyboard. The first two examples are visual studies; the other three respond to directional input. All five share the same [Console Wrapper]({{ '/topics/console-wrapper/' | relative_url }}). A, B, Select and Start are available for future examples but have no game action in these studies.
 
-The JavaScript below is unchanged from [Mozilla Developer Relations’ tilemap collection](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add). Each example uses the same [loader, keyboard handler and game loop](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/common.js). The notes summarize the linked implementations and [MDN’s tilemap guide](https://developer.mozilla.org/en-US/docs/Games/Techniques/Tilemaps). The wiki embeds each game directly in the article, using the shared Console Wrapper and compatibility adapter.
+The JavaScript listings below are unchanged from [Mozilla Developer Relations’ tilemap collection](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add). Each example uses the same [loader, keyboard handler and game loop](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/common.js). The notes summarize the linked implementations and [MDN’s tilemap guide](https://developer.mozilla.org/en-US/docs/Games/Techniques/Tilemaps). The wiki embeds each game directly in the article, using the shared Console Wrapper and inline adaptations that isolate each example's state and resolve assets relative to its module.
 
 [Mozilla Public License 2.0]({{ '/examples/LICENSE.txt' | relative_url }}) covers the source. [Kenney’s artwork is CC0](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/README.md).
 
@@ -17,7 +17,7 @@ An 8 × 8 grid uses numeric IDs. Follow one cell through getTile and drawImage t
 
 [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/no-scroll.js)
 
-{% include console-demo.html title="Drawing a tile atlas" src="/examples/square/no-scroll.html" %}
+{% include console-demo.html title="Drawing a tile atlas" src="/examples/square/no-scroll.inline.js" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 8,
@@ -80,7 +80,7 @@ The renderer draws the background, then the character, then the upper layer. Ins
 
 [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/layers.js)
 
-{% include console-demo.html title="Layers and sprite depth" src="/examples/square/layers.html" %}
+{% include console-demo.html title="Layers and sprite depth" src="/examples/square/layers.inline.js" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 8,
@@ -160,7 +160,7 @@ Move with the D-pad or arrow keys. Compare the first visible column with the pix
 
 [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/scroll.js)
 
-{% include console-demo.html title="Scrolling a viewport" src="/examples/square/scroll.html" %}
+{% include console-demo.html title="Scrolling a viewport" src="/examples/square/scroll.inline.js" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 12,
@@ -288,7 +288,7 @@ Move with the D-pad or arrow keys. Look at Hero._collide for the four corner tes
 
 [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/logic-grid.js)
 
-{% include console-demo.html title="Character collision and camera follow" src="/examples/square/logic-grid.html" %}
+{% include console-demo.html title="Character collision and camera follow" src="/examples/square/logic-grid.inline.js" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 12,
@@ -561,7 +561,7 @@ Move with the D-pad or arrow keys, then stop. Game.render redraws the layer canv
 
 [Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/performance/offcanvas.js)
 
-{% include console-demo.html title="Caching layers offscreen" src="/examples/performance/offcanvas.html" %}
+{% include console-demo.html title="Caching layers offscreen" src="/examples/performance/offcanvas.inline.js" %}
 <details class="lab"><summary>Read the JavaScript</summary>
 <pre><code>var map = {
     cols: 12,
