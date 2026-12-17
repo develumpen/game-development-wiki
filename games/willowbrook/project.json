@@ -695,7 +695,8 @@
       "Path_Tile": "assets/uploaded/Path_Tile.png",
       "Oak_Tree_Small": "assets/uploaded/Oak_Tree_Small.png",
       "Bridge_Wood": "assets/uploaded/Bridge_Wood.png",
-      "Water_Tile": "assets/uploaded/Water_Tile.png"
+      "Water_Tile": "assets/uploaded/Water_Tile.png",
+      "Cliff_Tile": "assets/uploaded/Cliff_Tile.png"
     },
     "tiles": {
       ".": {
@@ -761,10 +762,10 @@
         },
         "tiles": {
           "#": {
-            "image": "Fences",
+            "image": "Cliff_Tile",
             "rect": [
               16,
-              0,
+              16,
               16,
               16
             ]
@@ -856,7 +857,8 @@
       "Path_Tile": 16,
       "Oak_Tree_Small": 16,
       "Bridge_Wood": 16,
-      "Water_Tile": 16
+      "Water_Tile": 16,
+      "Cliff_Tile": 16
     }
   },
   "presentation": {
