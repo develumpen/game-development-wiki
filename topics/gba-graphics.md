@@ -1,7 +1,8 @@
 ---
-title: "GBA graphics & hardware"
-description: "Hardware tiles, palettes, metatiles, layers, sprite dimensions, and memory."
-nav_order: 6
+title: "Graphics & hardware"
+description: "Retro displays, palettes, sprite limits and metatiles."
+section: "Art & worlds"
+nav_order: 13
 permalink: /topics/gba-graphics/
 ---
 The GBA’s native display is 240×160 pixels. Hardware limitations are useful references for the aesthetic, not constraints that a modern engine must reproduce.
@@ -15,4 +16,3 @@ The GBA’s native display is 240×160 pixels. Hardware limitations are useful r
 - **[Pokémon GBA Tileset System](https://grunt-lucas.github.io/porytiles-user-docs/gba-decomp-tileset-system.html)** — 8×8 hardware tiles, 16×16 metatiles and layered composition.
 
 - **[JRPG Graphics and Sprites Analysis](https://jbahamon.github.io/jrpgs/2021/01/22/graphics-and-sprites.html)** — Comparative visual analysis of Golden Sun, Chrono Trigger, Final Fantasy and Pokémon. Treat measurements as observations rather than official engine specifications.
-

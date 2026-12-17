@@ -9,7 +9,7 @@ A portable Markdown reference library for original 2D RPG development, with a li
 
 ## Maintain
 
-Pages live under `topics/`. Each page has a title, description, navigation order, and permalink in YAML front matter. Append references with their title, URL, and a short explanation. Check for duplicates before adding links. New pages appear in the navigation and search automatically.
+Pages live under `topics/`. Each page has a title, description, section (from `_config.yml`), navigation order, and permalink in YAML front matter. Append references with their title, URL, and a short explanation. Check for duplicates before adding links. New pages appear in the navigation and search automatically.
 
 ## Publish on GitHub Pages
 
@@ -27,3 +27,25 @@ bundle exec jekyll serve
 Open the URL shown by Jekyll (typically http://localhost:4000/game-development-wiki/).
 
 The theme uses only local CSS, vanilla JavaScript, and Jekyll's built-in Liquid templates. No third-party services or analytics are required.
+
+## Topic index
+
+- [Game theory & strategy](topics/game-theory.md)
+- [Mechanics & game feel](topics/mechanics.md)
+- [RPG & JRPG systems](topics/rpg.md)
+- [Dialogue, quests & save data](topics/narrative.md)
+- [Programming patterns](topics/patterns.md)
+- [Input & user interfaces](topics/input.md)
+- [Movement & collision](topics/movement.md)
+- [Camera & rendering](topics/camera-rendering.md)
+- [Card games & multiplayer](topics/multiplayer.md)
+- [Engine architecture & tools](topics/engine.md)
+- [Tilemaps & world interaction](topics/maps-events.md)
+- [Pixel art & animation](topics/pixel-art.md)
+- [Graphics & hardware](topics/gba-graphics.md)
+- [Level design & map analysis](topics/reference-maps.md)
+- [Code examples](topics/code-examples.md)
+
+## Example credits
+
+The JavaScript in examples/ is from [Mozilla Developer Relations](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add), under [MPL 2.0](examples/LICENSE.txt). Art by Kenney (CC0). The preview HTML is local to this wiki.

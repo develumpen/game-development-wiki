@@ -1,7 +1,8 @@
 ---
 title: "Movement & collision"
-description: "Free movement, grid movement, subpixels, hitboxes, and corner correction."
-nav_order: 3
+description: "Grid and free movement, hitboxes, corner correction and pathfinding."
+section: "Programming"
+nav_order: 7
 permalink: /topics/movement/
 ---
 The art grid, collision footprint and movement coordinates need not be the same. For free movement, smaller foot-level collision bounds and assisted alignment can make narrow doors comfortable to navigate.
@@ -20,3 +21,13 @@ The art grid, collision footprint and movement coordinates need not be the same.
 
 - **[Tilemap Collision Detection in Game Boy Games](https://laroldsretrogameyard.com/tutorials/gb/tilemap-collision-detection-in-game-boy-games/)** — Collision between a character and map tiles.
 
+
+## Narrow doors
+
+A two-tile-tall sprite can use a small footprint at its feet. Keep its world position at subpixel precision and round the final screen position. For a nearly aligned doorway, test a small sideways correction against solid tiles before moving forward. Compare entry from both sides and check that a diagonal approach cannot skip a wall.
+
+## Navigation
+
+[Red Blob Games’ A* introduction](https://www.redblobgames.com/pathfinding/a-star/introduction.html) explains how a graph describes possible routes. A character still needs local collision checks as it follows a route. The doorway test comes from our movement notes.
+
+[Run the collision example]({{ '/topics/code-examples/#character-collision-and-camera-follow' | relative_url }}).

@@ -20,10 +20,12 @@
   </div>
   <nav aria-label="Wiki topics">
     <a href="{{ '/' | relative_url }}"{% if page.home %} aria-current="page"{% endif %}>Overview</a>
-    <p class="nav-heading">Topics</p>
-    {% assign topics = site.pages | where_exp: "item", "item.nav_order" | sort: "nav_order" %}
+    {% for section in site.sections %}
+    <p class="nav-heading">{{ section | escape }}</p>
+    {% assign topics = site.pages | where: "section", section | sort: "nav_order" %}
     {% for topic in topics %}
       <a href="{{ topic.url | relative_url }}"{% if page.url == topic.url %} aria-current="page"{% endif %}>{{ topic.title | escape }}</a>
+    {% endfor %}
     {% endfor %}
   </nav>
   <div class="sidebar-footer"><a href="https://github.com/develumpen/game-development-wiki">Source on GitHub ↗</a></div>

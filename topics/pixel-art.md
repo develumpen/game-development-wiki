@@ -1,7 +1,8 @@
 ---
-title: "Pixel art & perspective"
-description: "Three-quarter top-down worlds, tilesets, characters, and interiors."
-nav_order: 2
+title: "Pixel art & animation"
+description: "Perspective, tilesets, character proportions and walk cycles."
+section: "Art & worlds"
+nav_order: 12
 permalink: /topics/pixel-art/
 ---
 The intended direction is a low-resolution, three-quarter top-down RPG aesthetic. Keep perspective, lighting and asset scale consistent; true isometric projection is a different technique.
@@ -27,4 +28,3 @@ The intended direction is a low-resolution, three-quarter top-down RPG aesthetic
 - **[Saultoons — Pixel Art Tileset Tutorial (video)](https://www.youtube.com/watch?v=gij7lpQv-qo)** — Modular environment art.
 
 - **[MortMort — Character & Animation (video)](https://www.youtube.com/watch?v=GUEVPYlv474)** — Top-down character art and animation.
-

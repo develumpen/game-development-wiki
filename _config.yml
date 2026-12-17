@@ -15,3 +15,5 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - vendor
+
+sections: ["Design & theory","RPG systems","Programming","Art & worlds","Experiments"]
