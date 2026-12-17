@@ -1,13 +1,25 @@
 /* Data-driven, single-character tile RPG. No DOM or setting dependencies. */
 (function(){
+// Observer: listeners are scoped to a runtime, not a global singleton.
+class Events {
+ constructor(){this.listeners=new Set();}
+ subscribe(fn){this.listeners.add(fn);return ()=>this.listeners.delete(fn);}
+ emit(event){for(const fn of [...this.listeners])fn(event);}
+}
+// Command: action IDs resolve to reusable combat operations.
+const attacks={
+ Attack(g){g.enemy.hp-=g.data.attack;return {};},
+ Guard(){return {guard:true};},
+ Medicine(g){const id=Object.keys(g.state.bag).find(k=>g.count(k)&&g.data.items[k]?.heal);return {cancel:!g.use(id)};}
+};
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
- constructor(data){this.data=data;this.reset();}
+ constructor(data){this.data=data;this.bus=new Events();this.reset();}
  reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{}};this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;}
  count(id){return this.state.bag[id]||0;}
- give(id,n=1){this.state.bag[id]=Math.max(0,this.count(id)+n);}
+ give(id,n=1){const before=this.count(id);this.state.bag[id]=Math.max(0,before+n);if(before!==this.count(id))this.bus.emit({type:'inventory',id,count:this.count(id)});}
  eligible(c={}){return (!c.flag||!!this.state.flags[c.flag])&&(!c.not||!this.state.flags[c.not])&&(!c.item||this.count(c.item)>0);}
- effects(list=[]){for(const e of list){if(e.item)this.give(e.item,e.n??1);if(e.flag)this.state.flags[e.flag]=true;if(e.quest)this.state.quests[e.quest]=e.status;if(e.heal)this.state.hp=Math.min(this.state.maxHp,this.state.hp+e.heal);if(e.end)this.mode='end';}}
+ effects(list=[]){for(const e of list){if(e.item)this.give(e.item,e.n??1);if(e.flag)this.state.flags[e.flag]=true;if(e.quest){this.state.quests[e.quest]=e.status;this.bus.emit({type:'quest',id:e.quest,status:e.status});}if(e.heal)this.state.hp=Math.min(this.state.maxHp,this.state.hp+e.heal);if(e.end)this.mode='end';}}
  map(){return this.data.maps[this.state.map];}
  events(){return this.map().events.filter(e=>this.eligible(e.when));}
  say(lines,after){this.lines=lines.slice();this.after=after;this.mode='dialog';}
@@ -32,10 +44,10 @@ class RPG {
  }
  nearbyEvent(){const s=this.state;return this.events().filter(e=>!e.pass).map(e=>({e,dx:e.x-s.x,dy:e.y-s.y})).filter(o=>Math.hypot(o.dx,o.dy)<1.65&&o.dx*this.facing[0]+o.dy*this.facing[1]>0.15).sort((a,b)=>Math.hypot(a.dx,a.dy)-Math.hypot(b.dx,b.dy))[0]?.e;}
  interact(e){if(!e)return;if(e.to){Object.assign(this.state,e.to);return;}const node=e.nodes?.find(n=>this.eligible(n.when));if(!node)return;this.say(node.lines,()=>{if(node.enemy)this.fight(node.enemy,node.effects);else if(node.choices){this.choices=node.choices;this.cursor=0;this.mode='choice';}else this.effects(node.effects);});}
- fight(id,effects){this.enemy={...this.data.enemies[id]};this.reward=effects;this.turn=0;this.cursor=0;this.message='An enemy approaches.';this.mode='combat';}
+ fight(id,effects){this.enemy={...this.data.enemies[id]};this.enemyId=id;this.reward=effects;this.turn=0;this.cursor=0;this.message='An enemy approaches.';this.mode='combat';}
  use(id){const item=this.data.items[id];if(!item?.heal||!this.count(id)||this.state.hp===this.state.maxHp)return false;this.give(id,-1);this.effects([{heal:item.heal}]);return true;}
- combat(action){const s=this.state,e=this.enemy;let guard=false;if(action==='Attack')e.hp-=this.data.attack;else if(action==='Guard')guard=true;else if(action==='Medicine'){const id=Object.keys(s.bag).find(k=>this.count(k)&&this.data.items[k].heal);if(!this.use(id)){this.message='Cannot use medicine.';return;}}if(e.hp<=0){this.say(['Victory!',e.name+' retreats.'],()=>this.effects(this.reward));return;}this.turn++;const hit=Math.max(1,(this.turn%3===0?e.attack+3:e.attack)-(guard?e.attack:0));s.hp=Math.max(0,s.hp-hit);this.message=(guard?'Guarded. ':'')+'Took '+hit+' damage.';if(s.hp===0)this.mode='defeat';}
- options(){if(this.mode==='combat')return ['Attack','Guard','Medicine'];if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
+ combat(action){const s=this.state,e=this.enemy;if(!Object.hasOwn(attacks,action))return;const {guard=false,cancel=false}=attacks[action](this);if(cancel){this.message='Cannot use medicine.';return;}if(e.hp<=0){this.bus.emit({type:'victory',id:this.enemyId});this.say(['Victory!',e.name+' retreats.'],()=>this.effects(this.reward));return;}this.turn++;const hit=Math.max(1,(this.turn%3===0?e.attack+3:e.attack)-(guard?e.attack:0));s.hp=Math.max(0,s.hp-hit);this.message=(guard?'Guarded. ':'')+'Took '+hit+' damage.';if(s.hp===0)this.mode='defeat';}
+ options(){if(this.mode==='combat')return Object.keys(attacks);if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
  button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interact(this.nearbyEvent());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){const c=this.choices[this.cursor];this.mode='world';this.effects(c.effects);if(c.lines)this.say(c.lines);}}
 }
 globalThis.TileRPG=RPG;
