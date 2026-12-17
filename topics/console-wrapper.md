@@ -9,7 +9,7 @@ The Console Wrapper owns the canvas, handheld shell, D-pad, A/B and Select/Start
 
 [JavaScript]({{ '/examples/console-wrapper/console-wrapper.js' | relative_url }}) · [CSS]({{ '/examples/console-wrapper/console-wrapper.css' | relative_url }})
 
-{% include console-demo.html title="Console Wrapper input demo" src="/examples/console-wrapper/demo.html" %}
+{% include console-demo.html title="Console Wrapper input demo" src="/examples/console-wrapper/demo.js" %}
 
 ## Game interface
 
@@ -86,7 +86,7 @@ ConsoleWrapper.mount(game, {
 });
 ```
 
-Use one active console per document: physical keyboard input is window-wide. Each embedded wiki game runs in an isolated iframe, so independent demos can coexist in one article.
+Multiple consoles can coexist in one article. Click or focus a console to direct keyboard input to it; touch controls remain independent.
 
 ## Embed the game in a wiki article
 
@@ -94,11 +94,11 @@ Use the shared Jekyll include. The game appears directly in the article, without
 
 {% raw %}
 ```liquid
-{% include console-demo.html title="My game" src="/examples/my-game/index.html" %}
+{% include console-demo.html title="My game" src="/examples/my-game/game.js" %}
 ```
 {% endraw %}
 
-The include reserves room for a square canvas and controls; shorter games may leave extra space. For future examples always use this shared include and game interface rather than copying the wrapper or implementing separate touch buttons.
+The module must export a `mount(container)` function that calls `ConsoleWrapper.mount(game, { container })`. The console is rendered directly in the article DOM and its height follows its contents. For future examples always use this shared include and game interface rather than copying the wrapper or implementing separate touch buttons.
 
 ## Existing Mozilla examples
 
