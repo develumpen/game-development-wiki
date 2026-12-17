@@ -3,7 +3,7 @@
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  constructor(data){this.data=data;this.reset();}
- reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{}};this.mode='world';this.cursor=0;this.facing=[0,-1];}
+ reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{}};this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;}
  count(id){return this.state.bag[id]||0;}
  give(id,n=1){this.state.bag[id]=Math.max(0,this.count(id)+n);}
  eligible(c={}){return (!c.flag||!!this.state.flags[c.flag])&&(!c.not||!this.state.flags[c.not])&&(!c.item||this.count(c.item)>0);}
@@ -12,13 +12,31 @@ class RPG {
  events(){return this.map().events.filter(e=>this.eligible(e.when));}
  say(lines,after){this.lines=lines.slice();this.after=after;this.mode='dialog';}
  advance(){this.lines.shift();if(!this.lines.length){this.mode='world';const fn=this.after;this.after=null;fn?.();}}
- move(dir){this.facing=dirs[dir];const s=this.state,x=s.x+this.facing[0],y=s.y+this.facing[1];if(!this.map().tiles[y]?.[x]||this.data.solid.includes(this.map().tiles[y][x]))return;if(this.events().some(e=>e.x===x&&e.y===y&&!e.pass))return;s.x=x;s.y=y;const e=this.events().find(e=>e.x===x&&e.y===y&&e.pass);if(e)this.interact(e);}
+ updateMovement(dx,dy,dt){
+ if(this.mode!=='world'||(!dx&&!dy))return;
+ const s=this.state,len=Math.hypot(dx,dy),speed=this.data.moveSpeed??4;
+ this.facing=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:dy?[0,Math.sign(dy)]:[Math.sign(dx),0];
+ const distance=speed*Math.min(Math.max(dt,0),0.05);
+ const blocked=(x,y)=>{
+ const radius=0.28;
+ for(const ox of [-radius,radius])for(const oy of [-radius,radius]){
+ const tx=Math.floor(x+ox+0.5),ty=Math.floor(y+oy+0.5),tile=this.map().tiles[ty]?.[tx];
+ if(!tile||this.data.solid.includes(tile)||this.events().some(e=>!e.pass&&e.x===tx&&e.y===ty))return true;
+ }return false;};
+ const nx=s.x+dx/len*distance,ny=s.y+dy/len*distance;
+ if(!blocked(nx,s.y))s.x=nx;
+ if(!blocked(s.x,ny))s.y=ny;
+ const gate=this.events().find(e=>e.pass&&Math.abs(e.x-s.x)<0.35&&Math.abs(e.y-s.y)<0.35);
+ if(gate&&!this.gateLock){this.interact(gate);this.gateLock=true;}
+ else if(!gate)this.gateLock=false;
+ }
+ nearbyEvent(){const s=this.state;return this.events().filter(e=>!e.pass).map(e=>({e,dx:e.x-s.x,dy:e.y-s.y})).filter(o=>Math.hypot(o.dx,o.dy)<1.65&&o.dx*this.facing[0]+o.dy*this.facing[1]>0.15).sort((a,b)=>Math.hypot(a.dx,a.dy)-Math.hypot(b.dx,b.dy))[0]?.e;}
  interact(e){if(!e)return;if(e.to){Object.assign(this.state,e.to);return;}const node=e.nodes?.find(n=>this.eligible(n.when));if(!node)return;this.say(node.lines,()=>{if(node.enemy)this.fight(node.enemy,node.effects);else if(node.choices){this.choices=node.choices;this.cursor=0;this.mode='choice';}else this.effects(node.effects);});}
  fight(id,effects){this.enemy={...this.data.enemies[id]};this.reward=effects;this.turn=0;this.cursor=0;this.message='An enemy approaches.';this.mode='combat';}
  use(id){const item=this.data.items[id];if(!item?.heal||!this.count(id)||this.state.hp===this.state.maxHp)return false;this.give(id,-1);this.effects([{heal:item.heal}]);return true;}
  combat(action){const s=this.state,e=this.enemy;let guard=false;if(action==='Attack')e.hp-=this.data.attack;else if(action==='Guard')guard=true;else if(action==='Medicine'){const id=Object.keys(s.bag).find(k=>this.count(k)&&this.data.items[k].heal);if(!this.use(id)){this.message='Cannot use medicine.';return;}}if(e.hp<=0){this.say(['Victory!',e.name+' retreats.'],()=>this.effects(this.reward));return;}this.turn++;const hit=Math.max(1,(this.turn%3===0?e.attack+3:e.attack)-(guard?e.attack:0));s.hp=Math.max(0,s.hp-hit);this.message=(guard?'Guarded. ':'')+'Took '+hit+' damage.';if(s.hp===0)this.mode='defeat';}
  options(){if(this.mode==='combat')return ['Attack','Guard','Medicine'];if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
- button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])this.move(a);else if(a==='a'){const s=this.state;this.interact(this.events().find(e=>e.x===s.x+this.facing[0]&&e.y===s.y+this.facing[1]));}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){const c=this.choices[this.cursor];this.mode='world';this.effects(c.effects);if(c.lines)this.say(c.lines);}}
+ button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interact(this.nearbyEvent());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){const c=this.choices[this.cursor];this.mode='world';this.effects(c.effects);if(c.lines)this.say(c.lines);}}
 }
 globalThis.TileRPG=RPG;
 })();
