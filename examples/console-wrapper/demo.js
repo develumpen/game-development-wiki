@@ -1,7 +1,9 @@
 /* A small game using the same interface as all future wiki examples. */
 const game = {
-    width: 160,
-    height: 160,
+    width: 480,
+    height: 480,
+    displayWidth: 512,
+    pixelated: false,
     title: 'Input playground',
     x: 80,
     y: 64,
@@ -11,6 +13,7 @@ const game = {
 
     start({ canvas, input }) {
         this.ctx = canvas.getContext('2d');
+        this.ctx.scale(canvas.width / 160, canvas.height / 160);
         this.input = input;
         let previous = performance.now();
         const frame = now => {
