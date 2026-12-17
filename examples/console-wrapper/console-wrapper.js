@@ -73,6 +73,12 @@
 
         const shell = element('div', 'cw-shell');
         const screen = element('div', 'cw-screen');
+        const displayWidth = options.displayWidth ?? game.displayWidth ?? 512;
+        if (!Number.isFinite(displayWidth) || displayWidth < 1) {
+            throw new RangeError('Display width must be positive');
+        }
+        shell.style.maxWidth = displayWidth + 'px';
+        if (game.pixelated === false) canvas.style.imageRendering = 'auto';
         const controls = element('div', 'cw-controls');
         const dpad = element('div', 'cw-dpad');
         const face = element('div', 'cw-face');
@@ -84,6 +90,13 @@
         container.append(shell);
         shell.append(screen, controls, system);
         screen.append(canvas);
+        if (window.parent !== window && typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(() => {
+                window.parent.postMessage({ type: 'wiki-console-size', height: Math.ceil(shell.getBoundingClientRect().height) }, '*');
+            });
+            observer.observe(shell);
+            cleanups.push(() => observer.disconnect());
+        }
         controls.append(dpad, face);
 
         function addButton(action, parent) {
