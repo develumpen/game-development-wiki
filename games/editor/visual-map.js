@@ -25,12 +25,12 @@ const button = (parent,text,fn,title) => {
 const press = (b,on) => b.setAttribute('aria-pressed',String(on));
 const isField = target => target.closest('input,textarea,select,button,[contenteditable],dialog');
 
-export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
+export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,view={}}){
   const size=p.tilesets.tileSize,w=m.tiles[0].length,h=m.tiles.length;
-  let layer='background',tool='brush',setId=m.tileset,sheetId=null,source='defined';
-  let brush=null,terrainBrush=Object.hasOwn(p.tilesets.tiles,'.')?'.':Object.keys(p.tilesets.tiles)[0];
-  let collision=true,zoom=2,showGrid=true,hover=null,stroke=null,rectangle=null;
-  const visible={background:true,objects:true,foreground:true,collision:false,events:true};
+  let layer=view.layer||'background',tool=view.tool||'brush',setId=Object.hasOwn(p.tilesets.sets,view.setId)?view.setId:m.tileset,sheetId=null,source=view.source||'all';
+  let brush=view.brush&&Object.hasOwn(p.tilesets.images,view.brush.image)?view.brush:null,terrainBrush=Object.hasOwn(p.tilesets.tiles,view.terrainBrush)?view.terrainBrush:Object.hasOwn(p.tilesets.tiles,'.')?'.':Object.keys(p.tilesets.tiles)[0];
+  let collision=view.collision??true,zoom=view.zoom||2,showGrid=view.showGrid??true,hover=null,stroke=null,rectangle=null;
+  const visible={background:true,objects:true,foreground:true,collision:false,events:true,...view.visible};
   const images={};
   const editor=make('section',body,undefined,'map-studio');
   editor.setAttribute('aria-label','Visual map editor');
@@ -45,7 +45,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
   button(toolbar,'↷ Redo',()=>redoEdit(),'Redo (Ctrl/Cmd+Shift+Z)');
   const gridButton=button(toolbar,'Grid',()=>{showGrid=!showGrid;sync();draw();});
   const expand=button(toolbar,'Expand',()=>{
-    const on=editor.classList.toggle('map-expanded');
+    const on=editor.classList.toggle('map-expanded');view.expanded=on;
     expand.textContent=on?'Exit expanded view':'Expand';press(expand,on);
     document.body.classList.toggle('rpg-map-expanded',on);
     if(on)canvas.focus();
@@ -62,16 +62,17 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
   const sets=make('div',sidebar,undefined,'map-set-list');
   const setButtons={};
   for(const id of Object.keys(p.tilesets.sets)){
-    setButtons[id]=button(sets,id,()=>{setId=id;brush=null;source='defined';updateSources();showPalette(true);sync();});
+    setButtons[id]=button(sets,id,()=>{setId=id;brush=null;source='all';updateSources();showPalette(true,false);sync();});
   }
   const sourceBar=make('div',sidebar,undefined,'map-source');
   const sourceSelect=make('select',sourceBar);
   sourceSelect.setAttribute('aria-label','Tile source');
-  sourceSelect.onchange=()=>{source=sourceSelect.value;sheetId=source==='defined'?null:source;brush=null;showPalette(true);sync();};
+  sourceSelect.onchange=()=>{source=sourceSelect.value;sheetId=['defined','all'].includes(source)?null:source;brush=null;showPalette(true,false);sync();};
   const strideBar=make('label',sidebar,'Atlas cell size','map-stride');
   const stride=make('select',strideBar);
   for(const n of [...new Set([size,24,32])])make('option',stride,n+' px').value=n;
-  stride.onchange=()=>{brush=null;showPalette(true);sync();};
+  stride.value=[...stride.options].some(o=>Number(o.value)===view.stride)?view.stride:size;
+  stride.onchange=()=>{brush=null;showPalette(true,false);sync();};
   const paletteLabel=make('div',sidebar,'','map-palette-label');
   const palette=make('div',sidebar,undefined,'tile-palette');
   palette.setAttribute('aria-label','Available tiles');
@@ -89,7 +90,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
     const eye=make('input',row);eye.type='checkbox';
     eye.setAttribute('aria-label','Show '+label);eye.title='Show '+label;
     if(id==='terrain'){eye.checked=true;eye.disabled=true;eye.title='Base terrain is shown with Background and Objects';}
-    else {eye.checked=visible[id];eye.onchange=()=>{visible[id]=eye.checked;draw();};}
+    else {eye.checked=visible[id];eye.onchange=()=>{visible[id]=eye.checked;sync();draw();};}
     rows[id]={row,b,eye};
   }
   const collisionPanel=make('div',right,undefined,'map-collision');
@@ -111,6 +112,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
   button(zoomBar,'Fit',fit,'Fit map at an integer zoom');
   const viewport=make('div',main,undefined,'editor-map');
   viewport.tabIndex=0;viewport.setAttribute('aria-label','Scrollable map viewport');
+  viewport.addEventListener('scroll',()=>{view.left=viewport.scrollLeft;view.top=viewport.scrollTop;});
   const canvas=make('canvas',viewport);
   canvas.width=w*size;canvas.height=h*size;canvas.tabIndex=0;
   canvas.setAttribute('aria-label','Map canvas. Arrow keys move the cursor; Enter paints or inspects.');
@@ -119,13 +121,18 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
   const modeLabel=make('span',footer,'');
   const coordLabel=make('span',footer,'—');
   make('p',main,'Drag to paint · Pan to navigate · Right-click or Inspect to edit cell properties.','map-hint');
-  function updateSources(){
+  function referencedImages(){
     const set=p.tilesets.sets[setId];
-    const ids=[...new Set([set.floor,set.variant,...Object.values(set.tiles||{}),...Object.values(set.decorations||{})].filter(Boolean).map(s=>s.image))];
+    return [...new Set([set.floor,set.variant,...Object.values(set.tiles||{}),...Object.values(set.decorations||{})].filter(Boolean).map(s=>s.image))];
+  }
+  function updateSources(){
+    const ids=referencedImages();
     sourceSelect.replaceChildren();
-    make('option',sourceSelect,'Defined tiles').value='defined';
+    make('option',sourceSelect,'All tiles in set').value='all';
+    make('option',sourceSelect,'Defined tiles only').value='defined';
     for(const id of [...new Set([...ids,...Object.keys(p.tilesets.images)])])make('option',sourceSelect,(ids.includes(id)?'Atlas: ':'Other atlas: ')+id).value=id;
-    sourceSelect.value=source;
+    if(![...sourceSelect.options].some(o=>o.value===source))source='all';
+    sourceSelect.value=source;sheetId=['all','defined'].includes(source)?null:source;
   }
   function entries(){
     const set=p.tilesets.sets[setId];
@@ -133,16 +140,21 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
       const active=p.tilesets.sets[m.tileset];
       return Object.keys(p.tilesets.tiles).map(code=>({label:TILE_NAMES[code]||code,spec:active.decorations?.[code]||active.tiles?.[code]||active.floor,code}));
     }
-    if(source==='defined'){
-      return [
+    const list=[];
+    if(source==='defined'||source==='all'){
+      list.push(...[
         {label:'Floor',spec:set.floor},{label:'Floor variant',spec:set.variant},
         ...Object.entries(set.tiles||{}).map(([code,spec])=>({label:TILE_NAMES[code]||code,spec})),
         ...Object.entries(set.decorations||{}).map(([code,spec])=>({label:TILE_NAMES[code]||code,spec}))
-      ].filter(entry=>entry.spec);
+      ].filter(entry=>entry.spec));
     }
-    const img=images[sheetId],n=Number(stride.value),list=[];
-    if(img?.naturalWidth)for(let y=0;y+n<=img.naturalHeight;y+=n)for(let x=0;x+n<=img.naturalWidth;x+=n)
-      list.push({label:sheetId+' · '+x+', '+y,spec:{image:sheetId,rect:[x,y,n,n]}});
+    if(source!=='defined')for(const id of source==='all'?referencedImages():[sheetId]){
+      const img=images[id],n=Number(stride.value);
+      if(img?.naturalWidth)for(let y=0;y+n<=img.naturalHeight;y+=n)for(let x=0;x+n<=img.naturalWidth;x+=n){
+        const spec={image:id,rect:[x,y,n,n]};
+        if(!list.some(e=>e.spec.image===id&&same(e.spec.rect,spec.rect)))list.push({label:id+' · '+x+', '+y,spec,raw:true});
+      }
+    }
     return list;
   }
   function preview(c,spec){
@@ -152,12 +164,12 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
     const scale=Math.min(c.width/sw,c.height/sh),dw=Math.max(1,Math.floor(sw*scale)),dh=Math.max(1,Math.floor(sh*scale));
     g.drawImage(img,x,y,sw,sh,Math.floor((c.width-dw)/2),Math.floor((c.height-dh)/2),dw,dh);
   }
-  function showPalette(auto=false){
-    palette.replaceChildren();
+  function showPalette(auto=false,preserveScroll=true){
+    const oldScroll=preserveScroll?palette.scrollTop:0;palette.replaceChildren();
     const terrain=layer==='terrain',list=entries();
     sourceBar.hidden=terrain;strideBar.hidden=terrain||source==='defined';
     sets.querySelectorAll('button').forEach(b=>b.disabled=terrain);
-    paletteLabel.textContent=(terrain?'Terrain · '+m.tileset:source==='defined'?'Defined tiles':sheetId)+' · '+list.length+' tiles';
+    paletteLabel.textContent=(terrain?'Terrain · '+m.tileset:source==='defined'?'Defined tiles':source==='all'?'All tiles':sheetId)+' · '+list.length+' tiles';
     if(!list.length){make('p',palette,source==='defined'?'No tiles defined.':'Loading atlas, or no complete cells.','map-muted');}
     if(auto&&!terrain&&list.length&&!brush)brush={...list[0].spec,label:list[0].label};
     for(const entry of list){
@@ -168,11 +180,11 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
       },entry.label);
       b.setAttribute('aria-label',entry.label);
       const c=make('canvas',b);c.width=c.height=40;preview(c,entry.spec);
-      const label=make('span',b,terrain?entry.label:source==='defined'?entry.label:entry.spec.rect[0]+','+entry.spec.rect[1]);
+      const label=make('span',b,entry.raw?(source==='all'?entry.spec.image+' ':'')+entry.spec.rect[0]+','+entry.spec.rect[1]:entry.label);
       label.className='tile-caption';
       press(b,terrain?entry.code===terrainBrush:!!brush&&entry.spec.image===brush.image&&same(entry.spec.rect,brush.rect));
     }
-    sync();
+    palette.scrollTop=oldScroll;sync();
   }
   function setLayer(id){
     layer=id;hover=null;
@@ -183,7 +195,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
     showPalette(true);sync();draw();
   }
   function setTool(id){
-    if(layer==='events'&&!['select','pan'].includes(id))layer='background';
+    if(layer==='events'&&!['select','pan'].includes(id))setLayer('background');
     tool=id;rectangle=null;sync();draw();
   }
   function sync(){
@@ -207,11 +219,12 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
     selectedDetail.textContent=layer==='collision'?'Collision override':layer==='events'?'Click a map cell':spec?spec.image+' · '+spec.rect.join(', '):'Choose a tile above';
     modeLabel.textContent=LAYERS.find(l=>l[0]===layer)[1]+' / '+toolButtons[tool].textContent;
     canvas.dataset.tool=tool;
+    Object.assign(view,{layer,tool,setId,source,brush,terrainBrush,collision,zoom,showGrid,visible:{...visible},stride:Number(stride.value)});
   }
   function setZoom(n){
     zoom=Math.min(8,Math.max(1,Math.floor(n)));
     canvas.style.width=w*size*zoom+'px';canvas.style.height=h*size*zoom+'px';
-    zoomLabel.textContent=zoom+'×';
+    zoomLabel.textContent=zoom+'×';view.zoom=zoom;
   }
   function fit(){
     setZoom(Math.max(1,Math.floor(Math.min((viewport.clientWidth-16)/(w*size),(viewport.clientHeight-16)/(h*size)))));
@@ -385,6 +398,8 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit}){
     img.onerror=()=>{if(editor.isConnected)status.textContent='Unable to load atlas: '+id;};
     img.src=new URL(path,base).href;
   }
-  updateSources();showPalette(true);setZoom(2);draw();
-  requestAnimationFrame(()=>{if(editor.isConnected)fit();});
+  const savedZoom=view.zoom,savedLeft=view.left||0,savedTop=view.top||0;
+  updateSources();showPalette(true);setZoom(savedZoom||2);draw();
+  if(view.expanded) {editor.classList.add('map-expanded');document.body.classList.add('rpg-map-expanded');expand.textContent='Exit expanded view';press(expand,true);}
+  requestAnimationFrame(()=>{if(editor.isConnected){if(!savedZoom)fit();viewport.scrollLeft=savedLeft;viewport.scrollTop=savedTop;}});
 }
