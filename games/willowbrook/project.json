@@ -459,7 +459,7 @@
           "T..........P...........T",
           "T...B~~~~B.P...........T",
           "T...B~~~~B.P...........T",
-          "T...B~~~~B.P...........T",
+          "T...BJJJJB.P...........T",
           "T...B~~~~B.P...........T",
           "T...B~~~~B.P...........T",
           "T..........P...........T",
@@ -692,7 +692,10 @@
       "Sheep": "assets/uploaded/Sheep.png",
       "Beach_Tile": "assets/uploaded/Beach_Tile.png",
       "Fences": "assets/uploaded/Fences.png",
-      "Path_Tile": "assets/uploaded/Path_Tile.png"
+      "Path_Tile": "assets/uploaded/Path_Tile.png",
+      "Oak_Tree_Small": "assets/uploaded/Oak_Tree_Small.png",
+      "Bridge_Wood": "assets/uploaded/Bridge_Wood.png",
+      "Water_Tile": "assets/uploaded/Water_Tile.png"
     },
     "tiles": {
       ".": {
@@ -730,6 +733,10 @@
       "X": {
         "solid": true,
         "minimap": 1
+      },
+      "J": {
+        "solid": false,
+        "minimap": 5
       }
     },
     "sets": {
@@ -763,10 +770,10 @@
             ]
           },
           "~": {
-            "image": "Water_Middle",
+            "image": "Water_Tile",
             "rect": [
-              0,
-              0,
+              16,
+              16,
               16,
               16
             ]
@@ -806,9 +813,32 @@
               16,
               16
             ]
+          },
+          "J": {
+            "image": "Bridge_Wood",
+            "rect": [
+              16,
+              16,
+              16,
+              16
+            ]
           }
         },
-        "decorations": {}
+        "decorations": {
+          "T": {
+            "image": "Oak_Tree_Small",
+            "rect": [
+              0,
+              0,
+              32,
+              48
+            ],
+            "offset": [
+              -8,
+              -32
+            ]
+          }
+        }
       }
     },
     "sheetCells": {
@@ -823,7 +853,10 @@
       "Sheep": 32,
       "Beach_Tile": 16,
       "Fences": 16,
-      "Path_Tile": 16
+      "Path_Tile": 16,
+      "Oak_Tree_Small": 16,
+      "Bridge_Wood": 16,
+      "Water_Tile": 16
     }
   },
   "presentation": {
