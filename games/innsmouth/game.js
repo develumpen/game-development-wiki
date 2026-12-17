@@ -4,8 +4,9 @@ const scenarioResponse=await fetch(new URL('./scenario.json',import.meta.url));
 if(!scenarioResponse.ok)throw Error('Cannot load scenario');
 const scenario=await scenarioResponse.json();
 import {drawWorldMap,drawMinimap} from '../engine/maps.js';
-import {loadWorld,drawTerrain} from '../engine/world.js';
+import {loadWorld,drawTerrain,loadTileImages} from '../engine/world.js';
 const world=await loadWorld(new URL('./maps.json',import.meta.url),new URL('./tilesets.json',import.meta.url));
+const tileImages=loadTileImages(world.tileset,import.meta.url);
 import {atlas,scenery,createArt} from './assets.js';
 export function mount(container){
 const d={...scenario,...world},g=new TileRPG(d),store=new RPGSaveStore('innsmouth');
@@ -135,11 +136,11 @@ function drawMenu(){
  if(menuNote)wrap(menuNote,35).forEach((l,i)=>text(l,10,115+i*8));
  text(menu==='title'?'A CONFIRM':'A CONFIRM  B BACK',10,142);
 }
-function render(){if(!atlas.complete||!atlas.naturalWidth||!scenery.complete||!scenery.naturalWidth){art.rect(0,0,W,H,0);text(atlas.complete&&scenery.complete?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
+function render(){if(!atlas.complete||!atlas.naturalWidth||Object.values(tileImages).some(i=>!i.complete||!i.naturalWidth)){art.rect(0,0,W,H,0);text(atlas.complete&&Object.values(tileImages).every(i=>i.complete)?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
 const cx=clamp(Math.round((s.x+.5)*T-W/2),0,Math.max(0,m.tiles[0].length*T-W));
 const cy=clamp(Math.round((s.y+.5)*T-65),0,Math.max(0,m.tiles.length*T-130));
 ctx.save();ctx.beginPath();ctx.rect(0,12,W,130);ctx.clip();
-drawTerrain(ctx,m,d.tileset,{atlas,scenery},cx,cy,12);
+drawTerrain(ctx,m,d.tileset,tileImages,cx,cy,12);
 const heroId=g.facing[1]<0?'back':g.facing[1]>0?'hero':g.facing[0]<0?'left':'right';
 const entities=[...g.events(),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
 for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.player){art.rect(x-5,y-2,10,2,1);}art.sprite(o.sprite,x-12,y-24,1,o.player?phase:0);}

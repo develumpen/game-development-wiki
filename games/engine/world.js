@@ -20,3 +20,5 @@ export function drawTerrain(ctx,map,tileset,images,cx,cy,top=0){
  map.tiles.forEach((row,j)=>[...row].forEach((t,i)=>draw(set.tiles[t]||((i*17+j*31)%7===0?set.variant:set.floor),i*size-cx,j*size+top-cy)));
  map.tiles.forEach((row,j)=>[...row].forEach((t,i)=>{const spec=set.decorations?.[t];if(!spec||(spec.anchor==='group'&&(row[i-1]===t||map.tiles[j-1]?.[i]===t)))return;const [ox,oy]=spec.offset||[0,0];draw(spec,i*size-cx+ox,j*size+top-cy+oy,spec.rect[2],spec.rect[3]);}));
 }
+
+export function loadTileImages(tileset,baseURL){return Object.fromEntries(Object.entries(tileset.images).map(([id,path])=>{const image=new Image();image.src=new URL(path,baseURL).href;return [id,image];}));}
