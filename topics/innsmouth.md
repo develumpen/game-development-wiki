@@ -15,6 +15,6 @@ Investigate a missing researcher and stop a ritual in Innsmouth. Use the D-pad o
 
 ## Implementation
 
-The shared engine owns state transitions, movement, conditions, effects, inventory and turn resolution. The scenario defines maps, event records, enemy statistics, quest names and dialogue. The renderer translates state into original integer-coordinate pixel art. This separation permits a new scenario to reuse the engine while replacing its content and presentation.
+The shared engine owns state transitions, movement, conditions, effects, inventory and turn resolution. The scenario defines maps, event records, enemy statistics, quest names and dialogue. The renderer uses an original raster sprite atlas, a scrolling camera and nearest-neighbor sampling at 240 × 160 native pixels. Movement is continuous, including diagonals; the simulation is not restricted to tiles. This separation permits a new scenario to reuse the engine while replacing its content and presentation.
 
-[Engine source]({{ '/games/engine/rpg.js' | relative_url }}) · [Scenario data]({{ '/games/innsmouth/data.js' | relative_url }}) · [Original pixel assets]({{ '/games/innsmouth/assets.js' | relative_url }})
+[Engine source]({{ '/games/engine/rpg.js' | relative_url }}) · [Scenario data]({{ '/games/innsmouth/data.js' | relative_url }}) · [Original sprite atlas]({{ '/games/innsmouth/atlas.png' | relative_url }}) · [Rendering code]({{ '/games/innsmouth/assets.js' | relative_url }})

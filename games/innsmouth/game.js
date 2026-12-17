@@ -19,7 +19,7 @@ ctx.restore();
 art.rect(0,142,W,18,0);text(g.mode==='world'&&g.nearbyEvent()?'A INTERACT  B BAG  SELECT JOURNAL':'A TALK  B BAG  SELECT JOURNAL',3,148,3);
 
 if(g.mode==='dialog'){box(2,103,236,55);wrap(g.lines[0]).forEach((l,i)=>text(l,7,110+i*10));text('A >',214,146);}
-if(g.mode==='combat'){art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);art.sprite(g.enemyId,84,14,3);box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);text(g.message,7,109);g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
+if(g.mode==='combat'){art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);art.sprite(g.enemyId,84,14,3);box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);wrap(g.message,36).forEach((l,i)=>text(l,7,109+i*8));g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
 if(g.mode==='bag'||g.mode==='journal'||g.mode==='choice'){box(5,15,230,140);text(g.mode==='bag'?'INVENTORY':g.mode==='journal'?'JOURNAL':'CHOOSE',10,22);if(g.mode==='journal'){let y=40;for(const [id,name] of Object.entries(d.quests)){text(name,10,y);text(s.quests[id]||'Not started',10,y+11);y+=30;}text('B / Select: close',10,140);}else{g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+(g.mode==='bag'?d.items[o].name+' x'+g.count(o):o),10,40+i*12));if(g.mode==='bag')text('A use / B close',10,140);}}
 if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?'THE BELLS FALL SILENT':'LOST IN THE FOG',14,48);text(g.mode==='end'?'Both quests complete.':'Your investigation ends.',14,65);text('Start: play again',14,100);}}
 function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;

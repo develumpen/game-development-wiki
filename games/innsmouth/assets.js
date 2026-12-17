@@ -18,7 +18,7 @@ function sprite(id,x,y,scale=1,step=0){
 }
 function tile(id,x,y,i,j,area){
  if(!atlas.complete||!atlas.naturalWidth)return;
- const indoor=area==='chapel'||area==='fishery',variant=(i*17+j*31)%7;
+ const indoor=['chapel','fishery','warehouse','crypt'].includes(area),variant=(i*17+j*31)%7;
  let k=area==='docks'?2:indoor?(variant===0?7:1):(variant===0?6:0);
  if(id==='#')k=3;else if(id==='T')k=4;
  ctx.drawImage(atlas,k%4*24,96+Math.floor(k/4)*24,16,16,x,y,16,16);
