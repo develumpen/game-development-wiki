@@ -1252,7 +1252,11 @@
       "Path_Middle": "assets/uploaded/Path_Middle.png",
       "Water_Middle": "assets/uploaded/Water_Middle.png",
       "FarmLand_Tile": "assets/uploaded/FarmLand_Tile.png",
-      "Chest": "assets/uploaded/Chest.png"
+      "Chest": "assets/uploaded/Chest.png",
+      "Chicken": "assets/uploaded/Chicken.png",
+      "Cow": "assets/uploaded/Cow.png",
+      "Pig": "assets/uploaded/Pig.png",
+      "Sheep": "assets/uploaded/Sheep.png"
     },
     "tiles": {
       ".": {
@@ -1490,7 +1494,11 @@
       "Path_Middle": 16,
       "Water_Middle": 16,
       "FarmLand_Tile": 16,
-      "Chest": 16
+      "Chest": 16,
+      "Chicken": 32,
+      "Cow": 32,
+      "Pig": 32,
+      "Sheep": 32
     }
   },
   "presentation": {
