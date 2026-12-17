@@ -1,3 +1,4 @@
+import {wanderEvents} from '../engine/wander.js';
 import '../engine/rpg.js';
 import '../engine/save.js';
 import {drawWorldMap,drawMinimap} from '../engine/maps.js';
@@ -146,7 +147,7 @@ const cy=clamp(Math.round((s.y+.5)*T-65),0,Math.max(0,m.tiles.length*T-130));
 ctx.save();ctx.beginPath();ctx.rect(0,12,W,130);ctx.clip();
 drawTerrain(ctx,m,d.tileset,tileImages,cx,cy,12);
 const heroId=g.facing[1]<0?'back':g.facing[1]>0?'hero':g.facing[0]<0?'left':'right';
-const entities=[...g.events(),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
+const entities=[...g.events().map(e=>({...e,...g.motion.get(e)})),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
 for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.player){art.rect(x-5,y-2,10,2,1);}sprite(o.sprite,x-12,y-24,1,o.player?phase:0);}
 ctx.restore();
 if(g.mode==='world'&&!menu)drawMinimap(g,art,W);
@@ -162,6 +163,6 @@ if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?ui.en
 if(menu)drawMenu();}
 function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;
 const dx=Number(input.isDown('right'))-Number(input.isDown('left')),dy=Number(input.isDown('down'))-Number(input.isDown('up'));
-const x=g.state.x,y=g.state.y,map=g.state.map;if(!menu)g.updateMovement(dx,dy,dt);if(map===g.state.map&&Math.hypot(x-g.state.x,y-g.state.y)>0.001){walk+=dt;phase=[0,1,0,2][Math.floor(walk*10)%4];}else{walk=0;phase=0;}render();frame=requestAnimationFrame(loop);}
+const x=g.state.x,y=g.state.y,map=g.state.map;if(!menu){g.updateMovement(dx,dy,dt);if(g.mode==='world')wanderEvents(g,dt);}if(map===g.state.map&&Math.hypot(x-g.state.x,y-g.state.y)>0.001){walk+=dt;phase=[0,1,0,2][Math.floor(walk*10)%4];}else{walk=0;phase=0;}render();frame=requestAnimationFrame(loop);}
 return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx,ui,spriteImage);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);}},{container});
 }

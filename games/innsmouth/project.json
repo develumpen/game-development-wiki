@@ -232,7 +232,11 @@
                 "effects": [],
                 "when": {}
               }
-            ]
+            ],
+            "wander": {
+              "radius": 1,
+              "speed": 0.8
+            }
           },
           {
             "x": 5,
@@ -362,7 +366,11 @@
                 "effects": [],
                 "when": {}
               }
-            ]
+            ],
+            "wander": {
+              "radius": 1,
+              "speed": 0.8
+            }
           },
           {
             "x": 6,
@@ -376,7 +384,11 @@
                 "effects": [],
                 "when": {}
               }
-            ]
+            ],
+            "wander": {
+              "radius": 2,
+              "speed": 1
+            }
           },
           {
             "x": 8,
@@ -390,7 +402,11 @@
                 "effects": [],
                 "when": {}
               }
-            ]
+            ],
+            "wander": {
+              "radius": 2,
+              "speed": 1
+            }
           },
           {
             "x": 15,
@@ -404,7 +420,11 @@
                 "effects": [],
                 "when": {}
               }
-            ]
+            ],
+            "wander": {
+              "radius": 2,
+              "speed": 1
+            }
           },
           {
             "x": 18,
@@ -418,7 +438,11 @@
                 "effects": [],
                 "when": {}
               }
-            ]
+            ],
+            "wander": {
+              "radius": 2,
+              "speed": 1
+            }
           }
         ]
       },
@@ -500,7 +524,11 @@
                 "effects": [],
                 "when": {}
               }
-            ]
+            ],
+            "wander": {
+              "radius": 2,
+              "speed": 1
+            }
           },
           {
             "x": 16,

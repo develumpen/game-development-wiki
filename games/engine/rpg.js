@@ -15,7 +15,7 @@ const attacks={
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  constructor(data){this.data=data;this.bus=new Events();this.reset();}
- reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
+ reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=new WeakMap();this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
  snapshot(){
  if(this.mode!=='world')throw Error('Save during exploration only.');
@@ -50,7 +50,7 @@ class RPG {
  }
  restore(save){
  const clean=this.validateSnapshot(save);
- this.state=clean.state;this.facing=clean.facing;this.gateLock=clean.gateLock;
+ this.motion=new WeakMap();this.state=clean.state;this.facing=clean.facing;this.gateLock=clean.gateLock;
  this.mode='world';this.cursor=0;this.lines=[];this.after=null;this.choices=[];this.enemy=null;this.enemyId=null;this.reward=null;this.turn=0;this.message='';this.battleJournal=null;this.choiceJournal=null;
  this.bus.emit({type:'load'});
  }
@@ -97,7 +97,7 @@ class RPG {
  const radius=0.28;
  for(const ox of [-radius,radius])for(const oy of [-radius,radius]){
  const tx=Math.floor(x+ox+0.5),ty=Math.floor(y+oy+0.5),tile=this.map().tiles[ty]?.[tx];
- if(!tile||(this.map().layers?.collision?.[ty]?.[tx]??this.data.solid.includes(tile))||this.events().some(e=>!e.pass&&e.x===tx&&e.y===ty))return true;
+ if(!tile||(this.map().layers?.collision?.[ty]?.[tx]??this.data.solid.includes(tile))||this.events().some(e=>!e.pass&&Math.round(this.motion.get(e)?.x??e.x)===tx&&Math.round(this.motion.get(e)?.y??e.y)===ty))return true;
  }return false;};
  const nx=s.x+dx/len*distance,ny=s.y+dy/len*distance;
  if(!blocked(nx,s.y))s.x=nx;
@@ -106,7 +106,7 @@ class RPG {
  if(gate&&!this.gateLock){this.interact(gate);this.gateLock=true;}
  else if(!gate)this.gateLock=false;
  }
- nearbyEvent(){const s=this.state;return this.events().filter(e=>!e.pass).map(e=>({e,dx:e.x-s.x,dy:e.y-s.y})).filter(o=>Math.hypot(o.dx,o.dy)<1.65&&o.dx*this.facing[0]+o.dy*this.facing[1]>0.15).sort((a,b)=>Math.hypot(a.dx,a.dy)-Math.hypot(b.dx,b.dy))[0]?.e;}
+ nearbyEvent(){const s=this.state;return this.events().filter(e=>!e.pass).map(e=>({e,dx:(this.motion.get(e)?.x??e.x)-s.x,dy:(this.motion.get(e)?.y??e.y)-s.y})).filter(o=>Math.hypot(o.dx,o.dy)<1.65&&o.dx*this.facing[0]+o.dy*this.facing[1]>0.15).sort((a,b)=>Math.hypot(a.dx,a.dy)-Math.hypot(b.dx,b.dy))[0]?.e;}
  interact(e){if(!e)return;if(e.to){Object.assign(this.state,e.to);return;}const node=e.nodes?.find(n=>this.eligible(n.when));if(!node)return;this.say(node.lines,()=>{if(node.enemy){this.fight(node.enemy,node.effects);this.battleJournal={node,map:this.state.map};}else if(node.choices){this.choices=node.choices;this.choiceJournal={node,map:this.state.map};this.recordQuestDialogue(node,this.state.map,[]);this.cursor=0;this.mode='choice';}else{this.recordQuestDialogue(node,this.state.map);this.effects(node.effects);}});}
  fight(id,effects){this.battleJournal=null;this.enemy={...this.data.enemies[id]};this.enemyId=id;this.reward=effects;this.turn=0;this.cursor=0;this.message='An enemy approaches.';this.mode='combat';}
  use(id){const item=this.data.items[id];if(!item?.heal||!this.count(id)||this.state.hp===this.state.maxHp)return false;this.give(id,-1);this.effects([{heal:item.heal}]);return true;}

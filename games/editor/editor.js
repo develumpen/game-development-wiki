@@ -1,3 +1,4 @@
+import {animationEditor} from './animation-editor.js';
 import {visualMap} from './visual-map.js';
 import {compileProject,readProject} from '../engine/project.js';
 const root=document.querySelector('#rpg-editor'),base=new URL('../innsmouth/',import.meta.url);
@@ -14,7 +15,7 @@ button(bar,'Export JSON',()=>{compileProject(p);const url=URL.createObjectURL(ne
 button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
 const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);change(()=>{p=next;mapViews.clear();});}catch(e){status.textContent=e.message;}};
-const navButtons={};for(const name of ['Maps','Tilesets','Player & settings','Items','Enemies','Quests','Presentation','Full project'])navButtons[name]=button(nav,name,()=>{section=name;render();});
+const navButtons={};for(const name of ['Maps','Tilesets','Player & settings','Items','Enemies','Quests','Presentation','Animations','Full project'])navButtons[name]=button(nav,name,()=>{section=name;render();});
 function field(parent,label,value,assign){const l=el('label',label,parent),i=el('input',undefined,l);i.type=typeof value==='number'?'number':typeof value==='boolean'?'checkbox':'text';if(i.type==='checkbox')i.checked=value;else i.value=value??'';i.onchange=()=>{checkpoint();assign(i.type==='checkbox'?i.checked:i.type==='number'?Number(i.value):i.value);};return i;}
 function inspect(parent,obj,depth=0){for(const k of Object.keys(obj)){const val=obj[k],row=el('div',undefined,parent);row.className='editor-field';if(val&&typeof val==='object'){const d=el('details',undefined,row);d.open=depth<1;el('summary',k,d);inspect(d,val,depth+1);}else field(row,k,val,v=>obj[k]=v);button(row,'Remove',()=>change(()=>Array.isArray(obj)?obj.splice(Number(k),1):delete obj[k]));}
  button(parent,'Add field / entry',()=>{const k=Array.isArray(obj)?obj.length:prompt('Property name');if(k===null||['__proto__','constructor','prototype'].includes(k))return;const raw=prompt('JSON value','{}');if(raw!==null)change(()=>obj[k]=JSON.parse(raw));});}
@@ -28,7 +29,7 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
  visualMap({body,p,m,base,checkpoint,render,inspect,status,undoEdit,redoEdit,view:mapViews.get(mapId)});
  const details=el('details',undefined,body);el('summary','World position & map JSON',details);inspect(details,m.world);json(details,m,v=>maps[mapId]=v);
 }
-function render(){document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}const s=p.scenario;let value,assign;
+function render(){document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
  if(section==='Tilesets'){value=p.tilesets;assign=v=>p.tilesets=v;const id=field(body,'Image ID','new',()=>{});asset(body,url=>p.tilesets.images[id.value]=url);}
  else if(section==='Player & settings'){value=s;assign=v=>p.scenario=v;field(body,'Project ID',p.id,v=>p.id=v);}
  else if(section==='Items'){value=s.items;assign=v=>s.items=v;}
