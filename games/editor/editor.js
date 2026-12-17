@@ -1,3 +1,4 @@
+import {visualMap} from './visual-map.js';
 import {compileProject,readProject} from '../engine/project.js';
 import {drawTerrain} from '../engine/world.js';
 const root=document.querySelector('#rpg-editor'),base=new URL('../innsmouth/',import.meta.url);
@@ -20,14 +21,8 @@ function asset(parent,assign){const i=el('input',undefined,parent);i.type='file'
 function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[0];const sel=el('select',undefined,body);for(const id of Object.keys(maps))el('option',id,sel).value=id;sel.value=mapId;sel.onchange=()=>{mapId=sel.value;selected=null;render();};
  button(body,'New map',()=>{const id=prompt('Unique map ID');if(!id||Object.hasOwn(maps,id)||!/^[a-z0-9_-]+$/.test(id))return;change(()=>{maps[id]={name:id,world:{x:30,y:46,label:id},tileset:Object.keys(p.tilesets.sets)[0],tiles:['########','#......#','#......#','########'],events:[]};mapId=id;selected=null;});});
  const m=maps[mapId];if(!m)return;field(body,'Name',m.name,v=>m.name=v);field(body,'Tileset',m.tileset,v=>{m.tileset=v;render();});
- const tools=el('div',undefined,body);tools.className='editor-bar';for(const k of Object.keys(p.tilesets.tiles))button(tools,'Tile '+k,()=>{brush=k;mode='paint';status.textContent='Painting '+k;});button(tools,'Place / select event',()=>{mode='event';status.textContent='Select a cell';});
- button(tools,'Resize',()=>{const w=Number(prompt('Width',m.tiles[0].length)),h=Number(prompt('Height',m.tiles.length));if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>128||h>128)throw Error('Dimensions 1–128');change(()=>m.tiles=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>m.tiles[y]?.[x]||brush).join('')));});
- const scroll=el('div',undefined,body);scroll.className='editor-map';const c=el('canvas',undefined,scroll),size=p.tilesets.tileSize;c.width=m.tiles[0].length*size;c.height=m.tiles.length*size;c.style.width=c.width*2+'px';const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
- const images=Object.fromEntries(Object.entries(p.tilesets.images).map(([id,path])=>{const img=new Image();img.src=new URL(path,base).href;return [id,img];}));
- function paint(){ctx.fillStyle='#394553';ctx.fillRect(0,0,c.width,c.height);drawTerrain(ctx,m,p.tilesets,images,0,0);for(const e of m.events){ctx.fillStyle=e.pass?'#6fc98a':'#e3b66d';ctx.fillRect(e.x*size+2,e.y*size+2,5,5);}if(selected){ctx.strokeStyle='white';ctx.strokeRect(selected.x*size+.5,selected.y*size+.5,size-1,size-1);}}
- for(const img of Object.values(images))img.onload=paint;paint();
- c.onpointerdown=e=>{const r=c.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*c.width/r.width/size),y=Math.floor((e.clientY-r.top)*c.height/r.height/size);if(!m.tiles[y]?.[x])return;if(mode==='paint'){checkpoint();m.tiles[y]=m.tiles[y].slice(0,x)+brush+m.tiles[y].slice(x+1);paint();}else{selected={x,y};render();}};
- if(selected){el('h3','Events at '+selected.x+', '+selected.y,body);button(body,'Add event',()=>change(()=>m.events.push({...selected,sprite:'npc',nodes:[{lines:['Hello.'],effects:[]}]})));for(const e of m.events.filter(e=>e.x===selected.x&&e.y===selected.y)){inspect(body,e);button(body,'Delete event',()=>change(()=>m.events.splice(m.events.indexOf(e),1)));}}
+ button(body,'Resize map',()=>{const w=Number(prompt('Width',m.tiles[0].length)),h=Number(prompt('Height',m.tiles.length));if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>128||h>128)throw Error('Dimensions 1–128');change(()=>{m.tiles=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>m.tiles[y]?.[x]||'.').join(''));for(const [id,grid] of Object.entries(m.layers||{}))m.layers[id]=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>grid[y]?.[x]??null));});});
+ visualMap({body,p,m,base,checkpoint,render,inspect,status});
  el('h3','World position',body);inspect(body,m.world);json(body,m,v=>maps[mapId]=v);
 }
 function render(){body.replaceChildren();el('h2',section,body);if(section==='Maps'){maps();return;}const s=p.scenario;let value,assign;

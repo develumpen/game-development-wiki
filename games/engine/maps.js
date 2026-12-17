@@ -12,13 +12,13 @@ export function worldMap(game){
 }
 export function localMap(game){
  const m=game.map();
- return {tiles:m.tiles,solid:game.data.solid,markers:game.events().map(e=>({x:e.x,y:e.y,kind:e.pass?'exit':e.nodes?.some(n=>n.enemy)?'enemy':'object'})),player:{x:game.state.x,y:game.state.y}};
+ return {tiles:m.tiles,collision:m.layers?.collision,solid:game.data.solid,markers:game.events().map(e=>({x:e.x,y:e.y,kind:e.pass?'exit':e.nodes?.some(n=>n.enemy)?'enemy':'object'})),player:{x:game.state.x,y:game.state.y}};
 }
 
 export function drawMinimap(g,art,W){
  const m=localMap(g),scale=Math.min(2,48/m.tiles[0].length,30/m.tiles.length),w=Math.ceil(m.tiles[0].length*scale),h=Math.ceil(m.tiles.length*scale),x=W-w-5,y=16;
  art.rect(x-2,y-2,w+4,h+4,0);art.rect(x-1,y-1,w+2,h+2,12);
- m.tiles.forEach((row,j)=>[...row].forEach((t,i)=>art.rect(x+Math.floor(i*scale),y+Math.floor(j*scale),Math.max(1,Math.ceil(scale)),Math.max(1,Math.ceil(scale)),g.data.tileset.tiles[t].minimap)));
+ m.tiles.forEach((row,j)=>[...row].forEach((t,i)=>art.rect(x+Math.floor(i*scale),y+Math.floor(j*scale),Math.max(1,Math.ceil(scale)),Math.max(1,Math.ceil(scale)),m.collision?.[j]?.[i]===true?1:m.collision?.[j]?.[i]===false?2:g.data.tileset.tiles[t].minimap)));
  for(const o of m.markers)art.rect(x+Math.floor(o.x*scale),y+Math.floor(o.y*scale),2,2,o.kind==='exit'?11:o.kind==='enemy'?6:13);
  const px=x+Math.round(m.player.x*scale),py=y+Math.round(m.player.y*scale);
  art.rect(px-1,py-1,4,4,0);art.rect(px,py,2,2,3);

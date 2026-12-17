@@ -44,7 +44,7 @@ class RPG {
  const m=d.maps[s.map],eligible=(c={})=>(!c.flag||s.flags[c.flag]===true)&&(!c.not||s.flags[c.not]!==true)&&(!c.item||(s.bag[c.item]||0)>0);
  for(const ox of [-.28,.28])for(const oy of [-.28,.28]){
  const x=Math.floor(s.x+ox+.5),y=Math.floor(s.y+oy+.5),tile=m.tiles[y]?.[x];
- if(!tile||d.solid.includes(tile)||m.events.some(ev=>!ev.pass&&ev.x===x&&ev.y===y&&eligible(ev.when)))invalid();
+ if(!tile||(m.layers?.collision?.[y]?.[x]??d.solid.includes(tile))||m.events.some(ev=>!ev.pass&&ev.x===x&&ev.y===y&&eligible(ev.when)))invalid();
  }
  return {version:2,state:{map:s.map,x:s.x,y:s.y,hp:s.hp,maxHp:s.maxHp,bag:{...s.bag},flags:{...s.flags},quests:{...s.quests},questLog:JSON.parse(JSON.stringify(journal.questLog)),defeated:{...journal.defeated}},facing:[...save.facing],gateLock:save.gateLock};
  }
@@ -97,7 +97,7 @@ class RPG {
  const radius=0.28;
  for(const ox of [-radius,radius])for(const oy of [-radius,radius]){
  const tx=Math.floor(x+ox+0.5),ty=Math.floor(y+oy+0.5),tile=this.map().tiles[ty]?.[tx];
- if(!tile||this.data.solid.includes(tile)||this.events().some(e=>!e.pass&&e.x===tx&&e.y===ty))return true;
+ if(!tile||(this.map().layers?.collision?.[ty]?.[tx]??this.data.solid.includes(tile))||this.events().some(e=>!e.pass&&e.x===tx&&e.y===ty))return true;
  }return false;};
  const nx=s.x+dx/len*distance,ny=s.y+dy/len*distance;
  if(!blocked(nx,s.y))s.x=nx;
