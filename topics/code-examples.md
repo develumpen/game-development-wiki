@@ -714,4 +714,4 @@ Game.render = function () {
 
 ## Complete game example
 
-[The Bells of Innsmouth]({{ '/topics/innsmouth/' | relative_url }}) combines tile exploration, dialogue, inventory, quests and turn-based combat in a reusable JRPG engine.
+[The Bells of Willowbrook]({{ '/topics/willowbrook/' | relative_url }}) combines tile exploration, dialogue, inventory, quests and turn-based combat in a reusable JRPG engine.
