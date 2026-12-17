@@ -1,30 +1,31 @@
-/* Original GBA-inspired indexed pixel assets, drawn on integer coordinates. */
-globalThis.InnsmouthArt=(ctx)=>{
+/* Original raster art: 24px sprite cells, 16px terrain cells, nearest-neighbor only. */
+export const atlas = new Image();
+atlas.src = new URL('./atlas.png', import.meta.url).href;
+export function createArt(ctx){
 const p=['#151e2b','#394553','#777d77','#f0dfb6','#9b6950','#c69770','#5c3439','#345b68','#568b91','#a9c0b2','#485d45','#788a55','#b9a36a','#e3b66d','#70566b','#ad8290'];
-const rect=(x,y,w,h,c)=>{ctx.fillStyle=p[c];ctx.fillRect(x,y,w,h);};
-const patterns={hero:['...000....','..02220...','.0000000..','..03330...','..03030...','...333....','..01110...','.0111110..','.0101010..','..01110...','..00.00...','..00.00...'],npc:['...000....','..03330...','..03030...','...333....','..02220...','.0222220..','.0202020..','..02220...','..00.00...','..00.00...'],cult:['....00....','...0110...','..011110..','..013310..','..010010..','.01111110.','.01111110.','0111111110','0111111110','0000000000'],fish:['..00000...','.0222220..','023202320.','022222220.','.0200020..','..02220...','.0222220..','020222020.','..02.20...','.00...00..'],keeper:['...000....','..01110...','.0111110..','.0133310..','.0101010..','..01110...','011111110.','011111110.','011111110.','000000000.']};
-function sprite(id,x,y,scale=1){const a=patterns[id];if(a){a.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.'){const colors={hero:[0,4,12,5],npc:[0,6,14,5],cult:[0,6,14,5],fish:[0,7,8,9],keeper:[0,14,15,13]};rect(x+i*scale,y+j*scale,scale,scale,colors[id][+c]);}}));return;}if(id==='crate'){rect(x+1,y+3,10,8,0);rect(x+2,y+4,8,6,2);rect(x+5,y+4,2,6,1);}else if(id==='bell'){rect(x+4,y,3,3,0);rect(x+2,y+3,7,7,1);rect(x+1,y+9,9,2,0);}else{rect(x+2,y+2,8,10,0);rect(x+4,y+4,4,8,2);}}
+const rect=(x,y,w,h,c)=>{ctx.fillStyle=p[c];ctx.fillRect(Math.round(x),Math.round(y),w,h);};
+const ids={hero:0,back:1,left:2,right:3,ward:4,npc:5,sailor:5,cult:6,fish:7,keeper:8,crate:9,bell:10,door:11,ellis:5};
+function cell(k,x,y,w=24,h=w){if(atlas.complete&&atlas.naturalWidth)ctx.drawImage(atlas,k%4*24,Math.floor(k/4)*24,24,24,x,y,w,h);}
+function sprite(id,x,y,scale=1,step=0){
+ const k=ids[id]??5,sz=24*scale;
+ if(!atlas.complete||!atlas.naturalWidth)return;
+ // Alternate the lower body of the original directional sprite at native pixel boundaries.
+ if(step&&k<4){const sx=k%4*24,sy=Math.floor(k/4)*24,offset=step===1?1:-1;
+ ctx.drawImage(atlas,sx,sy,24,18,x,y-(step===1?scale:0),sz,18*scale);
+ ctx.drawImage(atlas,sx,sy+18,12,6,x+offset*scale,y+18*scale,12*scale,6*scale);
+ ctx.drawImage(atlas,sx+12,sy+18,12,6,x+(12-offset)*scale,y+18*scale,12*scale,6*scale);
+ }else cell(k,x,y,sz);
+}
 function tile(id,x,y,i,j,area){
- const r=(a,b,w,h,c)=>rect(x+a,y+b,w,h,c);
- const indoor=area==='chapel'||area==='fishery';
- r(0,0,12,12,indoor?1:2);
- if(id==='H'){
-   r(0,0,12,12,6);for(let k=0;k<12;k+=3){r(0,k,12,1,0);r((k%2)*4,k+1,7,1,4);}
-   if(j===2||j===7){r(0,0,12,3,0);r(0,3,12,9,4);r(3,4,6,7,0);r(4,5,4,4,13);r(5,5,1,4,6);r(4,7,4,1,6);}
- }else if(id==='#'){
-   r(0,0,12,12,1);for(let k=0;k<12;k+=4){r(0,k,12,1,0);r((k%8?3:8),k,1,4,0);r(1,k+1,5,1,2);}
- }else if(id==='~'){
-   r(0,0,12,12,7);r((i+j)%4,2,7,1,8);r(4,7,6,1,8);r(1,10,4,1,0);r(5,3,3,1,9);
- }else if(id==='T'){
-   r(0,0,12,12,10);r(4,8,3,4,4);r(2,2,8,7,0);r(1,3,10,4,10);r(3,1,6,6,11);r(4,2,3,2,12);
- }else if(area==='docks'){
-   r(0,0,12,12,4);for(let k=0;k<12;k+=4){r(0,k,12,1,6);r(1,k+1,8,1,5);r((j%2)*6,k+1,1,2,0);}
- }else{
-   for(let k=0;k<3;k++){const a=(i*7+j*3+k*5)%10,b=(i+j*5+k*3)%10;r(a,b,2,1,indoor?2:1);}
-   if(indoor){r(0,0,12,1,0);r(j%2?6:0,0,1,12,0);}
- }
+ if(!atlas.complete||!atlas.naturalWidth)return;
+ const indoor=area==='chapel'||area==='fishery',variant=(i*17+j*31)%7;
+ let k=area==='docks'?2:indoor?(variant===0?7:1):(variant===0?6:0);
+ if(id==='#')k=3;else if(id==='T')k=4;
+ ctx.drawImage(atlas,k%4*24,96+Math.floor(k/4)*24,16,16,x,y,16,16);
+ if(id==='H'){rect(x,y,16,16,6);cell(j%3===2?13:12,x,y,16);}
+ if(id==='~'){rect(x,y,16,16,7);cell(15,x,y,16);}
 }
 const glyphs=Object.fromEntries("A:0E111F1111 B:1E111E111E C:0F1010100F D:1E1111111E E:1F101E101F F:1F101E1010 G:0F1013110F H:11111F1111 I:1F0404041F J:070101110E K:1112141211 L:101010101F M:111B151111 N:1119151311 O:0E1111110E P:1E111E1010 Q:0E1111150B R:1E111E1211 S:0F100E011E T:1F04040404 U:111111110E V:1111110A04 W:1111151B11 X:110A040A11 Y:110A040404 Z:1F0204081F 0:0E1315110E 1:040C04040E 2:0E1102041F 3:1E0106011E 4:12121F0202 5:1F101E011E 6:0E101E110E 7:1F01020404 8:0E110E110E 9:0E110F010E .:0000000004 ,:0000000408 !:0404040004 ?:0E11020404 /:0102040810 -:00001F0000 >:1008040810 ::0004000400".split(' ').map(v=>[v[0],v.slice(2)]));
 function font(s,x,y,c){for(const ch of String(s).toUpperCase()){const bits=glyphs[ch]|| (ch===' '||ch==="'"?'0000000000':'0E11020404');for(let j=0;j<5;j++){const row=parseInt(bits.slice(j*2,j*2+2),16);for(let i=0;i<5;i++)if(row&(16>>i))rect(x+i,y+j,1,1,c);}x+=6;}}
 return {p,rect,sprite,tile,font};
-};
+}

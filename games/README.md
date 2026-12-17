@@ -7,3 +7,7 @@ Each game owns scenario data, assets and rendering. Shared systems live in `engi
 Each TileRPG instance owns an observer bus. Use `const off = game.bus.subscribe(event => { /* update UI or track progress */ });` and call `off()` on teardown. Notifications are synchronous: inventory events contain id/count, quest events contain id/status, and victory events contain the enemy id. Victory is announced before the victory dialogue and its reward effects; do not grant rewards twice. Listeners should not mutate the runtime during notification. Combat action IDs resolve to commands; existing scenario effects remain the authoritative quest and reward rules.
 
 See [Game Programming Patterns — JavaScript](../books/game-programming-patterns/index.md).
+
+## Innsmouth art and movement
+
+The original raster atlas lives at `innsmouth/atlas.png` (24px sprite cells; 16px terrain cells). The game renderer uses nearest-neighbor sampling, a scrolling camera, depth ordering, and directional walk cycles. Simulation positions are fractional tile units; the renderer rounds to native pixels. Configure movement with `moveSpeed` (tiles per second). Run `node games/engine/rpg.test.cjs` for a deterministic story and engine regression test; it is not a substitute for a timed human playthrough.
