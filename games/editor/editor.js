@@ -1,7 +1,7 @@
 import {animationEditor} from './animation-editor.js';
 import {visualMap} from './visual-map.js';
 import {compileProject,readProject} from '../engine/project.js';
-const root=document.querySelector('#rpg-editor'),base=new URL('../innsmouth/',import.meta.url);
+const root=document.querySelector('#rpg-editor'),base=new URL('../willowbrook/',import.meta.url);
 let p=await (await fetch(new URL('project.json',base))).json(),section='Maps',mapId='town',selected=null,undo=[],redo=[];
 const mapViews=new Map();
 const el=(tag,txt,parent=root)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;parent.append(n);return n;};
