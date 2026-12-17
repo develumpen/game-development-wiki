@@ -84,3 +84,8 @@ body.rpg-map-expanded{overflow:hidden}
   #rpg-editor .editor-map{height:300px}
   #rpg-editor .map-expanded .editor-map{height:45dvh;min-height:250px}
 }
+
+#rpg-editor .tile-palette.atlas-mode{display:block;max-height:420px;padding:0;overflow:auto}
+#rpg-editor .tile-palette .atlas-sheet{display:block;max-width:none;image-rendering:pixelated;cursor:crosshair;border-radius:0;background:repeating-conic-gradient(#48545d 0% 25%,#34414a 0% 50%) 0/12px 12px;touch-action:manipulation}
+#rpg-editor .atlas-title{font-size:11px;margin:8px 0 3px;color:var(--ed-muted)}
+#rpg-editor .map-sidebar input[type=file]{width:100%;font-size:11px;margin-bottom:8px}

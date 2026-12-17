@@ -64,13 +64,31 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
   for(const id of Object.keys(p.tilesets.sets)){
     setButtons[id]=button(sets,id,()=>{setId=id;brush=null;source='all';updateSources();showPalette(true,false);sync();});
   }
+  const upload=make('input',sidebar);upload.type='file';upload.multiple=true;upload.accept='image/png';upload.setAttribute('aria-label','Import PNG tilesets');
+  upload.onchange=async()=>{
+    try{
+      const files=Array.from(upload.files);if(!files.length)return;
+      const loaded=await Promise.all(files.map(async file=>{
+        const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+        const img=new Image();img.src=data;await img.decode();
+        return {id:file.name.replace(/\.png$/i,'').replace(/[^a-zA-Z0-9_-]/g,'_'),data,img};
+      }));
+      checkpoint();p.tilesets.sheetCells||={};
+      for(const {id,data,img} of loaded){
+        p.tilesets.images[id]=data;images[id]=img;
+        const n=/^Slime/i.test(id)?64:/^(Player|Skeleton)/i.test(id)?32:16;
+        p.tilesets.sheetCells[id]=n;
+      }
+      source=loaded[0].id;brush=null;updateSources();showPalette(true,false);status.textContent=loaded.length+' PNG sheets imported';
+    }catch(e){status.textContent='Import failed: '+e.message;}
+  };
   const sourceBar=make('div',sidebar,undefined,'map-source');
   const sourceSelect=make('select',sourceBar);
   sourceSelect.setAttribute('aria-label','Tile source');
-  sourceSelect.onchange=()=>{source=sourceSelect.value;sheetId=['defined','all'].includes(source)?null:source;brush=null;showPalette(true,false);sync();};
+  sourceSelect.onchange=()=>{source=sourceSelect.value;sheetId=['defined','all'].includes(source)?null:source;stride.value=p.tilesets.sheetCells?.[sheetId]||size;brush=null;showPalette(true,false);sync();};
   const strideBar=make('label',sidebar,'Atlas cell size','map-stride');
   const stride=make('select',strideBar);
-  for(const n of [...new Set([size,24,32])])make('option',stride,n+' px').value=n;
+  for(const n of [...new Set([size,8,16,24,32,48,64,80,96,128])])make('option',stride,n+' px').value=n;
   stride.value=[...stride.options].some(o=>Number(o.value)===view.stride)?view.stride:size;
   stride.onchange=()=>{brush=null;showPalette(true,false);sync();};
   const paletteLabel=make('div',sidebar,'','map-palette-label');
@@ -132,7 +150,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     make('option',sourceSelect,'Defined tiles only').value='defined';
     for(const id of [...new Set([...ids,...Object.keys(p.tilesets.images)])])make('option',sourceSelect,(ids.includes(id)?'Atlas: ':'Other atlas: ')+id).value=id;
     if(![...sourceSelect.options].some(o=>o.value===source))source='all';
-    sourceSelect.value=source;sheetId=['all','defined'].includes(source)?null:source;
+    sourceSelect.value=source;sheetId=['all','defined'].includes(source)?null:source;if(sheetId&&p.tilesets.sheetCells?.[sheetId])stride.value=p.tilesets.sheetCells[sheetId];
   }
   function entries(){
     const set=p.tilesets.sets[setId];
@@ -167,11 +185,44 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
   function showPalette(auto=false,preserveScroll=true){
     const oldScroll=preserveScroll?palette.scrollTop:0;palette.replaceChildren();
     const terrain=layer==='terrain',list=entries();
+    palette.classList.toggle('atlas-mode',!terrain&&source!=='defined');
     sourceBar.hidden=terrain;strideBar.hidden=terrain||source==='defined';
     sets.querySelectorAll('button').forEach(b=>b.disabled=terrain);
     paletteLabel.textContent=(terrain?'Terrain · '+m.tileset:source==='defined'?'Defined tiles':source==='all'?'All tiles':sheetId)+' · '+list.length+' tiles';
     if(!list.length){make('p',palette,source==='defined'?'No tiles defined.':'Loading atlas, or no complete cells.','map-muted');}
     if(auto&&!terrain&&list.length&&!brush)brush={...list[0].spec,label:list[0].label};
+    if(!terrain&&source!=='defined'){
+      for(const id of source==='all'?referencedImages():[sheetId]){
+        const img=images[id];if(!img?.naturalWidth)continue;
+        const n=source==='all'?(p.tilesets.sheetCells?.[id]||Number(stride.value)):Number(stride.value);
+        make('div',palette,id+' · '+img.naturalWidth+' × '+img.naturalHeight,'atlas-title');
+        const sheet=make('canvas',palette,undefined,'atlas-sheet');
+        sheet.width=img.naturalWidth;sheet.height=img.naturalHeight;
+        const scale=Math.max(1,Math.min(4,Math.floor(180/img.naturalWidth)));
+        sheet.style.width=img.naturalWidth*scale+'px';sheet.style.height=img.naturalHeight*scale+'px';
+        sheet.tabIndex=0;sheet.setAttribute('aria-label',id+' atlas; click or use arrows and Enter to select a tile');
+        const g=sheet.getContext('2d');let cursor=[0,0];
+        function repaint(){
+          g.clearRect(0,0,sheet.width,sheet.height);g.imageSmoothingEnabled=false;g.drawImage(img,0,0);
+          g.strokeStyle='#ffffff40';g.lineWidth=1;g.beginPath();
+          for(let x=n;x<sheet.width;x+=n){g.moveTo(x+.5,0);g.lineTo(x+.5,sheet.height);}
+          for(let y=n;y<sheet.height;y+=n){g.moveTo(0,y+.5);g.lineTo(sheet.width,y+.5);}g.stroke();
+          if(brush?.image===id){g.strokeStyle='#fff';g.strokeRect(brush.rect[0]+.5,brush.rect[1]+.5,brush.rect[2]-1,brush.rect[3]-1);}
+        }
+        function choose(x,y){
+          const rect=[x,y,Math.min(n,sheet.width-x),Math.min(n,sheet.height-y)];
+          brush={image:id,rect,label:id+' · '+x+', '+y};
+          if(layer==='collision'||layer==='events')setLayer('background');
+          setTool('brush');showPalette();sync();draw();
+        }
+        sheet.onclick=e=>{const r=sheet.getBoundingClientRect();choose(Math.floor((e.clientX-r.left)*sheet.width/r.width/n)*n,Math.floor((e.clientY-r.top)*sheet.height/r.height/n)*n);};
+        sheet.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(...cursor);return;}
+          const delta={ArrowLeft:[-n,0],ArrowRight:[n,0],ArrowUp:[0,-n],ArrowDown:[0,n]}[e.key];if(!delta)return;e.preventDefault();e.stopPropagation();
+          cursor=[Math.max(0,Math.min(Math.floor((sheet.width-1)/n)*n,cursor[0]+delta[0])),Math.max(0,Math.min(Math.floor((sheet.height-1)/n)*n,cursor[1]+delta[1]))];repaint();g.strokeStyle='#ffda64';g.strokeRect(cursor[0]+.5,cursor[1]+.5,Math.min(n,sheet.width-cursor[0])-1,Math.min(n,sheet.height-cursor[1])-1);
+        };repaint();
+      }
+      palette.scrollTop=oldScroll;sync();return;
+    }
     for(const entry of list){
       const b=button(palette,'',()=>{
         if(terrain)terrainBrush=entry.code;
