@@ -1,3 +1,9 @@
 # Games
 
 Each game owns scenario data, assets and rendering. Shared systems live in `engine/`. Mount through the existing ConsoleWrapper. RPG event nodes are evaluated in order; conditions support flag, not and item. Effects support item/n, flag, quest/status, heal and end. Map gates use to: {map,x,y}; pass marks a walk-on event. Combat rewards apply only after victory. Add a new scenario by supplying maps, spawn, solid tiles, items, enemies, quests and player stats. No external assets are used by Innsmouth.
+
+## Gameplay patterns
+
+Each TileRPG instance owns an observer bus. Use `const off = game.bus.subscribe(event => { /* update UI or track progress */ });` and call `off()` on teardown. Notifications are synchronous: inventory events contain id/count, quest events contain id/status, and victory events contain the enemy id. Victory is announced before the victory dialogue and its reward effects; do not grant rewards twice. Listeners should not mutate the runtime during notification. Combat action IDs resolve to commands; existing scenario effects remain the authoritative quest and reward rules.
+
+See [Game Programming Patterns — JavaScript](../books/game-programming-patterns/index.md).
