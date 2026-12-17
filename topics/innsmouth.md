@@ -9,7 +9,7 @@ A small role-playing game combines exploration, persistent world state and encou
 
 ## Play
 
-Investigate a missing researcher and stop a ritual in Innsmouth. Use the D-pad or arrow keys to move, A (X) to interact or confirm, B (Z) for inventory, and Select (Shift) for the journal. Start restarts after an ending. Face a character or object before interacting. Medicine restores health; combat uses attack, guard and medicine.
+Investigate a missing researcher and stop a ritual in Innsmouth. Use the D-pad or arrow keys to move, A (X) to interact or confirm, B (Z) for inventory, and Select (Shift) for the journal. Start (Enter) opens the pause menu, with Save game and Load game. On the title screen choose Continue to resume your saved progress; after an ending Start offers Load game or New game. Saves are stored in this browser, survive page reloads, and are available during exploration (not during dialogue or combat). One slot is available; overwriting or loading over current progress requires confirmation. Select still opens the journal. Face a character or object before interacting. Medicine restores health; combat uses attack, guard and medicine.
 
 {% include console-demo.html title="The Bells of Innsmouth" src="/games/innsmouth/game.js" %}
 

@@ -16,6 +16,36 @@ const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  constructor(data){this.data=data;this.bus=new Events();this.reset();}
  reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{}};this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;}
+ // Save only stable exploration state, never transient dialogue callbacks or combat.
+ snapshot(){
+ if(this.mode!=='world')throw Error('Save during exploration only.');
+ return JSON.parse(JSON.stringify({version:1,state:this.state,facing:this.facing,gateLock:this.gateLock}));
+ }
+ validateSnapshot(save){
+ const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const safeKey=k=>!['__proto__','constructor','prototype'].includes(k);
+ const invalid=()=>{throw Error('Invalid or incompatible save.');};
+ if(!record(save)||save.version!==1||!record(save.state))invalid();
+ const s=save.state,d=this.data;
+ if(typeof s.map!=='string'||!Object.hasOwn(d.maps,s.map)||!Number.isFinite(s.x)||!Number.isFinite(s.y)||s.maxHp!==d.hp||!Number.isFinite(s.hp)||s.hp<=0||s.hp>s.maxHp)invalid();
+ if(!record(s.bag)||!record(s.flags)||!record(s.quests))invalid();
+ if(Object.entries(s.bag).some(([k,v])=>!safeKey(k)||!Object.hasOwn(d.items,k)||!Number.isSafeInteger(v)||v<0))invalid();
+ if(Object.entries(s.flags).some(([k,v])=>!safeKey(k)||typeof v!=='boolean'))invalid();
+ if(Object.entries(s.quests).some(([k,v])=>!safeKey(k)||!Object.hasOwn(d.quests,k)||typeof v!=='string'||v.length>120))invalid();
+ if(!Array.isArray(save.facing)||save.facing.length!==2||!Object.values(dirs).some(([x,y])=>x===save.facing[0]&&y===save.facing[1])||typeof save.gateLock!=='boolean')invalid();
+ const m=d.maps[s.map],eligible=(c={})=>(!c.flag||s.flags[c.flag]===true)&&(!c.not||s.flags[c.not]!==true)&&(!c.item||(s.bag[c.item]||0)>0);
+ for(const ox of [-.28,.28])for(const oy of [-.28,.28]){
+ const x=Math.floor(s.x+ox+.5),y=Math.floor(s.y+oy+.5),tile=m.tiles[y]?.[x];
+ if(!tile||d.solid.includes(tile)||m.events.some(ev=>!ev.pass&&ev.x===x&&ev.y===y&&eligible(ev.when)))invalid();
+ }
+ return {version:1,state:{map:s.map,x:s.x,y:s.y,hp:s.hp,maxHp:s.maxHp,bag:{...s.bag},flags:{...s.flags},quests:{...s.quests}},facing:[...save.facing],gateLock:save.gateLock};
+ }
+ restore(save){
+ const clean=this.validateSnapshot(save);
+ this.state=clean.state;this.facing=clean.facing;this.gateLock=clean.gateLock;
+ this.mode='world';this.cursor=0;this.lines=[];this.after=null;this.choices=[];this.enemy=null;this.enemyId=null;this.reward=null;this.turn=0;this.message='';
+ this.bus.emit({type:'load'});
+ }
  count(id){return this.state.bag[id]||0;}
  give(id,n=1){const before=this.count(id);this.state.bag[id]=Math.max(0,before+n);if(before!==this.count(id))this.bus.emit({type:'inventory',id,count:this.count(id)});}
  eligible(c={}){return (!c.flag||!!this.state.flags[c.flag])&&(!c.not||!this.state.flags[c.not])&&(!c.item||this.count(c.item)>0);}

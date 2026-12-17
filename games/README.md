@@ -11,3 +11,9 @@ See [Game Programming Patterns — JavaScript](../books/game-programming-pattern
 ## Innsmouth art and movement
 
 The original raster atlas lives at `innsmouth/atlas.png` (24px sprite cells; 16px terrain cells). The game renderer uses nearest-neighbor sampling, a scrolling camera, depth ordering, and directional walk cycles. Simulation positions are fractional tile units; the renderer rounds to native pixels. Configure movement with `moveSpeed` (tiles per second). Run `node games/engine/rpg.test.cjs` for a deterministic story and engine regression test; it is not a substitute for a timed human playthrough.
+
+## Save and load
+
+`TileRPG.snapshot()` returns a versioned, detached exploration-state record. `validateSnapshot(record)` checks scenario references, inventory, health, position/collision, flags, quests and facing; `restore(record)` applies a validated copy and emits a load event. The engine never accesses browser storage. `engine/save.js` supplies `RPGSaveStore(gameId, storageProvider)`, with one game-specific slot and structured ready/empty/error results. The default provider uses localStorage; other games can inject a compatible backend. Save only in world mode, after dialogue and battle rewards finish. Preserve the game ID across compatible updates and migrate or reject incompatible format versions. 
+
+Run `node games/engine/save.test.cjs` for persistence and corruption regression tests.
