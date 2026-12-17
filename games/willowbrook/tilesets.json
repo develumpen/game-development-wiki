@@ -18,7 +18,8 @@
     "Bridge_Wood": "assets/uploaded/Bridge_Wood.png",
     "Water_Tile": "assets/uploaded/Water_Tile.png",
     "Cliff_Tile": "assets/uploaded/Cliff_Tile.png",
-    "Oak_Tree": "assets/uploaded/Oak_Tree.png"
+    "Oak_Tree": "assets/uploaded/Oak_Tree.png",
+    "House_1_Wood_Base_Blue": "assets/uploaded/House_1_Wood_Base_Blue.png"
   },
   "tiles": {
     ".": {
@@ -149,6 +150,15 @@
             16,
             16
           ]
+        },
+        "H": {
+          "image": "House_1_Wood_Base_Blue",
+          "rect": [
+            32,
+            64,
+            16,
+            16
+          ]
         }
       },
       "decorations": {
@@ -198,6 +208,7 @@
     "Bridge_Wood": 16,
     "Water_Tile": 16,
     "Cliff_Tile": 16,
-    "Oak_Tree": 16
+    "Oak_Tree": 16,
+    "House_1_Wood_Base_Blue": 16
   }
 }
