@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "tileSize": 16,
+  "images": {
+    "atlas": "atlas.png",
+    "scenery": "scenery.png"
+  },
+  "tiles": {
+    ".": {
+      "solid": false,
+      "minimap": 2
+    },
+    "#": {
+      "solid": true,
+      "minimap": 1
+    },
+    "~": {
+      "solid": true,
+      "minimap": 7
+    },
+    "T": {
+      "solid": true,
+      "minimap": 1
+    },
+    "H": {
+      "solid": true,
+      "minimap": 1
+    }
+  },
+  "sets": {
+    "town": {
+      "floor": {
+        "image": "scenery",
+        "rect": [
+          80,
+          0,
+          16,
+          16
+        ]
+      },
+      "variant": {
+        "image": "scenery",
+        "rect": [
+          80,
+          16,
+          16,
+          16
+        ]
+      },
+      "tiles": {
+        "#": {
+          "image": "atlas",
+          "rect": [
+            72,
+            96,
+            16,
+            16
+          ]
+        },
+        "~": {
+          "image": "atlas",
+          "rect": [
+            72,
+            72,
+            16,
+            16
+          ]
+        }
+      },
+      "decorations": {
+        "H": {
+          "image": "scenery",
+          "rect": [
+            0,
+            0,
+            48,
+            32
+          ],
+          "anchor": "group",
+          "offset": [
+            0,
+            0
+          ]
+        },
+        "T": {
+          "image": "scenery",
+          "rect": [
+            48,
+            0,
+            24,
+            32
+          ],
+          "offset": [
+            -4,
+            -16
+          ]
+        }
+      }
+    },
+    "harbor": {
+      "floor": {
+        "image": "atlas",
+        "rect": [
+          48,
+          96,
+          16,
+          16
+        ]
+      },
+      "variant": {
+        "image": "atlas",
+        "rect": [
+          48,
+          96,
+          16,
+          16
+        ]
+      },
+      "tiles": {
+        "#": {
+          "image": "atlas",
+          "rect": [
+            72,
+            96,
+            16,
+            16
+          ]
+        },
+        "~": {
+          "image": "atlas",
+          "rect": [
+            72,
+            72,
+            16,
+            16
+          ]
+        }
+      },
+      "decorations": {
+        "H": {
+          "image": "scenery",
+          "rect": [
+            0,
+            0,
+            48,
+            32
+          ],
+          "anchor": "group",
+          "offset": [
+            0,
+            0
+          ]
+        },
+        "T": {
+          "image": "scenery",
+          "rect": [
+            48,
+            0,
+            24,
+            32
+          ],
+          "offset": [
+            -4,
+            -16
+          ]
+        }
+      }
+    },
+    "interior": {
+      "floor": {
+        "image": "atlas",
+        "rect": [
+          24,
+          96,
+          16,
+          16
+        ]
+      },
+      "variant": {
+        "image": "atlas",
+        "rect": [
+          72,
+          120,
+          16,
+          16
+        ]
+      },
+      "tiles": {
+        "#": {
+          "image": "atlas",
+          "rect": [
+            72,
+            96,
+            16,
+            16
+          ]
+        },
+        "~": {
+          "image": "atlas",
+          "rect": [
+            72,
+            72,
+            16,
+            16
+          ]
+        }
+      },
+      "decorations": {
+        "H": {
+          "image": "scenery",
+          "rect": [
+            0,
+            0,
+            48,
+            32
+          ],
+          "anchor": "group",
+          "offset": [
+            0,
+            0
+          ]
+        },
+        "T": {
+          "image": "scenery",
+          "rect": [
+            48,
+            0,
+            24,
+            32
+          ],
+          "offset": [
+            -4,
+            -16
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "title": "The Bells of Innsmouth",
+  "hp": 32,
+  "attack": 6,
+  "moveSpeed": 3,
+  "spawn": {
+    "map": "town",
+    "x": 2,
+    "y": 9
+  },
+  "bag": {
+    "tonic": 3
+  },
+  "items": {
+    "tonic": {
+      "name": "Medicine",
+      "heal": 18
+    },
+    "ledger": {
+      "name": "Harbor ledger"
+    },
+    "key": {
+      "name": "Iron key"
+    },
+    "letter": {
+      "name": "Research notes"
+    },
+    "manifest": {
+      "name": "Cargo manifest"
+    },
+    "clapper": {
+      "name": "Bell clapper"
+    }
+  },
+  "quests": {
+    "missing": "Find the missing researcher",
+    "bells": "Silence the midnight bell"
+  },
+  "questHints": {
+    "missing": [
+      {
+        "when": {
+          "flag": "chapel"
+        },
+        "text": "Enter the chapel from the northeast harbor exit. Search its northwest corner for Ellis."
+      },
+      {
+        "when": {
+          "flag": "ledgerFound"
+        },
+        "text": "Return the harbor ledger to Mrs. Ward in Innsmouth square."
+      },
+      {
+        "when": {
+          "flag": "manifestFound"
+        },
+        "text": "Return to the chest in the northeast fishery. Defeat its robed guard if needed."
+      },
+      {
+        "when": {
+          "flag": "cult58"
+        },
+        "text": "The fishery chest needs a cargo manifest. Search the warehouse through the southeast exit. Look for a clue to the strongbox code."
+      },
+      {
+        "text": "Leave the square to the east. The fishery is at the southeast harbor exit. Defeat its guard and inspect the northeast chest."
+      }
+    ],
+    "bells": [
+      {
+        "when": {
+          "flag": "clapperFound"
+        },
+        "text": "Return to the chapel bell in the northeast corner. Defeat the bell keeper if he still stands."
+      },
+      {
+        "when": {
+          "flag": "rescued"
+        },
+        "text": "Enter the crypt through the southeast chapel exit. Find the clapper in the northeast and defeat its guardian."
+      },
+      {
+        "text": "Enter the chapel from the northeast harbor exit. Find Ellis in the northwest before investigating the bell."
+      }
+    ]
+  },
+  "enemies": {
+    "cult": {
+      "name": "Cultist",
+      "hp": 18,
+      "attack": 3
+    },
+    "fish": {
+      "name": "Reef walker",
+      "hp": 24,
+      "attack": 4
+    },
+    "keeper": {
+      "name": "Bell keeper",
+      "hp": 30,
+      "attack": 4
+    }
+  }
+}

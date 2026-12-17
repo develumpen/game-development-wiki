@@ -25,3 +25,7 @@ Run `node games/engine/save.test.cjs` for persistence and corruption regression 
 ## Cartography
 
 `engine/maps.js` exports read-only world and local map projections. World layout coordinates are scenario-defined; connections and lock state derive from gate records. Local markers derive from currently eligible events and continuous player position. The world map is an always-available inventory tool, not a consumable or saved item.
+
+## JSON worlds
+
+`maps.json` defines named maps, tile rows, events, gates, tileset IDs and world coordinates. `tilesets.json` defines tile size, collision, minimap palette indices, atlas source rectangles and decorations. `scenario.json` defines RPG rules and story metadata. `compileWorld` validates and derives collision and world layout; `loadWorld` fetches JSON. `drawTerrain`, `drawMinimap` and `drawWorldMap` are shared renderers. World coordinates are logical screen positions for the 240x160 map panel. Keep map IDs stable for save compatibility. Images use the game's atlas/scenery registry; register additional image IDs in the host when needed. Run `node games/engine/world.test.cjs`.
