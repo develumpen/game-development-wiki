@@ -3,7 +3,12 @@
   "tileSize": 16,
   "images": {
     "atlas": "atlas.png",
-    "scenery": "scenery.png"
+    "scenery": "scenery.png",
+    "Grass_Middle": "assets/uploaded/Grass_Middle.png",
+    "Path_Middle": "assets/uploaded/Path_Middle.png",
+    "Water_Middle": "assets/uploaded/Water_Middle.png",
+    "FarmLand_Tile": "assets/uploaded/FarmLand_Tile.png",
+    "Chest": "assets/uploaded/Chest.png"
   },
   "tiles": {
     ".": {
@@ -235,5 +240,12 @@
         }
       }
     }
+  },
+  "sheetCells": {
+    "Grass_Middle": 16,
+    "Path_Middle": 16,
+    "Water_Middle": 16,
+    "FarmLand_Tile": 16,
+    "Chest": 16
   }
 }
