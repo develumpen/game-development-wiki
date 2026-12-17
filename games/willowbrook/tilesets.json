@@ -17,7 +17,8 @@
     "Oak_Tree_Small": "assets/uploaded/Oak_Tree_Small.png",
     "Bridge_Wood": "assets/uploaded/Bridge_Wood.png",
     "Water_Tile": "assets/uploaded/Water_Tile.png",
-    "Cliff_Tile": "assets/uploaded/Cliff_Tile.png"
+    "Cliff_Tile": "assets/uploaded/Cliff_Tile.png",
+    "Oak_Tree": "assets/uploaded/Oak_Tree.png"
   },
   "tiles": {
     ".": {
@@ -59,6 +60,10 @@
     "J": {
       "solid": false,
       "minimap": 5
+    },
+    "O": {
+      "solid": true,
+      "minimap": 1
     }
   },
   "sets": {
@@ -159,6 +164,19 @@
             -8,
             -32
           ]
+        },
+        "O": {
+          "image": "Oak_Tree",
+          "rect": [
+            0,
+            0,
+            64,
+            80
+          ],
+          "offset": [
+            -24,
+            -64
+          ]
         }
       }
     }
@@ -179,6 +197,7 @@
     "Oak_Tree_Small": 16,
     "Bridge_Wood": 16,
     "Water_Tile": 16,
-    "Cliff_Tile": 16
+    "Cliff_Tile": 16,
+    "Oak_Tree": 16
   }
 }
