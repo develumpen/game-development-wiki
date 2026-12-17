@@ -7,6 +7,7 @@
         ArrowLeft: 'left', ArrowRight: 'right', KeyX: 'a', KeyZ: 'b',
         ShiftLeft: 'select', ShiftRight: 'select', Enter: 'start' };
 
+    let activeShell = null;
     function mount(game, options = {}) {
         if (!game || typeof game.start !== 'function') {
             throw new TypeError('ConsoleWrapper.mount requires a game with start({ canvas, input })');
@@ -109,13 +110,6 @@
             listen(window, 'resize', fit);
             fit();
         }
-        if (window.parent !== window && typeof ResizeObserver !== 'undefined') {
-            const observer = new ResizeObserver(() => {
-                window.parent.postMessage({ type: 'wiki-console-size', height: Math.ceil(shell.getBoundingClientRect().height) }, '*');
-            });
-            observer.observe(shell);
-            cleanups.push(() => observer.disconnect());
-        }
         controls.append(dpad, face);
 
         function addButton(action, parent) {
@@ -166,7 +160,13 @@
         ['select', 'start'].forEach(action => addButton(action, system));
 
         if (options.keyboard !== false) {
+            const activate = () => { activeShell = shell; };
+            listen(shell, 'focusin', activate);
+            listen(shell, 'pointerdown', () => { activate(); canvas.focus({ preventScroll: true }); });
+            listen(document, 'focusin', event => { if (!shell.contains(event.target)) reset(); });
+            listen(document, 'pointerdown', event => { if (!shell.contains(event.target)) { if (activeShell === shell) activeShell = null; reset(); } });
             listen(window, 'keydown', event => {
+                if (activeShell !== shell || !shell.contains(document.activeElement)) return;
                 if (event.target && (event.target.isContentEditable ||
                     /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
                 if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -192,6 +192,7 @@
         function destroy() {
             if (destroyed) return;
             destroyed = true;
+            if (activeShell === shell) activeShell = null;
             try {
                 reset();
             } finally {
