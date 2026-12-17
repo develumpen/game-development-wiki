@@ -40,17 +40,18 @@
   <footer>Game Development Wiki · Markdown &amp; Jekyll</footer>
 </main>
 </div>
-<script>
-window.addEventListener('message', function (event) {
-  const data = event.data;
-  if (!data || data.type !== 'wiki-console-size' || !Number.isFinite(data.height) || data.height < 1 || data.height > 10000) return;
-  for (const frame of document.querySelectorAll('.console-demo iframe, .lab iframe')) {
-    if (frame.contentWindow === event.source) {
-      frame.style.height = Math.ceil(data.height) + 'px';
-      break;
-    }
+<link rel="stylesheet" href="{{ '/examples/console-wrapper/console-wrapper.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<script src="{{ '/examples/console-wrapper/console-wrapper.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+<script type="module">
+for (const container of document.querySelectorAll('[data-game-module]')) {
+  try {
+    const module = await import(container.dataset.gameModule);
+    module.mount(container);
+  } catch (error) {
+    console.error(error);
+    container.textContent = 'Unable to load this game.';
   }
-});
+}
 </script>
 <script>
 document.querySelectorAll('.content table').forEach(function (table) {
