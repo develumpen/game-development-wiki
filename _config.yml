@@ -1,0 +1,17 @@
+title: Game Development Wiki
+description: "A reference library for 2D RPG development and pixel art."
+url: "https://develumpen.github.io"
+baseurl: "/game-development-wiki"
+markdown: kramdown
+permalink: pretty
+defaults:
+  - scope:
+      path: ""
+      type: pages
+    values:
+      layout: wiki
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
