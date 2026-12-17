@@ -90,6 +90,25 @@
         container.append(shell);
         shell.append(screen, controls, system);
         screen.append(canvas);
+        // Fit whole source pixels to whole device pixels, including fractional DPR.
+        if (game.pixelated !== false) {
+            const fit = () => {
+                const style = getComputedStyle(screen);
+                const available = screen.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+                const dpr = window.devicePixelRatio || 1;
+                const scale = Math.floor(available * dpr / width);
+                canvas.style.width = (scale >= 1 ? width * scale / dpr : available) + 'px';
+                canvas.style.height = 'auto';
+                canvas.style.marginInline = 'auto';
+            };
+            if (typeof ResizeObserver !== 'undefined') {
+                const pixelObserver = new ResizeObserver(fit);
+                pixelObserver.observe(screen);
+                cleanups.push(() => pixelObserver.disconnect());
+            }
+            listen(window, 'resize', fit);
+            fit();
+        }
         if (window.parent !== window && typeof ResizeObserver !== 'undefined') {
             const observer = new ResizeObserver(() => {
                 window.parent.postMessage({ type: 'wiki-console-size', height: Math.ceil(shell.getBoundingClientRect().height) }, '*');

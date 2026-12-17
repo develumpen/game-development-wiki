@@ -1,6 +1,6 @@
 ---
 title: "The Bells of Innsmouth"
-description: "A playable four-tone JRPG demonstrating reusable dialogue, quests, inventory and turn-based combat."
+description: "A playable GBA-inspired JRPG demonstrating reusable dialogue, quests, inventory and turn-based combat."
 section: "Experiments"
 nav_order: 16
 permalink: /topics/innsmouth/
