@@ -21,3 +21,7 @@ Run `node games/engine/save.test.cjs` for persistence and corruption regression 
 ## Quest journal and enemy records
 
 `questDetails(id)` exposes quest status, the first matching scenario hint (`questHints[id]`, ordered conditions), and recorded conversations. Quest-effect dialogue is recorded automatically; optional node `journalTitle` and `journalQuests` label related clues. Replay is read-only and must never execute dialogue effects. `enemyRecords()` exposes defeated counts and enemy definitions; victories increment the count once. Snapshot version 2 persists both records. Version 1 saves migrate provable quest milestones and encounter counts from flags; optional conversations not previously stored cannot be recovered. Run `node games/engine/journal.test.cjs`.
+
+## Cartography
+
+`engine/maps.js` exports read-only world and local map projections. World layout coordinates are scenario-defined; connections and lock state derive from gate records. Local markers derive from currently eligible events and continuous player position. The world map is an always-available inventory tool, not a consumable or saved item.

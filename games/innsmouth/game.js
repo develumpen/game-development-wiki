@@ -1,9 +1,11 @@
 import '../engine/rpg.js';
 import '../engine/save.js';
 import './data.js';
+import {worldMap,localMap} from '../engine/maps.js';
 import {atlas,scenery,createArt} from './assets.js';
 export function mount(container){
 const d=Innsmouth,g=new TileRPG(d),store=new RPGSaveStore('innsmouth');
+let mapOpen=false,bagCursor=0;
 let journalPage='home',journalCursor=0,journalQuest=null,journalReplay=null,journalLine=0;
 let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,phase=0;
 const W=240,H=160,T=16; const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -91,6 +93,31 @@ function drawJournal(){
  }
  text(journalPage==='replay'?'A NEXT  LEFT PREV  B BACK':'A SELECT  B BACK',10,142);
 }
+function bagRows(){return ['World map',...g.options()];}
+function drawMinimap(){
+ const m=localMap(g),scale=2,w=m.tiles[0].length*scale,h=m.tiles.length*scale,x=W-w-5,y=16;
+ art.rect(x-2,y-2,w+4,h+4,0);art.rect(x-1,y-1,w+2,h+2,12);
+ m.tiles.forEach((row,j)=>[...row].forEach((t,i)=>art.rect(x+i*scale,y+j*scale,scale,scale,t==='~'?7:m.solid.includes(t)?1:2)));
+ for(const o of m.markers)art.rect(x+o.x*scale,y+o.y*scale,2,2,o.kind==='exit'?11:o.kind==='enemy'?6:13);
+ const px=x+Math.round(m.player.x*scale),py=y+Math.round(m.player.y*scale);
+ art.rect(px-1,py-1,4,4,0);art.rect(px,py,2,2,3);
+}
+function drawWorldMap(){
+ box(2,12,236,146);text('WORLD MAP',8,18);text('N',222,18);
+ const {nodes,routes}=worldMap(g),byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+ for(const route of routes){
+ const a=byId[route.from],b=byId[route.to],x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
+ // Orthogonal schematic routes, dotted when locked.
+ for(let i=0;i<=dx;i+=3)if(route.open||i%6===0)art.rect(x+i,a.y,3,2,route.open?10:6);
+ for(let i=0;i<=dy;i+=3)if(route.open||i%6===0)art.rect(b.x,y+i,2,3,route.open?10:6);
+ }
+ for(const n of nodes){
+ art.rect(n.x-5,n.y-5,11,11,n.current?6:0);art.rect(n.x-3,n.y-3,7,7,n.current?13:11);
+ const labelX=clamp(n.x-Math.floor(n.label.length*6/2),6,234-n.label.length*6);
+ text(n.label,labelX,n.y+8);
+ }
+ art.rect(8,136,5,5,13);text('YOU',16,135);art.rect(49,137,8,2,10);text('OPEN',60,135);art.rect(100,137,3,2,6);art.rect(106,137,3,2,6);text('LOCKED',113,135);text('B BACK',190,146);
+}
 function handleButton(a){
  if(menu){
  if(a==='b'||a==='start'){
@@ -104,6 +131,15 @@ function handleButton(a){
  if(menu==='confirm'){const pending=confirmAction,yes=menuCursor===1;menu=pending.back;confirmAction=null;menuCursor=0;if(yes)pending.run();return;}
  menuAction(opts[menuCursor]);return;
  }
+ if(mapOpen){if(a==='b'||a==='a')mapOpen=false;return;}
+ if(g.mode==='bag'){
+ const rows=bagRows();
+ if(a==='up'||a==='down'){bagCursor=(bagCursor+(a==='up'?-1:1)+rows.length)%rows.length;return;}
+ if(a==='a'){if(bagCursor===0)mapOpen=true;else{g.cursor=bagCursor-1;g.button('a');bagCursor=Math.min(bagCursor,bagRows().length-1);}return;}
+ if(a==='b'){g.button('b');return;}
+ return;
+ }
+ if(g.mode==='world'&&a==='b'){bagCursor=0;g.button(a);return;}
  if(g.mode==='journal'){if(journalPage==='enemies'&&(a==='up'||a==='down')){journalCursor=clamp(journalCursor+(a==='up'?-1:1),0,Math.max(0,g.enemyRecords().length-3));return;}journalButton(a);return;}
  if(a==='select'&&g.mode==='world'){openJournal();return;}
  if(a==='start'&&(g.mode==='world'||g.mode==='end'||g.mode==='defeat')){openMenu(g.mode==='world'?'pause':'ending');return;}
@@ -129,12 +165,15 @@ const heroId=g.facing[1]<0?'back':g.facing[1]>0?'hero':g.facing[0]<0?'left':'rig
 const entities=[...g.events(),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
 for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.player){art.rect(x-5,y-2,10,2,1);}art.sprite(o.sprite,x-12,y-24,1,o.player?phase:0);}
 ctx.restore();
+if(g.mode==='world'&&!menu)drawMinimap();
 art.rect(0,142,W,18,0);text(g.mode==='world'&&g.nearbyEvent()?'A INTERACT B BAG START MENU':'A TALK B BAG START MENU',3,148,3);
 
 if(g.mode==='dialog'){box(2,103,236,55);wrap(g.lines[0]).forEach((l,i)=>text(l,7,110+i*10));text('A >',214,146);}
 if(g.mode==='combat'){art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);art.sprite(g.enemyId,84,14,3);box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);wrap(g.message,36).forEach((l,i)=>text(l,7,109+i*8));g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
 if(g.mode==='journal')drawJournal();
-if(g.mode==='bag'||g.mode==='choice'){box(5,15,230,140);text(g.mode==='bag'?'INVENTORY':g.mode==='journal'?'JOURNAL':'CHOOSE',10,22);if(g.mode==='journal'){let y=40;for(const [id,name] of Object.entries(d.quests)){text(name,10,y);text(s.quests[id]||'Not started',10,y+11);y+=30;}text('B / Select: close',10,140);}else{g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+(g.mode==='bag'?d.items[o].name+' x'+g.count(o):o),10,40+i*12));if(g.mode==='bag')text('A use / B close',10,140);}}
+if(g.mode==='bag'){box(5,15,230,140);text('INVENTORY',10,22);const rows=bagRows(),start=Math.max(0,bagCursor-7);rows.slice(start,start+8).forEach((o,i)=>text((start+i===bagCursor?'> ':'  ')+(o==='World map'?o:d.items[o].name+' x'+g.count(o)),10,40+i*12));text('A use / B close',10,140);}
+if(g.mode==='choice'){box(5,15,230,140);text('CHOOSE',10,22);g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,10,40+i*12));}
+if(mapOpen)drawWorldMap();
 if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?'THE BELLS FALL SILENT':'LOST IN THE FOG',14,48);text(g.mode==='end'?'Both quests complete.':'Your investigation ends.',14,65);text('Start: load or new game',14,100);}
 if(menu)drawMenu();}
 function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;

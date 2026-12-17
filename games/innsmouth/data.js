@@ -10,6 +10,7 @@ const room=(name,w,h,walls,events)=>({name,tiles:Array.from({length:h},(_,y)=>Ar
 globalThis.Innsmouth={
 title:'The Bells of Innsmouth',hp:32,attack:6,moveSpeed:3,spawn:{map:'town',x:2,y:9},bag:{tonic:3},solid:['#','~','T','H'],
 items:{tonic:{name:'Medicine',heal:18},ledger:{name:'Harbor ledger'},key:{name:'Iron key'},letter:{name:'Research notes'},manifest:{name:'Cargo manifest'},clapper:{name:'Bell clapper'}},
+worldLayout:{town:{x:30,y:82,label:'Square'},docks:{x:105,y:82,label:'Harbor'},chapel:{x:105,y:46,label:'Chapel'},crypt:{x:185,y:46,label:'Crypt'},fishery:{x:105,y:118,label:'Fishery'},warehouse:{x:185,y:118,label:'Warehouse'}},
 quests:{missing:'Find the missing researcher',bells:'Silence the midnight bell'},
 questHints:{
  missing:[
