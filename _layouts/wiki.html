@@ -45,7 +45,7 @@
 <script type="module">
 for (const container of document.querySelectorAll('[data-game-module]')) {
   try {
-    const module = await import(container.dataset.gameModule);
+    const module = await import(container.dataset.gameModule + '?v={{ site.github.build_revision | default: site.time | escape }}');
     module.mount(container);
   } catch (error) {
     console.error(error);

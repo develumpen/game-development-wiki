@@ -4,7 +4,7 @@ import '../engine/save.js';
 import {drawWorldMap,drawMinimap} from '../engine/maps.js';
 import {drawTerrain,loadTileImages} from '../engine/world.js';
 import {compileProject,readProject} from '../engine/project.js';
-const response=await fetch(new URL('./project.json',import.meta.url));if(!response.ok)throw Error('Cannot load project');const defaultProject=await response.json();
+const response=await fetch(new URL('./project.json',import.meta.url),{cache:'no-cache'});if(!response.ok)throw Error('Cannot load project');const defaultProject=await response.json();
 import {drawAnimatedSprite} from '../engine/animation.js';
 import {createArt} from './assets.js';
 export function mount(container){
