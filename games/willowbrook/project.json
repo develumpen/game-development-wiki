@@ -681,8 +681,6 @@
     "version": 1,
     "tileSize": 16,
     "images": {
-      "atlas": "atlas.png",
-      "scenery": "scenery.png",
       "Grass_Middle": "assets/uploaded/Grass_Middle.png",
       "Path_Middle": "assets/uploaded/Path_Middle.png",
       "Water_Middle": "assets/uploaded/Water_Middle.png",
@@ -756,10 +754,10 @@
         },
         "tiles": {
           "#": {
-            "image": "atlas",
+            "image": "Fences",
             "rect": [
-              72,
-              96,
+              16,
+              0,
               16,
               16
             ]
@@ -810,35 +808,7 @@
             ]
           }
         },
-        "decorations": {
-          "H": {
-            "image": "scenery",
-            "rect": [
-              0,
-              0,
-              48,
-              32
-            ],
-            "anchor": "group",
-            "offset": [
-              0,
-              0
-            ]
-          },
-          "T": {
-            "image": "scenery",
-            "rect": [
-              48,
-              0,
-              24,
-              32
-            ],
-            "offset": [
-              -4,
-              -16
-            ]
-          }
-        }
+        "decorations": {}
       }
     },
     "sheetCells": {
@@ -885,25 +855,8 @@
       "#70566b",
       "#ad8290"
     ],
-    "spriteImage": "atlas.png",
-    "sprites": {
-      "hero": 0,
-      "back": 1,
-      "left": 2,
-      "right": 3,
-      "ward": 4,
-      "npc": 5,
-      "sailor": 5,
-      "cult": 6,
-      "fish": 7,
-      "keeper": 8,
-      "crate": 9,
-      "bell": 10,
-      "door": 11,
-      "ellis": 5,
-      "slime": 7,
-      "skeleton": 8
-    },
+    "spriteImage": "",
+    "sprites": {},
     "animations": {
       "Chicken": {
         "image": "Chicken",

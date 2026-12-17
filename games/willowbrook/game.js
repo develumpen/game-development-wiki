@@ -13,7 +13,7 @@ export function mount(container){
  return {stop(){active?.stop?.();}};
 }
 export function mountProject(container,project){
-const d=compileProject(project),ui=project.presentation,tileImages=loadTileImages(d.tileset,import.meta.url),spriteImage=new Image();spriteImage.src=new URL(ui.spriteImage,import.meta.url).href;const g=new TileRPG(d),store=new RPGSaveStore(project.id==='willowbrook'?'willowbrook':'project-'+project.id);
+const d=compileProject(project),ui=project.presentation,tileImages=loadTileImages(d.tileset,import.meta.url);const g=new TileRPG(d),store=new RPGSaveStore(project.id==='willowbrook'?'willowbrook':'project-'+project.id);
 let mapOpen=false,bagCursor=0;
 let journalPage='home',journalCursor=0,journalQuest=null,journalReplay=null,journalLine=0;
 let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,phase=0;
@@ -140,8 +140,8 @@ function drawMenu(){
  if(menuNote)wrap(menuNote,35).forEach((l,i)=>text(l,10,115+i*8));
  text(menu==='title'?'A CONFIRM':'A CONFIRM  B BACK',10,142);
 }
-function sprite(id,x,y,scale=1,step=0){if(!drawAnimatedSprite(ctx,ui.animations?.[id],tileImages,x+12*scale,y+24*scale,last/1000,scale))art.sprite(id,x,y,scale,step);}
-function render(){if(!spriteImage.complete||!spriteImage.naturalWidth||Object.values(tileImages).some(i=>!i.complete||!i.naturalWidth)){art.rect(0,0,W,H,0);text(spriteImage.complete&&Object.values(tileImages).every(i=>i.complete)?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
+function sprite(id,x,y,scale=1,step=0){drawAnimatedSprite(ctx,ui.animations?.[id],tileImages,x+12*scale,y+24*scale,last/1000,scale);}
+function render(){if(Object.values(tileImages).some(i=>!i.complete||!i.naturalWidth)){art.rect(0,0,W,H,0);text(Object.values(tileImages).every(i=>i.complete)?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
 const cx=clamp(Math.round((s.x+.5)*T-W/2),0,Math.max(0,m.tiles[0].length*T-W));
 const cy=clamp(Math.round((s.y+.5)*T-65),0,Math.max(0,m.tiles.length*T-130));
 ctx.save();ctx.beginPath();ctx.rect(0,12,W,130);ctx.clip();
@@ -164,5 +164,5 @@ if(menu)drawMenu();}
 function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;
 const dx=Number(input.isDown('right'))-Number(input.isDown('left')),dy=Number(input.isDown('down'))-Number(input.isDown('up'));
 const x=g.state.x,y=g.state.y,map=g.state.map;if(!menu){g.updateMovement(dx,dy,dt);if(g.mode==='world')wanderEvents(g,dt);}if(map===g.state.map&&Math.hypot(x-g.state.x,y-g.state.y)>0.001){walk+=dt;phase=[0,1,0,2][Math.floor(walk*10)%4];}else{walk=0;phase=0;}render();frame=requestAnimationFrame(loop);}
-return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx,ui,spriteImage);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);}},{container});
+return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx,ui);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);}},{container});
 }
