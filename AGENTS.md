@@ -26,7 +26,7 @@ Use the following progression, adapting the headings and omitting genuinely unne
 - An example reinforces a concept already introduced; it must not become an unexplained jump to a new subject. For instance, explain strategic interaction and information before introducing a hidden-hand card-game example.
 - Clearly distinguish a general principle from a game-specific observation, a design suggestion, and a hypothetical example.
 - Prefer small, focused, framework-independent examples. Use JavaScript and Canvas for runnable examples when practical.
-- Embed playable examples directly in the relevant wiki article using the shared Jekyll console-demo include. Do not require the reader to navigate to a separate page to play.
+- Embed playable examples directly in the relevant wiki article using the shared Jekyll console-demo include. Render consoles directly in the article DOM, never in an iframe. Game entry modules export mount(container) and keep state instance-local. Do not require the reader to navigate to a separate page to play.
 - Reuse the existing Console Wrapper in examples/console-wrapper/ for games that need controls. Mount the game object with ConsoleWrapper.mount(game); the wrapper creates the canvas and connects touch and keyboard input. Do not duplicate control implementations or require a physical keyboard.
 - Preserve source attribution, licenses, and original code when adapting external examples; describe any local modifications honestly.
 
