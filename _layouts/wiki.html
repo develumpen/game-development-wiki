@@ -52,5 +52,33 @@ window.addEventListener('message', function (event) {
   }
 });
 </script>
+<script>
+document.querySelectorAll('.content table').forEach(function (table) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'table-scroll';
+  table.before(wrapper);
+  wrapper.append(table);
+  function update() {
+    const overflow = wrapper.scrollWidth > wrapper.clientWidth;
+    if (overflow) {
+      wrapper.tabIndex = 0;
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', 'Scrollable table');
+    } else {
+      wrapper.removeAttribute('tabindex');
+      wrapper.removeAttribute('role');
+      wrapper.removeAttribute('aria-label');
+    }
+  }
+  update();
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(update);
+    observer.observe(wrapper);
+    observer.observe(table);
+  } else {
+    window.addEventListener('resize', update);
+  }
+});
+</script>
 </body>
 </html>
