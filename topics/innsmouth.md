@@ -11,7 +11,7 @@ A small role-playing game combines exploration, persistent world state and encou
 
 Investigate a missing researcher and stop a ritual in Innsmouth. Use the D-pad or arrow keys to move, A (X) to interact or confirm, B (Z) for inventory, and Select (Shift) for the journal. Start restarts after an ending. Face a character or object before interacting. Medicine restores health; combat uses attack, guard and medicine.
 
-{% include console-demo.html title="The Bells of Innsmouth" src="/games/innsmouth/index.html" %}
+{% include console-demo.html title="The Bells of Innsmouth" src="/games/innsmouth/game.js" %}
 
 ## Implementation
 
