@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="console-wrapper.css">
 <style>body{margin:0}</style>
 <script src="console-wrapper.js" defer></script>
-<script src="demo.js" defer></script>
+<script type="module">import { mount } from "./demo.js"; mount(document.getElementById("console"));</script>
 </head>
 <body><div id="console"></div></body>
 </html>
