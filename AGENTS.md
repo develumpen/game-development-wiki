@@ -1,0 +1,44 @@
+# Game Development Wiki — editorial and contributor guidelines
+
+These are standing instructions for every contributor, including AI assistants. Read and apply them before creating, editing, expanding, or reviewing any wiki page.
+
+## Purpose and audience
+
+- Treat the wiki as an interconnected, standalone educational resource about game development, not a collection of personal conversation notes or bookmarks.
+- Write for a reader who has never seen the author's previous conversations and may arrive directly at any page.
+- Make each article coherent on its own. Do not assume familiarity with a project, prototype, example, or terminology that has not been introduced.
+- Never refer to "our discussion", "our prototype", "previous conversations", or similar private context as an explanation or source. If a previous discussion yields a useful example, restate it as a self-contained example and identify it as illustrative.
+- Explain general principles before narrowing to a specific genre, game, tool, or implementation. Use clear transitions explaining why each example belongs.
+
+## Article structure
+
+Use the following progression, adapting the headings and omitting genuinely unnecessary sections rather than forcing a rigid template:
+
+1. **Introduction:** Define the topic in plain language, distinguish related concepts, and explain its relevance to game development.
+2. **Fundamentals:** Introduce the vocabulary, assumptions, and prerequisite ideas needed to understand the topic.
+3. **Explanation:** Develop concepts in a logical order, from simple to complex; explain how and why they work, not just what to do.
+4. **Illustrated examples:** Introduce a concrete problem, explain the example's setup, and show how it demonstrates the concept. Prefer useful diagrams and small interactive demonstrations where appropriate.
+5. **Implementation:** Translate the concepts into algorithms, patterns, or code when useful. Explain the decisions and tradeoffs rather than merely presenting code.
+6. **References and further reading:** Link to reliable primary sources, articles, books, and tutorials. Explain what each resource contributes. Cross-link related wiki pages where useful.
+
+## Examples and interactive demos
+
+- An example reinforces a concept already introduced; it must not become an unexplained jump to a new subject. For instance, explain strategic interaction and information before introducing a hidden-hand card-game example.
+- Clearly distinguish a general principle from a game-specific observation, a design suggestion, and a hypothetical example.
+- Prefer small, focused, framework-independent examples. Use JavaScript and Canvas for runnable examples when practical.
+- Embed playable examples directly in the relevant wiki article using the shared Jekyll console-demo include. Do not require the reader to navigate to a separate page to play.
+- Reuse the existing Console Wrapper in examples/console-wrapper/ for games that need controls. Mount the game object with ConsoleWrapper.mount(game); the wrapper creates the canvas and connects touch and keyboard input. Do not duplicate control implementations or require a physical keyboard.
+- Preserve source attribution, licenses, and original code when adapting external examples; describe any local modifications honestly.
+
+## Editorial checklist before publishing
+
+- Can a new reader explain what the topic is and why it matters after reading the introduction?
+- Are all important terms defined before they are used? Are prerequisites explained or linked?
+- Does every section follow naturally from the preceding one?
+- Is each example motivated and understandable without private context?
+- Do diagrams, runnable examples, and code support the explanation rather than replace it?
+- Are sources attributed, links useful, and factual claims distinguishable from suggestions?
+- Are interactive examples visible in the article and usable on a phone as well as a desktop?
+- When revising existing articles, retain useful verified material, remove unexplained personal references, and reorganize for comprehension instead of merely appending more notes.
+
+These guidelines apply to the whole repository and all future wiki edits, not just the game-theory page.
