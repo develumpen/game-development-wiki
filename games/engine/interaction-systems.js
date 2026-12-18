@@ -83,20 +83,28 @@ export function effectsSystem(list = []) {
 }
 
 export function nearbyEventSystem() {
-    const id = findInteraction(this.world, this.playerEntity, activeEvents(this.world, this.playerEntity));
+    const id = nearbyEntitySystem.call(this);
     return id === null ? undefined : this.world.get(id, Component.event).event;
 }
 
+export function nearbyEntitySystem() {
+    return findInteraction(this.world,this.playerEntity,activeEvents(this.world,this.playerEntity));
+}
+
 export function interactSystem(event) {
-    if (!event) {
+    return interactEntitySystem.call(this,event?.entityId);
+}
+
+export function interactEntitySystem(id) {
+    if (id == null) {
         return;
     }
-    const interaction = interactionOf(this.world,event.entityId);
+    const interaction = interactionOf(this.world,id);
     if (interaction.to) {
         Object.assign(this.world.get(this.playerEntity,Component.position),interaction.to);
         return;
     }
-    const node = selectDialogue(this.world, this.playerEntity, event.entityId);
+    const node = selectDialogue(this.world, this.playerEntity, id);
     if (!node) {
         return;
     }
