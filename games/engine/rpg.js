@@ -1,3 +1,4 @@
+import {beginDialogue,advanceDialogue,applyDialogueChoice} from './dialogue-system.js';
 import {decodeSave} from './ecs-save.js';
 import {ensureEntityIds} from './entity-ids.js';
 import {resolveHint} from './quest-hints.js';
@@ -117,8 +118,8 @@ class RPG {
  effects(list=[]){return effectsSystem.call(this,...arguments);}
  map(){return this.data.maps[this.state.map];}
  events(){return activeEvents(this.world,this.playerEntity).map(id=>this.world.get(id,Component.event).event);}
- say(lines,after){this.lines=lines.slice();this.after=after;this.mode='dialog';}
- advance(){this.lines.shift();if(!this.lines.length){this.mode='world';const fn=this.after;this.after=null;fn?.();}}
+ say(lines,after){beginDialogue(this.world,this.playerEntity,lines);this.after=after;}
+ advance(){if(advanceDialogue(this.world,this.playerEntity)){const fn=this.after;this.after=null;fn?.();}}
  updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
  nearbyEvent(){return nearbyEventSystem.call(this,...arguments);}
  interact(e){return interactSystem.call(this,...arguments);}
@@ -126,7 +127,7 @@ class RPG {
  use(id){return useSystem.call(this,...arguments);}
  combat(action){return combatSystem.call(this,...arguments);}
  options(){if(this.mode==='combat')return combatActions;if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
- button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interact(this.nearbyEvent());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){const c=this.choices[this.cursor];this.mode='world';if(this.choiceJournal){const {node,map}=this.choiceJournal;this.recordQuestDialogue({...node,lines:[...node.lines,'Chosen: '+c.label,...(c.lines||[])]},map,c.effects||[]);this.choiceJournal=null;}this.effects(c.effects);if(c.lines)this.say(c.lines);}}
+ button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interact(this.nearbyEvent());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){applyDialogueChoice(this);}}
 }
 globalThis.TileRPG=RPG;
 })();
