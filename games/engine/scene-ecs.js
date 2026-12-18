@@ -25,7 +25,7 @@ export function runtimeScene(events,motion,player,sprite) {
 export function authoringScene(maps,classify) {
     const world=new World();
     for(const [mapId,map] of Object.entries(maps)) {
-        map.events.forEach((event,index)=>addEvent(world,mapId+':'+index,event,{mapId,index,kind:classify(event)}));
+        map.events.forEach((event,index)=>addEvent(world,event.entityId||mapId+':'+index,event,{mapId,index,kind:classify(event)}));
     }
     return world;
 }
