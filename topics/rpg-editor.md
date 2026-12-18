@@ -9,5 +9,5 @@ Build RPG maps visually, configure game rules and events, and export a project J
 Choose a map, select a tileset and a tile, then paint directly on the canvas. Use **Base terrain** for the underlying engine tiles, **Background**, **Objects** and **Foreground** for decorative artwork, and **Collision** for explicit movement rules. Use **Inspect** or right-click to open cell properties. Select **Pan** to move around larger maps on a touchscreen. The eye checkboxes control visibility without changing map data.
 
 <div id="rpg-editor"></div>
-<link rel="stylesheet" href="{{ '/games/editor/editor.css' | relative_url }}?v=2">
-<script type="module" src="{{ '/games/editor/editor.js' | relative_url }}?v=2"></script>
+<link rel="stylesheet" href="{{ '/games/editor/editor.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<script type="module" src="{{ '/games/editor/editor.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
