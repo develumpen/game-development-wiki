@@ -1,3 +1,4 @@
+import {ensureEntityIds} from './entity-ids.js';
 import {resolveHint} from './quest-hints.js';
 import {combatActions} from './combat-systems.js';
 import {addEvent,Component} from './scene-ecs.js';
@@ -19,9 +20,9 @@ class Events {
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  get state(){return this.runtime.state;}
- set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events)addEvent(this.world,event,event,{mapId});}
- constructor(data){this.data=data;this.bus=new Events();this.reset();}
- reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=createMotionStore(this.world);this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
+ set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events)addEvent(this.world,event.entityId,event,{mapId});}
+ constructor(data){ensureEntityIds(data.maps);this.data=data;this.bus=new Events();this.reset();}
+ reset(){this.opponentEntity=null;this.enemy=null;this.enemyId=null;const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=createMotionStore(this.world);this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
  snapshot(){
  if(this.mode!=='world')throw Error('Save during exploration only.');
@@ -56,7 +57,7 @@ class RPG {
  }
  restore(save){
  const clean=this.validateSnapshot(save);
- this.state=clean.state;this.motion=createMotionStore(this.world);this.facing=clean.facing;this.gateLock=clean.gateLock;
+ this.opponentEntity=null;this.state=clean.state;this.motion=createMotionStore(this.world);this.facing=clean.facing;this.gateLock=clean.gateLock;
  this.mode='world';this.cursor=0;this.lines=[];this.after=null;this.choices=[];this.enemy=null;this.enemyId=null;this.reward=null;this.turn=0;this.message='';this.battleJournal=null;this.choiceJournal=null;
  this.bus.emit({type:'load'});
  }
