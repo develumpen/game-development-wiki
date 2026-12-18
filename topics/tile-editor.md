@@ -23,11 +23,11 @@ Choose a map from the Maps section, or create a new one. The palette uses the up
 - Events contains NPCs, interactive objects, exits and the player spawn. Inspect a cell to edit these records.
 - Collision overrides the underlying movement rules. Blocked and Walkable brushes set explicit values; Erase restores the terrain default.
 
-Select **Move collision**, tap a blocked source cell, then tap a walkable destination. The source becomes walkable and the destination becomes blocked without moving artwork. Player spawn and gate destinations are protected. Use Undo to reverse edits, Pan to navigate on a phone, and layer checkboxes to inspect individual layers.
+Select **Move collision**, drag a blocked cell to a walkable destination, or tap the source and then the destination. The source becomes walkable and the destination becomes blocked without moving artwork. Player spawn and gate destinations are protected. Use Undo to reverse edits, Pan to navigate on a phone, and layer checkboxes to inspect individual layers.
 
 ## Testing and persistence
 
-Validate the project and export JSON to preserve changes. Import the exported project into the [RPG player]({{ '/topics/willowbrook/' | relative_url }}) using its project import controls where available. The [Collision Lab]({{ '/topics/collision-lab/' | relative_url }}) remains available for its existing browser-local debug map versions and tilemap studies; those versions are not automatically synchronized with this editor.
+Choose Willowbrook or any tilemap study from **Game / example**. Save as new, update, load or delete named map versions using the existing browser-local storage. Unsaved map drafts remain in memory when switching maps. Reset collision restores the original overrides. To test a saved version, open the matching game or study, enable debug map versions in Console settings, select the version and restart. Study maps must retain their original dimensions and contain no events to be saved. Export JSON for Willowbrook uses a separate project ID to isolate game saves. Local versions do not sync across devices.
 
 ## Implementation
 
