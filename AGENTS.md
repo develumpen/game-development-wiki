@@ -55,3 +55,14 @@ These guidelines apply to the whole repository and all future wiki edits, not ju
 - For free-roaming JRPGs, use continuous time-based movement with normalized diagonals and collision; keep fractional simulation positions and snap only the rendered coordinates to logical pixels. Do not implement tile-by-tile stepping unless explicitly requested.
 
 - For games with persistent progress, keep versioned save snapshots separate from rendering and storage, namespace saves by stable game ID, validate before restoring, handle storage failures without crashing, and provide confirmation before destructive save replacement or loading over unsaved progress.
+
+## Educational source-code readability (mandatory)
+
+- Optimize source code for human learning before brevity. Never commit minified or compressed hand-written source.
+- Use four-space indentation, consistent spacing, blank lines between logical steps, and one statement per line.
+- Choose descriptive names for variables, functions, parameters and constants. Conventional coordinates such as x and y are acceptable when their meaning is obvious.
+- Prefer explicit branches and named intermediate results over nested ternaries and dense expressions. Use braces for control-flow bodies.
+- Explain why algorithms work, their invariants and tradeoffs; avoid comments that merely repeat syntax.
+- Keep reusable logic independent of game-specific content. Prefer small focused functions and named constants for meaningful configuration.
+- Preserve public interfaces and behavior during readability-only refactors. Run regression tests and disclose unverified paths.
+- Apply these rules to all engine modules, games, editors, tests and wiki code examples, including future contributions.
