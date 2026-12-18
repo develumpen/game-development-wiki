@@ -1,3 +1,4 @@
+import {activeEvents} from './interaction-systems.js';
 import {runSystems} from './ecs.js';
 import {wanderSystem} from './wander.js';
 
@@ -19,7 +20,7 @@ export function updateExploration(game,dx,dy,dt){
         move:(x,y,time)=>game.updateMovement(x,y,time),
         scene:()=>game.mode==='world'?{
             map:game.map(),solid:game.data.solid,
-            active:new Set(game.events().map(event=>event.entityId)),
+            active:new Set(activeEvents(game.world,game.playerEntity)),
             player:game.playerEntity
         }:null
     });
