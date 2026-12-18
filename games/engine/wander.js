@@ -1,3 +1,4 @@
+import {activeEvents} from './interaction-systems.js';
 import {Component} from './scene-ecs.js';
 import {canOccupy,positionOf} from './collision-system.js';
 
@@ -59,7 +60,7 @@ export function wanderSystem(world,{map,solid,active,player,dt,random=Math.rando
 export function wanderEvents(game,dt){
     wanderSystem(game.world,{
         map:game.map(),solid:game.data.solid,
-        active:new Set(game.events().map(event=>event.entityId)),
+        active:new Set(activeEvents(game.world,game.playerEntity)),
         player:game.playerEntity,dt
     });
 }
