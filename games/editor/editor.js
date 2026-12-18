@@ -17,7 +17,7 @@ import {mapVersions} from './map-versions.js';
 import {createPropertyEditor} from './property-editor.js';
 import {animationEditor} from './animation-editor.js';
 import {visualMap} from './visual-map.js';
-import {compileProject,readProject} from '../engine/project.js?v=ecs-project-2';
+import {compileNativeProject,readNativeProject} from '../engine/project.js?v=ecs-project-2';
 const root=document.querySelector('#rpg-editor'),base=new URL('../willowbrook/',import.meta.url);
 const response=await fetch(new URL('project.json',base));
 if(!response.ok)throw Error('Cannot load Willowbrook project');
@@ -30,12 +30,12 @@ ensureEntityIds(original.world.maps);
 let p=structuredClone(original),section='Maps',mapId=p.scenario.spawn.map;
 const history=new History();
 const authoring=createAuthoringWorld();
-if(!study) p=authoring.restore(nativeWillowbrook);
+p=authoring.restore(study?encodeProject(p):nativeWillowbrook);
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
-let savedProjectSignature=signature(p);
+let savedProjectSignature=signature(authoring.snapshot(p));
 function dirty(id){return signature(p.world.maps[id])!==(baselines.get(id)??signature(original.world.maps[id]));}
-window.addEventListener('beforeunload',e=>{if(signature(p)!==savedProjectSignature){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(signature(authoring.snapshot(p))!==savedProjectSignature){e.preventDefault();e.returnValue='';}});
 const mapViews=new Map();
 const resourceSelections=new Map();
 const el=(tag,txt,parent=root)=>createElement(tag,parent,txt);
@@ -48,10 +48,10 @@ function change(fn){checkpoint();fn();render();}
 function cartridgeProject(){
     return authoring.snapshot(p);
 }
-button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify({...authoring.snapshot(p),id:exported.id},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
-button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
+button(bar,'Export JSON',()=>{const exported=authoring.snapshot(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileNativeProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
+button(bar,'Validate',()=>{compileNativeProject(authoring.snapshot(p));status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
-const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);ensureEntityIds(next.world.maps);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
+const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readNativeProject(file.files[0]);change(()=>{p=authoring.restore(next);original=structuredClone(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});}catch(e){status.textContent=e.message;}};
 const cartridges=createCartridgeStore();
 const cartridgeLabel=el('label','Cartridge version',bar);
 const cartridgeSelect=el('select',undefined,cartridgeLabel);
@@ -69,7 +69,7 @@ button(bar,'Save cartridge',()=>{
     const record=cartridges.save(cartridgeProject(),versionName.value);
     refreshCartridges();
     cartridgeSelect.value=JSON.stringify([record.id,record.version]);
-    savedProjectSignature=signature(p);
+    savedProjectSignature=signature(authoring.snapshot(p));
     status.textContent='Saved cartridge '+record.version;
 });
 button(bar,'Update cartridge',()=>{
@@ -78,7 +78,7 @@ button(bar,'Update cartridge',()=>{
     if(id!==p.id)throw Error('Select a version of the current project');
     if(confirm('Overwrite cartridge '+version+'?')){
         cartridges.save(cartridgeProject(),version,{replace:true});
-        savedProjectSignature=signature(p);
+        savedProjectSignature=signature(authoring.snapshot(p));
         status.textContent='Updated cartridge '+version;
     }
 });
@@ -88,7 +88,7 @@ button(bar,'Load cartridge',()=>{
     const next=cartridges.loadNative(id,version);
     if(!confirm('Replace current editor draft?'))return;
     change(()=>{p=authoring.restore(next);original=structuredClone(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
-    savedProjectSignature=signature(p);
+    savedProjectSignature=signature(authoring.snapshot(p));
     versionName.value=version;
     status.textContent='Loaded cartridge '+version;
 });
@@ -140,6 +140,6 @@ function render(){authoring.sync(p);authoring.projectViews(p);document.body.clas
     return;
  }
  if(section==='Presentation'){presentationEditor({parent:body,project:p,commit:change});return;}
- else{value=p;assign=v=>p=v;}
+ else{value=authoring.snapshot(p);assign=v=>{const native=v.version===2?v:encodeProject(v);compileNativeProject(native);p=authoring.restore(native);};}
  json(body,value,assign);}
 render();
