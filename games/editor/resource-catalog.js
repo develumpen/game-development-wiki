@@ -31,7 +31,7 @@ export function resourceCatalog(project, section) {
         }
         return records;
     }
-    if (section === 'Player & settings') {
+    if (section === 'Player') {
         return [
             {id:'player',title:'Player',value:scenario,preview:animation('hero'),
                 description:'Health, movement, inventory and spawn',assign:next=>project.scenario=next,
