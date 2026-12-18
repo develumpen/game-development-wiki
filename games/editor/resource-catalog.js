@@ -1,3 +1,4 @@
+import {componentCommands} from './component-commands.js';
 import {authoringScene,Component} from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
 // Project-specific adapters; the browser does not know the RPG schema.
@@ -24,7 +25,7 @@ export function resourceCatalog(project, section, scene) {
             const title=world.get(id,Component.dialogue)?.[0]?.lines?.[0];
             records.push({
                 id,title:sprite==='npc'&&title?title:(sprite||'Object'),
-                value:event,preview:animation(sprite),
+                value:event,category:category.kind,components:componentCommands(world,id),preview:animation(sprite),
                 description:(map.name||mapId)+' · '+x+', '+y,
                 assign:next=>map.events[index]=next
             });
