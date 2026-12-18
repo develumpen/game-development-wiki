@@ -1,3 +1,4 @@
+import {drawInventory} from '../engine/inventory-view.js';
 import {
     createChunkCache,
     intersects,
@@ -574,11 +575,10 @@ export function mountProject(container, original, options = {}) {
         }
         if (game.mode === 'journal') drawJournal();
         if (game.mode === 'bag') {
-            box(5, 15, 230, 140);
-            text('INVENTORY', 10, 22);
-            const rows = bagRows(), start = Math.max(0, bagCursor - 7);
-            rows.slice(start, start + 8).forEach((o, i) => text((start + i === bagCursor ? '> ': '  ') + (o === 'World map' ? o: definition.items[o].name + ' x' + game.count(o)), 10, 40 + i * 12));
-            text('A use / B close', 10, 140);
+            drawInventory({
+                context, box, text, rows: bagRows(), cursor: bagCursor,
+                items: definition.items, count: id => game.count(id), images: tileImages
+            });
         }
         if (game.mode === 'choice') {
             box(5, 15, 230, 140);
