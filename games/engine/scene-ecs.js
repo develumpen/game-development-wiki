@@ -1,3 +1,4 @@
+import {ensureEntityIds} from './entity-ids.js';
 import {World} from './ecs.js';
 export const Component = Object.freeze({
     position:'position', sprite:'sprite', event:'event', category:'category',
@@ -23,6 +24,7 @@ export function runtimeScene(events,motion,player,sprite) {
     return world;
 }
 export function authoringScene(maps,classify) {
+    ensureEntityIds(maps);
     const world=new World();
     for(const [mapId,map] of Object.entries(maps)) {
         map.events.forEach((event,index)=>addEvent(world,event.entityId||mapId+':'+index,event,{mapId,index,kind:classify(event)}));
