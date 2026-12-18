@@ -128,3 +128,32 @@ test('interaction queries and quest effects operate on components', () => {
     assert.equal(world.get(player,'session').mode,'dialog');
     assert.deepEqual(world.get(player,'conversation').lines,['Ready']);
 });
+
+import {encodeSave, decodeSave} from './ecs-save.js';
+import './save.js';
+test('ECS save slots preserve legacy snapshots and restore player components', () => {
+    const game = new globalThis.TileRPG({
+        spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
+        maps:{town:{tiles:['....','....','....'],events:[]}},solid:[]
+    });
+    const data = new Map();
+    const store = new globalThis.RPGSaveStore('test',()=>({
+        getItem:key=>data.get(key) ?? null,
+        setItem:(key,value)=>data.set(key,value)
+    }));
+    const original = game.snapshot();
+    assert.deepEqual(decodeSave(encodeSave(original)),original);
+    data.set(store.slotKey(1),JSON.stringify({format:1,game:'test',savedAt:1,snapshot:original}));
+    assert.equal(store.read(game,1).status,'ready');
+    game.state.hp = 7;
+    assert.equal(store.save(game,2).status,'ready');
+    const stored = JSON.parse(data.get(store.slotKey(2))).snapshot;
+    assert.equal(stored.version,3);
+    assert.equal(stored.entities[0].components.health.hp,7);
+    game.state.hp = 3;
+    assert.equal(store.load(game,2).status,'ready');
+    assert.equal(game.world.get(game.playerEntity,'health').hp,7);
+    assert.equal(store.load(game,1).status,'ready');
+    assert.equal(game.state.hp,10);
+    assert.throws(()=>game.validateSnapshot({version:3,entities:[]}));
+});
