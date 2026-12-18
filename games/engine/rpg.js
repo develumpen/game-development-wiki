@@ -1,3 +1,4 @@
+import {resolveHint} from './quest-hints.js';
 import {combatActions} from './combat-systems.js';
 import {addEvent,Component} from './scene-ecs.js';
 import {createMotionStore,createRuntimeState} from './runtime-state.js';
@@ -62,7 +63,7 @@ class RPG {
  // Journal records are plain data, never executable dialogue callbacks.
  questDetails(id){
  const status=this.state.quests[id]||'Not started';
- const hint=status==='complete'?'Quest complete.':status==='Not started'?'Not yet discovered.':(this.data.questHints?.[id]||[]).find(h=>this.eligible(h.when))?.text||'Review the recorded conversations.';
+ const hint=status==='complete'?'Quest complete.':status==='Not started'?'Not yet discovered.':resolveHint(this.data.questHints?.[id],when=>this.eligible(when))||'Review the recorded conversations.';
  return {id,name:this.data.quests[id],status,hint,conversations:this.state.questLog[id]||[]};
  }
  enemyRecords(){return Object.entries(this.state.defeated).filter(([,count])=>count>0).map(([id,count])=>({id,count,...this.data.enemies[id]}));}
