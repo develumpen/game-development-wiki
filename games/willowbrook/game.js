@@ -10,7 +10,7 @@ import {
 }from'../engine/rendering.js?v=bounded-camera-2';
 import {updateExploration} from '../engine/exploration-systems.js';
 import'../engine/rpg.js';
-import'../engine/save.js';
+import'../engine/save.js?v=slots-1';
 import {
     drawWorldMap,
     drawMinimap
@@ -108,7 +108,7 @@ export function mountProject(container, original, options = {}) {
         new RPGSaveStore(saveId);
     let mapOpen = false, bagCursor = 0;
     let journalPage = 'home', journalCursor = 0, journalQuest = null, journalReplay = null, journalLine = 0;
-    let menu = 'title', menuCursor = 0, menuNote = '', slot = store.read(game), confirmAction = null;
+    let menu = 'title', menuCursor = 0, menuNote = '', slots = store.list(game), confirmAction = null, slotMenuBack = null;
     let context, art, input, frame, previousFrameTime = 0, walkTime = 0, toolPose = null, battlePose = null;
     const terrainCache = createChunkCache();
     const metrics = document.createElement('pre');
@@ -146,7 +146,7 @@ export function mountProject(container, original, options = {}) {
         menuCursor = 0;
         menuNote = '';
         confirmAction = null;
-        slot = store.read(game);
+        slots = store.list(game);
     }
     function intro() {
         menu = null;
@@ -158,7 +158,8 @@ export function mountProject(container, original, options = {}) {
     }
     function menuOptions() {
         if (menu === 'confirm') return ['No', 'Yes'];
-        if (menu === 'title') return slot.status === 'ready' ? ['Continue', 'New game']: ['New game'];
+        if (menu === 'saveSlots' || menu === 'loadSlots') return slots.map(entry => 'Slot ' + entry.slot);
+        if (menu === 'title') return slots.some(entry => entry.status === 'ready') ? ['Continue', 'New game']: ['New game'];
         if (menu === 'ending') return ['Load game', 'New game', 'Back'];
         return ['Resume', 'Save game', 'Load game', 'Journal'];
     }
@@ -176,45 +177,48 @@ export function mountProject(container, original, options = {}) {
             intro();
             return;
         }
-        if (action === 'Continue' || action === 'Load game') {
-            const load = () => {
-                const result = store.load(game);
-                slot = result;
-                if (result.status === 'ready') {
-                    menu = null;
-                    walkTime = 0;
-                    toolPose = null;
-                    battlePose = null;
-                } else menuNote = result.status === 'empty' ? 'No saved game.': result.message;
-            };
-            if (action === 'Load game' && slot.status === 'ready' && game.mode === 'world') {
-                confirmAction = {
-                    kind: 'load',
-                    run: load,
-                    back: menu
-                };
-                menu = 'confirm';
-                menuCursor = 0;
-                menuNote = '';
-            } else load();
+        if (action === 'Continue' || action === 'Load game' || action === 'Save game') {
+            slotMenuBack = menu;
+            slots = store.list(game);
+            menu = action === 'Save game' ? 'saveSlots' : 'loadSlots';
+            menuCursor = 0;
+            menuNote = '';
             return;
         }
-        if (action === 'Save game') {
-            const save = () => {
-                const result = store.save(game);
-                slot = store.read(game);
-                menuNote = result.status === 'ready' ? 'Game saved.': result.message;
-            };
-            if (slot.status !== 'empty') {
-                confirmAction = {
-                    kind: 'save',
-                    run: save,
-                    back: menu
-                };
-                menu = 'confirm';
-                menuCursor = 0;
-                menuNote = '';
-            } else save();
+        if (menu === 'saveSlots' || menu === 'loadSlots') {
+            selectSaveSlot(slots[menuCursor]);
+        }
+    }
+    function selectSaveSlot(entry) {
+        const saving = menu === 'saveSlots';
+        if (!saving && entry.status !== 'ready') {
+            menuNote = entry.status === 'empty' ? 'No saved game.' : entry.message;
+            return;
+        }
+        const run = () => {
+            const result = saving ? store.save(game, entry.slot) : store.load(game, entry.slot);
+            slots = store.list(game);
+            if (result.status !== 'ready') {
+                menuNote = result.message || 'Save unavailable.';
+                return;
+            }
+            if (saving) {
+                menuNote = 'Saved to slot ' + entry.slot + '.';
+            } else {
+                menu = null;
+                walkTime = 0;
+                toolPose = null;
+                battlePose = null;
+                mapOpen = false;
+            }
+        };
+        if ((saving && entry.status !== 'empty') || (!saving && slotMenuBack !== 'title' && game.mode === 'world')) {
+            confirmAction = {kind:saving?'save':'load',run,back:menu,cursor:menuCursor};
+            menu = 'confirm';
+            menuCursor = 0;
+            menuNote = '';
+        } else {
+            run();
         }
     }
     function openJournal() {
@@ -354,8 +358,12 @@ export function mountProject(container, original, options = {}) {
             if (a === 'b' || a === 'start') {
                 if (menu === 'confirm') {
                     menu = confirmAction.back;
+                    menuCursor = confirmAction.cursor;
                     confirmAction = null;
+                } else if (menu === 'saveSlots' || menu === 'loadSlots') {
+                    menu = slotMenuBack;
                     menuCursor = 0;
+                    menuNote = '';
                 } else if (menu !== 'title') menu = null;
                 return;
             }
@@ -369,7 +377,7 @@ export function mountProject(container, original, options = {}) {
                 const pending = confirmAction, yes = menuCursor === 1;
                 menu = pending.back;
                 confirmAction = null;
-                menuCursor = 0;
+                menuCursor = pending.cursor;
                 if (yes) pending.run();
                 return;
             }
@@ -440,15 +448,27 @@ export function mountProject(container, original, options = {}) {
     }
     function drawMenu() {
         box(5, 15, 230, 140);
-        text(menu === 'title' ? definition.title: menu === 'confirm' ? (confirmAction.kind === 'save' ? 'OVERWRITE SAVE?': 'LOAD SAVED GAME?'): menu === 'ending' ? 'GAME OVER': 'PAUSED', 10, 22);
-        if (menu === 'confirm') text(confirmAction.kind === 'save' ? 'Replace your previous save?': 'Unsaved progress will be lost.', 10, 35);
-        else if (slot.status === 'ready') {
-            text('SAVE: ' + definition.maps[slot.snapshot.state.map].name, 10, 35);
-            text('HP ' + slot.snapshot.state.hp + '/' + slot.snapshot.state.maxHp, 10, 44);
-        } else text(slot.status === 'empty' ? 'NO SAVED GAME': 'SAVE UNAVAILABLE', 10, 35);
-        menuOptions().forEach((o, i) => text((i === menuCursor ? '> ': '  ') + o, 10, 58 + i * 13));
-        if (menuNote) wrap(menuNote, 35).forEach((l, i) => text(l, 10, 115 + i * 8));
-        text(menu === 'title' ? 'A CONFIRM': 'A CONFIRM  B BACK', 10, 142);
+        if (menu === 'saveSlots' || menu === 'loadSlots') {
+            text(menu === 'saveSlots' ? 'SAVE GAME' : 'LOAD GAME', 10, 22);
+            slots.forEach((entry,i)=>{
+                const y=38+i*25;
+                text((i===menuCursor?'> ':'  ')+'SLOT '+entry.slot,10,y);
+                const state=entry.snapshot?.state;
+                const detail=entry.status==='ready'
+                    ? definition.maps[state.map].name+' HP '+state.hp+'/'+state.maxHp
+                    : entry.status==='empty'?'Empty':'Unavailable';
+                text(detail,24,y+10);
+            });
+        } else {
+            text(menu === 'title' ? definition.title : menu === 'confirm' ?
+                (confirmAction.kind === 'save' ? 'OVERWRITE SAVE?' : 'LOAD SAVED GAME?') :
+                menu === 'ending' ? 'GAME OVER' : 'PAUSED',10,22);
+            if(menu==='confirm')text(confirmAction.kind==='save'?'Replace selected save?':'Unsaved progress will be lost.',10,35);
+            else text(slots.filter(entry=>entry.status==='ready').length+' / 3 SAVED GAMES',10,35);
+            menuOptions().forEach((option,i)=>text((i===menuCursor?'> ':'  ')+option,10,58+i*13));
+        }
+        if(menuNote)wrap(menuNote,35).forEach((line,i)=>text(line,10,115+i*8));
+        text(menu==='title'?'A CONFIRM':'A CONFIRM  B BACK',10,142);
     }
     function heroDirection() {
         return game.facing[1] < 0 ? 'back': game.facing[1] > 0 ? 'hero': game.facing[0] < 0 ? 'left': 'right';
