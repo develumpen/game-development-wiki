@@ -98,3 +98,18 @@ test('map entity lifecycle updates authoring world immediately',()=>{
     assert.deepEqual(world.get('player','position'),{map:'town',x:3,y:4});
     assert.deepEqual(project.scenario.spawn,{map:'town',x:3,y:4});
 });
+
+import {characterCommands} from './character-commands.js';
+test('resource deletion uses shared ECS entity lifecycle',()=>{
+    const event = {entityId:'npc',x:1,y:1,sprite:'npc'};
+    const map = {events:[event]};
+    const project = {
+        scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,bag:{}},
+        world:{maps:{town:map}}
+    };
+    const world = createAuthoringWorld().sync(project);
+    const commands = characterCommands(project,action=>action(),{},'character',world);
+    commands.remove({value:event});
+    assert.equal(world.has('npc','position'),false);
+    assert.deepEqual(map.events,[]);
+});
