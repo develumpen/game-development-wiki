@@ -39,7 +39,7 @@ button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id==
 button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
 const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
-const navButtons={};for(const name of ['Maps','Tilesets','Player & settings','Items','Characters','Enemies','Quests','Presentation','Animations','Full project'])navButtons[name]=button(nav,name,()=>{section=name;render();});
+const navButtons={};for(const name of ['Maps','Tilesets','Player & settings','Items','Characters','Objects','Enemies','Quests','Presentation','Animations','Full project'])navButtons[name]=button(nav,name,()=>{section=name;render();});
 const {field,inspect,json,asset}=createPropertyEditor({el,button,checkpoint,change});
 const gameLabel=el('label','Game / example',bar),gameSelect=el('select',undefined,gameLabel);
 for(const [id,title] of [[willowbrook.id,willowbrook.scenario.title],...Object.entries(studies).map(([id,v])=>[id,v.name])])el('option',title,gameSelect).value=id;
@@ -51,25 +51,25 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
  mapVersions(settings,m,{p,mapId,original,study,versions,baselines,signature,dirty,el,button,checkpoint,change,render,status});
  if(!mapViews.has(mapId))mapViews.set(mapId,new URL(location.href).searchParams.get('layer')==='collision'?{layer:'collision',visible:{collision:true},tool:'moveCollision'}:{});
  visualMap({body,p,m,base,checkpoint,render,inspect,status,undoEdit,redoEdit,view:mapViews.get(mapId)});
- const details=el('details',undefined,body);el('summary','World position & map JSON',details);inspect(details,m.world);json(details,m,v=>maps[mapId]=v);
+ const details=el('details',undefined,body);el('summary','World position',details);inspect(details,m.world);
 }
 function render(){document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
  if(editors.has(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
     const selection=resourceSelections.get(section);
-    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):section==='Characters'?characterCommands(p,change,selection):null;
+    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):['Characters','Objects'].includes(section)?characterCommands(p,change,selection,section==='Objects'?'object':'character'):null;
     const preview=createResourcePreview({images:p.tilesets.images,base});
     resourceBrowser({
         parent:body,records:resourceCatalog(p,section),selection,
         preview,
         commands,onError:error=>{status.textContent=error.message;},
-        edit:(parent,record)=>resourceEditor({parent,record,kind:section,project:p,commit:change,inspect,json,preview})
+        edit:(parent,record)=>resourceEditor({parent,record,kind:section,project:p,commit:change,preview,base})
     });
     if(section==='Characters')el('p','New characters are placed on the first available walkable cell. Use Maps to adjust their location.',body);
 
     return;
  }
- if(section==='Presentation'){presentationEditor({parent:body,project:p,commit:change});json(body,p.presentation,v=>p.presentation=v);return;}
+ if(section==='Presentation'){presentationEditor({parent:body,project:p,commit:change});return;}
  else{value=p;assign=v=>p=v;}
- inspect(body,value);json(body,value,assign);}
+ json(body,value,assign);}
 render();
