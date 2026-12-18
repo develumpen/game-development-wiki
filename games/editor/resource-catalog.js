@@ -27,7 +27,7 @@ export function resourceCatalog(project, section, scene) {
             const title=world.get(id,Component.dialogue)?.[0]?.lines?.[0];
             records.push({
                 id,title:sprite==='npc'&&title?title:(sprite||'Object'),
-                value:event,category:category.kind,components:componentCommands(world,id),preview:animation(sprite),
+                value:event,category:category.kind,components:componentCommands(world,id,{projectLegacy:!scene}),preview:animation(sprite),
                 description:(map.name||mapId)+' · '+x+', '+y,
                 assign:next=>map.events[index]=next
             });
@@ -37,7 +37,7 @@ export function resourceCatalog(project, section, scene) {
     if (section === 'Player') {
         const world = scene ?? createAuthoringWorld().sync(project);
         return [
-            {id:'player',title:'Player',value:scenario,components:playerCommands(world,scenario),preview:animation('hero'),
+            {id:'player',title:'Player',value:scenario,components:playerCommands(world,scenario,{projectLegacy:!scene}),preview:animation('hero'),
                 description:'Health, movement, inventory and spawn',assign:next=>project.scenario=next,
                 keys:['hp','attack','moveSpeed','spawn','bag','title']}
         ];
