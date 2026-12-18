@@ -32,7 +32,7 @@ jobs:
             const files = await readdir('topics');
             const modules = new Set();
             for (const file of files.filter(name=>name.endsWith('.md'))) {
-              const source = await readFile('topics/'+file,'utf8');
+              const source = (await readFile('topics/'+file,'utf8')).replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm,'');
               for (const match of source.matchAll(/console-demo\.html\s+[^%]*?src=["']([^"']+)["']/g)) modules.add(match[1]);
             }
             if (!modules.size) throw Error('No game modules discovered');
