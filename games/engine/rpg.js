@@ -1,3 +1,5 @@
+import {combatActions} from './combat-systems.js';
+import {createRuntimeState} from './runtime-state.js';
 import {fightSystem,combatSystem} from './combat-systems.js';
 import {updateMovementSystem} from './movement-systems.js';
 import {eligibleSystem,effectsSystem,nearbyEventSystem,interactSystem} from './interaction-systems.js';
@@ -11,13 +13,11 @@ class Events {
  emit(event){for(const fn of [...this.listeners])fn(event);}
 }
 // Command: action IDs resolve to reusable combat operations.
-const attacks={
- Attack(g){g.enemy.hp-=g.data.attack;return {};},
- Guard(){return {guard:true};},
- Medicine(g){const id=Object.keys(g.state.bag).find(k=>g.count(k)&&g.data.items[k]?.heal);return {cancel:!g.use(id)};}
-};
+
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
+ get state(){return this.runtime.state;}
+ set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;}
  constructor(data){this.data=data;this.bus=new Events();this.reset();}
  reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=new WeakMap();this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
@@ -93,29 +93,12 @@ class RPG {
  say(lines,after){this.lines=lines.slice();this.after=after;this.mode='dialog';}
  advance(){this.lines.shift();if(!this.lines.length){this.mode='world';const fn=this.after;this.after=null;fn?.();}}
  updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
- if(this.mode!=='world'||(!dx&&!dy))return;
- const s=this.state,len=Math.hypot(dx,dy),speed=this.data.moveSpeed??4;
- this.facing=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:dy?[0,Math.sign(dy)]:[Math.sign(dx),0];
- const distance=speed*Math.min(Math.max(dt,0),0.05);
- const blocked=(x,y)=>{
- const radius=0.28;
- for(const ox of [-radius,radius])for(const oy of [-radius,radius]){
- const tx=Math.floor(x+ox+0.5),ty=Math.floor(y+oy+0.5),tile=this.map().tiles[ty]?.[tx];
- if(!tile||(this.map().layers?.collision?.[ty]?.[tx]??this.data.solid.includes(tile))||this.events().some(e=>!e.pass&&Math.round(this.motion.get(e)?.x??e.x)===tx&&Math.round(this.motion.get(e)?.y??e.y)===ty))return true;
- }return false;};
- const nx=s.x+dx/len*distance,ny=s.y+dy/len*distance;
- if(!blocked(nx,s.y))s.x=nx;
- if(!blocked(s.x,ny))s.y=ny;
- const gate=this.events().find(e=>e.pass&&Math.abs(e.x-s.x)<0.35&&Math.abs(e.y-s.y)<0.35);
- if(gate&&!this.gateLock){this.interact(gate);this.gateLock=true;}
- else if(!gate)this.gateLock=false;
- }
  nearbyEvent(){return nearbyEventSystem.call(this,...arguments);}
  interact(e){return interactSystem.call(this,...arguments);}
  fight(id,effects){return fightSystem.call(this,...arguments);}
  use(id){return useSystem.call(this,...arguments);}
  combat(action){return combatSystem.call(this,...arguments);}
- options(){if(this.mode==='combat')return Object.keys(attacks);if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
+ options(){if(this.mode==='combat')return combatActions;if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
  button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interact(this.nearbyEvent());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){const c=this.choices[this.cursor];this.mode='world';if(this.choiceJournal){const {node,map}=this.choiceJournal;this.recordQuestDialogue({...node,lines:[...node.lines,'Chosen: '+c.label,...(c.lines||[])]},map,c.effects||[]);this.choiceJournal=null;}this.effects(c.effects);if(c.lines)this.say(c.lines);}}
 }
 globalThis.TileRPG=RPG;
