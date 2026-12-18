@@ -22,6 +22,13 @@ export function createAuthoringWorld() {
                 fields.set(type,signature);
                 return;
             }
+            const current = world.get(id,type);
+            if (value !== undefined && current !== undefined &&
+                !Array.isArray(value) && typeof value === 'object' &&
+                JSON.stringify(Object.fromEntries(Object.keys(value).map(key=>[key,current[key]]))) === signature) {
+                fields.set(type,signature);
+                return;
+            }
             if (value === undefined) {
                 world.remove(id,type);
             } else {
