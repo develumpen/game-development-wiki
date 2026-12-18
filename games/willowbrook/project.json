@@ -1,19 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "willowbrook",
   "scenario": {
     "title": "Willowbrook",
-    "hp": 40,
-    "attack": 8,
-    "moveSpeed": 4,
-    "spawn": {
-      "map": "town",
-      "x": 11,
-      "y": 10
-    },
-    "bag": {
-      "tonic": 3
-    },
     "items": {
       "tonic": {
         "name": "Healing potion",
@@ -108,165 +97,6 @@
           "T..........P...........T",
           "T..........P...........T",
           "TTTTTTTTTTTTTTTTTTTTTTTT"
-        ],
-        "events": [
-          {
-            "x": 0,
-            "y": 9,
-            "pass": true,
-            "to": {
-              "map": "farm",
-              "x": 22,
-              "y": 9
-            },
-            "sprite": "door",
-            "entityId": "town:0"
-          },
-          {
-            "x": 23,
-            "y": 9,
-            "pass": true,
-            "to": {
-              "map": "woods",
-              "x": 1,
-              "y": 9
-            },
-            "sprite": "door",
-            "entityId": "town:1"
-          },
-          {
-            "x": 11,
-            "y": 7,
-            "sprite": "npc",
-            "nodes": [
-              {
-                "lines": [
-                  "MAYOR",
-                  "Slimes stole our seed chest.",
-                  "Head east to Fernwood.",
-                  "Bring the seeds back to me."
-                ],
-                "effects": [
-                  {
-                    "quest": "seeds",
-                    "status": "active"
-                  },
-                  {
-                    "flag": "seedsStarted"
-                  }
-                ],
-                "when": {
-                  "not": "seedsStarted"
-                },
-                "journalTitle": "Mayor - stolen seeds"
-              },
-              {
-                "lines": [
-                  "You saved our planting season!",
-                  "The ruins north of Fernwood",
-                  "are haunted by a skeleton.",
-                  "Bring back its sunstone."
-                ],
-                "effects": [
-                  {
-                    "item": "seeds",
-                    "n": -1
-                  },
-                  {
-                    "quest": "seeds",
-                    "status": "complete"
-                  },
-                  {
-                    "quest": "ruins",
-                    "status": "active"
-                  },
-                  {
-                    "flag": "ruinsStarted"
-                  },
-                  {
-                    "heal": 40
-                  },
-                  {
-                    "item": "tonic",
-                    "n": 2
-                  }
-                ],
-                "when": {
-                  "item": "seeds"
-                },
-                "journalTitle": "Mayor - the ruins"
-              },
-              {
-                "lines": [
-                  "The sunstone is safe again!",
-                  "Willowbrook thanks you."
-                ],
-                "effects": [
-                  {
-                    "item": "sunstone",
-                    "n": -1
-                  },
-                  {
-                    "quest": "ruins",
-                    "status": "complete"
-                  },
-                  {
-                    "flag": "ruinsDone"
-                  }
-                ],
-                "when": {
-                  "item": "sunstone"
-                }
-              },
-              {
-                "lines": [
-                  "Thank you, adventurer."
-                ],
-                "effects": [],
-                "when": {
-                  "flag": "ruinsDone"
-                }
-              },
-              {
-                "lines": [
-                  "Follow the east road."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "wander": {
-              "radius": 1,
-              "speed": 0.8
-            },
-            "entityId": "town:2"
-          },
-          {
-            "x": 5,
-            "y": 10,
-            "sprite": "Chest",
-            "nodes": [
-              {
-                "lines": [
-                  "A chest of healing potions."
-                ],
-                "effects": [
-                  {
-                    "item": "tonic",
-                    "n": 2
-                  },
-                  {
-                    "flag": "chestOpened"
-                  }
-                ],
-                "when": {}
-              }
-            ],
-            "when": {
-              "not": "chestOpened"
-            },
-            "entityId": "town:3"
-          }
         ],
         "layers": {
           "background": [
@@ -1285,165 +1115,6 @@
           "T..........P...........T",
           "T..........P...........T",
           "TTTTTTTTTTTTTTTTTTTTTTTT"
-        ],
-        "events": [
-          {
-            "x": 23,
-            "y": 9,
-            "pass": true,
-            "to": {
-              "map": "town",
-              "x": 1,
-              "y": 9
-            },
-            "sprite": "door",
-            "entityId": "farm:0"
-          },
-          {
-            "x": 11,
-            "y": 7,
-            "sprite": "npc",
-            "nodes": [
-              {
-                "lines": [
-                  "FARMER",
-                  "My sheep wandered into Fernwood.",
-                  "Find her and tell me she is safe."
-                ],
-                "effects": [
-                  {
-                    "quest": "sheep",
-                    "status": "active"
-                  },
-                  {
-                    "flag": "sheepStarted"
-                  }
-                ],
-                "when": {
-                  "not": "sheepStarted"
-                }
-              },
-              {
-                "lines": [
-                  "You found her! Thank you."
-                ],
-                "effects": [
-                  {
-                    "quest": "sheep",
-                    "status": "complete"
-                  },
-                  {
-                    "flag": "sheepDone"
-                  },
-                  {
-                    "item": "tonic",
-                    "n": 2
-                  }
-                ],
-                "when": {
-                  "flag": "sheepFound",
-                  "not": "sheepDone"
-                }
-              },
-              {
-                "lines": [
-                  "The animals are doing well."
-                ],
-                "effects": [],
-                "when": {
-                  "flag": "sheepDone"
-                }
-              },
-              {
-                "lines": [
-                  "Look near the northern pond."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "wander": {
-              "radius": 1,
-              "speed": 0.8
-            },
-            "entityId": "farm:1"
-          },
-          {
-            "x": 6,
-            "y": 8,
-            "sprite": "Chicken",
-            "nodes": [
-              {
-                "lines": [
-                  "Cluck!"
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "wander": {
-              "radius": 2,
-              "speed": 1
-            },
-            "entityId": "farm:2"
-          },
-          {
-            "x": 8,
-            "y": 12,
-            "sprite": "Cow",
-            "nodes": [
-              {
-                "lines": [
-                  "Moo!"
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "wander": {
-              "radius": 2,
-              "speed": 1
-            },
-            "entityId": "farm:3"
-          },
-          {
-            "x": 15,
-            "y": 8,
-            "sprite": "Pig",
-            "nodes": [
-              {
-                "lines": [
-                  "Oink!"
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "wander": {
-              "radius": 2,
-              "speed": 1
-            },
-            "entityId": "farm:4"
-          },
-          {
-            "x": 18,
-            "y": 12,
-            "sprite": "Sheep",
-            "nodes": [
-              {
-                "lines": [
-                  "Baa!"
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "wander": {
-              "radius": 2,
-              "speed": 1
-            },
-            "entityId": "farm:5"
-          }
         ],
         "layers": {
           "background": [
@@ -2471,133 +2142,6 @@
           "T..........P...........T",
           "TTTTTTTTTTTTTTTTTTTTTTTT"
         ],
-        "events": [
-          {
-            "x": 0,
-            "y": 9,
-            "pass": true,
-            "to": {
-              "map": "town",
-              "x": 22,
-              "y": 9
-            },
-            "sprite": "door",
-            "entityId": "woods:0"
-          },
-          {
-            "x": 11,
-            "y": 0,
-            "pass": true,
-            "to": {
-              "map": "ruins",
-              "x": 11,
-              "y": 16
-            },
-            "sprite": "door",
-            "entityId": "woods:1"
-          },
-          {
-            "x": 13,
-            "y": 5,
-            "sprite": "Sheep",
-            "nodes": [
-              {
-                "lines": [
-                  "Baa! The sheep is safe."
-                ],
-                "effects": [
-                  {
-                    "flag": "sheepFound"
-                  }
-                ],
-                "when": {
-                  "flag": "sheepStarted"
-                },
-                "journalQuests": [
-                  "sheep"
-                ]
-              },
-              {
-                "lines": [
-                  "A lost sheep."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "wander": {
-              "radius": 2,
-              "speed": 1
-            },
-            "entityId": "woods:2"
-          },
-          {
-            "x": 16,
-            "y": 8,
-            "sprite": "slime",
-            "nodes": [
-              {
-                "lines": [
-                  "A slime guards the seed chest!"
-                ],
-                "effects": [
-                  {
-                    "flag": "slimeDown"
-                  },
-                  {
-                    "item": "seeds",
-                    "n": 1
-                  }
-                ],
-                "when": {
-                  "flag": "seedsStarted"
-                },
-                "enemy": "slime",
-                "journalQuests": [
-                  "seeds"
-                ]
-              },
-              {
-                "lines": [
-                  "The slime looks restless."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "when": {
-              "not": "slimeDown"
-            },
-            "entityId": "woods:3"
-          },
-          {
-            "x": 7,
-            "y": 12,
-            "sprite": "slime",
-            "nodes": [
-              {
-                "lines": [
-                  "A wild slime attacks!"
-                ],
-                "effects": [
-                  {
-                    "flag": "wildDown"
-                  },
-                  {
-                    "item": "tonic",
-                    "n": 1
-                  }
-                ],
-                "when": {},
-                "enemy": "slime"
-              }
-            ],
-            "when": {
-              "not": "wildDown"
-            },
-            "entityId": "woods:4"
-          }
-        ],
         "layers": {
           "background": [
             [
@@ -3623,59 +3167,6 @@
           "T..........P...........T",
           "T..........P...........T",
           "TTTTTTTTTTTPTTTTTTTTTTTT"
-        ],
-        "events": [
-          {
-            "x": 11,
-            "y": 17,
-            "pass": true,
-            "to": {
-              "map": "woods",
-              "x": 11,
-              "y": 1
-            },
-            "sprite": "door",
-            "entityId": "ruins:0"
-          },
-          {
-            "x": 11,
-            "y": 5,
-            "sprite": "skeleton",
-            "nodes": [
-              {
-                "lines": [
-                  "The skeleton raises its blade!"
-                ],
-                "effects": [
-                  {
-                    "flag": "skeletonDown"
-                  },
-                  {
-                    "item": "sunstone",
-                    "n": 1
-                  }
-                ],
-                "when": {
-                  "flag": "ruinsStarted"
-                },
-                "enemy": "skeleton",
-                "journalQuests": [
-                  "ruins"
-                ]
-              },
-              {
-                "lines": [
-                  "The guardian watches silently."
-                ],
-                "effects": [],
-                "when": {}
-              }
-            ],
-            "when": {
-              "not": "skeletonDown"
-            },
-            "entityId": "ruins:1"
-          }
         ],
         "layers": {
           "background": [
@@ -6437,5 +5928,668 @@
         ]
       }
     }
-  }
+  },
+  "entities": [
+    {
+      "id": "player",
+      "components": {
+        "player": {},
+        "position": {
+          "map": "town",
+          "x": 11,
+          "y": 10
+        },
+        "health": {
+          "maxHp": 40
+        },
+        "attack": {
+          "power": 8
+        },
+        "locomotion": {
+          "speed": 4
+        },
+        "inventory": {
+          "bag": {
+            "tonic": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "town:0",
+      "components": {
+        "position": {
+          "mapId": "town",
+          "x": 0,
+          "y": 9
+        },
+        "event": {
+          "pass": true,
+          "to": {
+            "map": "farm",
+            "x": 22,
+            "y": 9
+          }
+        },
+        "sprite": {
+          "id": "door"
+        }
+      }
+    },
+    {
+      "id": "town:1",
+      "components": {
+        "position": {
+          "mapId": "town",
+          "x": 23,
+          "y": 9
+        },
+        "event": {
+          "pass": true,
+          "to": {
+            "map": "woods",
+            "x": 1,
+            "y": 9
+          }
+        },
+        "sprite": {
+          "id": "door"
+        }
+      }
+    },
+    {
+      "id": "town:2",
+      "components": {
+        "position": {
+          "mapId": "town",
+          "x": 11,
+          "y": 7
+        },
+        "event": {},
+        "sprite": {
+          "id": "npc"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "MAYOR",
+              "Slimes stole our seed chest.",
+              "Head east to Fernwood.",
+              "Bring the seeds back to me."
+            ],
+            "effects": [
+              {
+                "quest": "seeds",
+                "status": "active"
+              },
+              {
+                "flag": "seedsStarted"
+              }
+            ],
+            "when": {
+              "not": "seedsStarted"
+            },
+            "journalTitle": "Mayor - stolen seeds"
+          },
+          {
+            "lines": [
+              "You saved our planting season!",
+              "The ruins north of Fernwood",
+              "are haunted by a skeleton.",
+              "Bring back its sunstone."
+            ],
+            "effects": [
+              {
+                "item": "seeds",
+                "n": -1
+              },
+              {
+                "quest": "seeds",
+                "status": "complete"
+              },
+              {
+                "quest": "ruins",
+                "status": "active"
+              },
+              {
+                "flag": "ruinsStarted"
+              },
+              {
+                "heal": 40
+              },
+              {
+                "item": "tonic",
+                "n": 2
+              }
+            ],
+            "when": {
+              "item": "seeds"
+            },
+            "journalTitle": "Mayor - the ruins"
+          },
+          {
+            "lines": [
+              "The sunstone is safe again!",
+              "Willowbrook thanks you."
+            ],
+            "effects": [
+              {
+                "item": "sunstone",
+                "n": -1
+              },
+              {
+                "quest": "ruins",
+                "status": "complete"
+              },
+              {
+                "flag": "ruinsDone"
+              }
+            ],
+            "when": {
+              "item": "sunstone"
+            }
+          },
+          {
+            "lines": [
+              "Thank you, adventurer."
+            ],
+            "effects": [],
+            "when": {
+              "flag": "ruinsDone"
+            }
+          },
+          {
+            "lines": [
+              "Follow the east road."
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ],
+        "wander": {
+          "radius": 1,
+          "speed": 0.8
+        }
+      }
+    },
+    {
+      "id": "town:3",
+      "components": {
+        "position": {
+          "mapId": "town",
+          "x": 5,
+          "y": 10
+        },
+        "event": {
+          "when": {
+            "not": "chestOpened"
+          }
+        },
+        "sprite": {
+          "id": "Chest"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "A chest of healing potions."
+            ],
+            "effects": [
+              {
+                "item": "tonic",
+                "n": 2
+              },
+              {
+                "flag": "chestOpened"
+              }
+            ],
+            "when": {}
+          }
+        ]
+      }
+    },
+    {
+      "id": "farm:0",
+      "components": {
+        "position": {
+          "mapId": "farm",
+          "x": 23,
+          "y": 9
+        },
+        "event": {
+          "pass": true,
+          "to": {
+            "map": "town",
+            "x": 1,
+            "y": 9
+          }
+        },
+        "sprite": {
+          "id": "door"
+        }
+      }
+    },
+    {
+      "id": "farm:1",
+      "components": {
+        "position": {
+          "mapId": "farm",
+          "x": 11,
+          "y": 7
+        },
+        "event": {},
+        "sprite": {
+          "id": "npc"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "FARMER",
+              "My sheep wandered into Fernwood.",
+              "Find her and tell me she is safe."
+            ],
+            "effects": [
+              {
+                "quest": "sheep",
+                "status": "active"
+              },
+              {
+                "flag": "sheepStarted"
+              }
+            ],
+            "when": {
+              "not": "sheepStarted"
+            }
+          },
+          {
+            "lines": [
+              "You found her! Thank you."
+            ],
+            "effects": [
+              {
+                "quest": "sheep",
+                "status": "complete"
+              },
+              {
+                "flag": "sheepDone"
+              },
+              {
+                "item": "tonic",
+                "n": 2
+              }
+            ],
+            "when": {
+              "flag": "sheepFound",
+              "not": "sheepDone"
+            }
+          },
+          {
+            "lines": [
+              "The animals are doing well."
+            ],
+            "effects": [],
+            "when": {
+              "flag": "sheepDone"
+            }
+          },
+          {
+            "lines": [
+              "Look near the northern pond."
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ],
+        "wander": {
+          "radius": 1,
+          "speed": 0.8
+        }
+      }
+    },
+    {
+      "id": "farm:2",
+      "components": {
+        "position": {
+          "mapId": "farm",
+          "x": 6,
+          "y": 8
+        },
+        "event": {},
+        "sprite": {
+          "id": "Chicken"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "Cluck!"
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ],
+        "wander": {
+          "radius": 2,
+          "speed": 1
+        }
+      }
+    },
+    {
+      "id": "farm:3",
+      "components": {
+        "position": {
+          "mapId": "farm",
+          "x": 8,
+          "y": 12
+        },
+        "event": {},
+        "sprite": {
+          "id": "Cow"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "Moo!"
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ],
+        "wander": {
+          "radius": 2,
+          "speed": 1
+        }
+      }
+    },
+    {
+      "id": "farm:4",
+      "components": {
+        "position": {
+          "mapId": "farm",
+          "x": 15,
+          "y": 8
+        },
+        "event": {},
+        "sprite": {
+          "id": "Pig"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "Oink!"
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ],
+        "wander": {
+          "radius": 2,
+          "speed": 1
+        }
+      }
+    },
+    {
+      "id": "farm:5",
+      "components": {
+        "position": {
+          "mapId": "farm",
+          "x": 18,
+          "y": 12
+        },
+        "event": {},
+        "sprite": {
+          "id": "Sheep"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "Baa!"
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ],
+        "wander": {
+          "radius": 2,
+          "speed": 1
+        }
+      }
+    },
+    {
+      "id": "woods:0",
+      "components": {
+        "position": {
+          "mapId": "woods",
+          "x": 0,
+          "y": 9
+        },
+        "event": {
+          "pass": true,
+          "to": {
+            "map": "town",
+            "x": 22,
+            "y": 9
+          }
+        },
+        "sprite": {
+          "id": "door"
+        }
+      }
+    },
+    {
+      "id": "woods:1",
+      "components": {
+        "position": {
+          "mapId": "woods",
+          "x": 11,
+          "y": 0
+        },
+        "event": {
+          "pass": true,
+          "to": {
+            "map": "ruins",
+            "x": 11,
+            "y": 16
+          }
+        },
+        "sprite": {
+          "id": "door"
+        }
+      }
+    },
+    {
+      "id": "woods:2",
+      "components": {
+        "position": {
+          "mapId": "woods",
+          "x": 13,
+          "y": 5
+        },
+        "event": {},
+        "sprite": {
+          "id": "Sheep"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "Baa! The sheep is safe."
+            ],
+            "effects": [
+              {
+                "flag": "sheepFound"
+              }
+            ],
+            "when": {
+              "flag": "sheepStarted"
+            },
+            "journalQuests": [
+              "sheep"
+            ]
+          },
+          {
+            "lines": [
+              "A lost sheep."
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ],
+        "wander": {
+          "radius": 2,
+          "speed": 1
+        }
+      }
+    },
+    {
+      "id": "woods:3",
+      "components": {
+        "position": {
+          "mapId": "woods",
+          "x": 16,
+          "y": 8
+        },
+        "event": {
+          "when": {
+            "not": "slimeDown"
+          }
+        },
+        "sprite": {
+          "id": "slime"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "A slime guards the seed chest!"
+            ],
+            "effects": [
+              {
+                "flag": "slimeDown"
+              },
+              {
+                "item": "seeds",
+                "n": 1
+              }
+            ],
+            "when": {
+              "flag": "seedsStarted"
+            },
+            "enemy": "slime",
+            "journalQuests": [
+              "seeds"
+            ]
+          },
+          {
+            "lines": [
+              "The slime looks restless."
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ]
+      }
+    },
+    {
+      "id": "woods:4",
+      "components": {
+        "position": {
+          "mapId": "woods",
+          "x": 7,
+          "y": 12
+        },
+        "event": {
+          "when": {
+            "not": "wildDown"
+          }
+        },
+        "sprite": {
+          "id": "slime"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "A wild slime attacks!"
+            ],
+            "effects": [
+              {
+                "flag": "wildDown"
+              },
+              {
+                "item": "tonic",
+                "n": 1
+              }
+            ],
+            "when": {},
+            "enemy": "slime"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ruins:0",
+      "components": {
+        "position": {
+          "mapId": "ruins",
+          "x": 11,
+          "y": 17
+        },
+        "event": {
+          "pass": true,
+          "to": {
+            "map": "woods",
+            "x": 11,
+            "y": 1
+          }
+        },
+        "sprite": {
+          "id": "door"
+        }
+      }
+    },
+    {
+      "id": "ruins:1",
+      "components": {
+        "position": {
+          "mapId": "ruins",
+          "x": 11,
+          "y": 5
+        },
+        "event": {
+          "when": {
+            "not": "skeletonDown"
+          }
+        },
+        "sprite": {
+          "id": "skeleton"
+        },
+        "dialogue": [
+          {
+            "lines": [
+              "The skeleton raises its blade!"
+            ],
+            "effects": [
+              {
+                "flag": "skeletonDown"
+              },
+              {
+                "item": "sunstone",
+                "n": 1
+              }
+            ],
+            "when": {
+              "flag": "ruinsStarted"
+            },
+            "enemy": "skeleton",
+            "journalQuests": [
+              "ruins"
+            ]
+          },
+          {
+            "lines": [
+              "The guardian watches silently."
+            ],
+            "effects": [],
+            "when": {}
+          }
+        ]
+      }
+    }
+  ]
 }
