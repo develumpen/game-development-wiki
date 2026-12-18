@@ -80,3 +80,27 @@ test('wandering respects collision overrides and active entity IDs',()=>{
     wanderSystem(world,context);
     assert.equal(world.get('npc','motion').x,2.1);
 });
+
+import {movePlayer} from './movement-systems.js';
+import {attackEntity, retaliation} from './combat-systems.js';
+test('player locomotion is independent of the RPG facade', () => {
+    const world = new World();
+    world.create('player');
+    world.set('player', 'position', {x:1,y:1});
+    world.set('player', 'locomotion', {speed:4,facing:[0,-1]});
+    movePlayer(world, {player:'player',map:{tiles:['....','....','....']},
+        solid:[],active:new Set(),dx:1,dy:0,dt:0.05});
+    assert.equal(world.get('player','position').x,1.2);
+    assert.deepEqual(world.get('player','locomotion').facing,[1,0]);
+});
+test('combat uses attack components and guard reduces retaliation', () => {
+    const world = new World();
+    for (const id of ['player','enemy']) {
+        world.create(id);
+        world.set(id,'health',{hp:10,maxHp:10});
+        world.set(id,'attack',{power:4});
+    }
+    assert.equal(attackEntity(world,'player','enemy'),6);
+    assert.equal(retaliation(world,'enemy','player',3,true),3);
+    assert.equal(world.get('player','health').hp,7);
+});
