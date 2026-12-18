@@ -1,6 +1,6 @@
 import {itemEditor} from './item-editor.js';
 import {enemyEditor} from './enemy-editor.js';
-import {questEditor} from './quest-editor.js';
+import {questEditor} from './quest-editor.js?v=quest-hints-2';
 import {playerEditor} from './player-editor.js';
 import {characterEditor} from './character-editor.js';
 import {tilesetEditor} from './tileset-editor.js';
