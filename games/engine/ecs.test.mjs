@@ -37,7 +37,7 @@ test('runtime uses authored IDs across movement, dialogue and restore',()=>{
     const event={entityId:'npc:one',x:2,y:1,nodes:[{lines:['Hello']}]};
     const game=new globalThis.TileRPG({
         spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
-        maps:{town:{tiles:['....','....','....'],events:[event]}},solid:[]
+        maps:{town:{tiles:['....','....','....']}},solid:[]
     });
     assert.equal(game.world.has('npc:one','event'),false);
     assert.equal(game.authoredEvents.get('npc:one'),event);
@@ -265,7 +265,6 @@ test('entity ID interactions support dialogue and map transitions',()=>{
 });
 
 test('runtime initializes serialized scene components and restores them on reset',()=>{
-    const event = {entityId:'npc',x:2,y:1,nodes:[{lines:['Legacy']}]};
     const records = [{id:'npc',components:{
         position:{mapId:'town',x:2,y:1},
         interaction:{pass:false},
