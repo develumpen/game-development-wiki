@@ -1,5 +1,5 @@
 import {newEntityId} from '../engine/entity-ids.js';
-import {addEvent,Component} from '../engine/scene-ecs.js';
+import {addEvent,Component,eventView} from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
 
 export function mapEntityCommands(project,map,world,{projectLegacy=true}={}) {
@@ -11,7 +11,7 @@ export function mapEntityCommands(project,map,world,{projectLegacy=true}={}) {
         });
     }
     function duplicate(id,position) {
-        const source = world.get(id,Component.event)?.event;
+        const source = projectLegacy ? world.get(id,Component.event)?.event : eventView(world,id);
         if (!source) throw Error('Unknown map entity');
         const target = position ?? world.get(id,Component.position);
         const copy = create({...source,x:target.x,y:target.y});
@@ -25,7 +25,7 @@ export function mapEntityCommands(project,map,world,{projectLegacy=true}={}) {
     }
     function create(template) {
         const event = {...structuredClone(template),entityId:newEntityId()};
-        addEvent(world,event.entityId,event,{mapId,index:projectLegacy?map.events.length:0,kind:eventKind(event)});
+        addEvent(world,event.entityId,event,{mapId,index:projectLegacy?map.events.length:0,kind:eventKind(event),retainSource:projectLegacy});
         if (projectLegacy) map.events.push(event);
         return event;
     }
