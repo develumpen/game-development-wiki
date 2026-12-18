@@ -83,9 +83,14 @@ export function createAuthoringWorld() {
         sync(project);
         for (const {id,components} of native.entities ?? []) {
             for (const [type,value] of Object.entries(components)) {
-                if (type !== Component.event && !world.has(id,type)) {
-                    world.set(id,type,structuredClone(value));
+                if (type === Component.event) {
+                    continue;
                 }
+                const restored = structuredClone(value);
+                if (id === 'player' && type === 'health') {
+                    restored.hp = restored.maxHp;
+                }
+                world.set(id,type,restored);
             }
         }
         return project;
