@@ -4,9 +4,10 @@ import {queueSceneSprites} from '../engine/scene-render-system.js';
 import {drawInventory} from '../engine/inventory-view.js';
 import {
     createChunkCache,
+    centeredTileView,
     depthSort,
     tileBounds
-}from'../engine/rendering.js';
+}from'../engine/rendering.js?v=centered-camera-1';
 import {updateExploration} from '../engine/exploration-systems.js';
 import'../engine/rpg.js';
 import'../engine/save.js';
@@ -468,23 +469,20 @@ export function mountProject(container, original, options = {}) {
         art.rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 3);
         text(m.name, 3, 2);
         text('HP ' + s.hp + '/' + s.maxHp, 180, 2);
-        const cameraX = clamp(Math.round((s.x + .5) * TILE_SIZE - SCREEN_WIDTH / 2), 0, Math.max(0, m.tiles[0].length * TILE_SIZE - SCREEN_WIDTH));
-        const cameraY = clamp(Math.round((s.y + .5) * TILE_SIZE - 65), 0, Math.max(0, m.tiles.length * TILE_SIZE - 130));
+        const worldTop = 12;
+        const view = centeredTileView(s, TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT - worldTop);
+        const cameraX = view.x;
+        const cameraY = view.y;
+        const queue = [];
         context.save();
         context.beginPath();
-        context.rect(0, 12, SCREEN_WIDTH, 130);
+        context.rect(0, worldTop, view.w, view.h);
         context.clip();
-        const view = {
-            x: cameraX,
-            y: cameraY,
-            w: SCREEN_WIDTH,
-            h: 130
-        }, queue = [];
-        const stats = terrainCache.draw(context, m, TILE_SIZE, view, 12, (target, v) => drawTerrain(target, m, definition.tileset, tileImages, v.x, v.y, 0, {
+        const stats = terrainCache.draw(context, m, TILE_SIZE, view, worldTop, (target, v) => drawTerrain(target, m, definition.tileset, tileImages, v.x, v.y, 0, {
             objects: false,
             foreground: false
         }, v));
-        drawTerrain(context, m, definition.tileset, tileImages, cameraX, cameraY, 12, {
+        drawTerrain(context, m, definition.tileset, tileImages, cameraX, cameraY, worldTop, {
             background: false,
             foreground: false
         }, view, queue);
@@ -500,7 +498,7 @@ export function mountProject(container, original, options = {}) {
             queue, view, tileSize: TILE_SIZE, animations: presentation.animations,
             include:id=>active.has(id),
             draw({sprite,x:worldX,y:worldY,player}) {
-                const x=worldX-cameraX, y=worldY+12-cameraY;
+                const x=worldX-cameraX, y=worldY+worldTop-cameraY;
                 if(sprite==='door') {
                     context.fillStyle='#f4d58b';
                     context.fillRect(x-4,y-8,8,2);
@@ -514,11 +512,11 @@ export function mountProject(container, original, options = {}) {
             }
         });
         for (const item of depthSort(queue)) item.draw();
-        drawTerrain(context, m, definition.tileset, tileImages, cameraX, cameraY, 12, {
+        drawTerrain(context, m, definition.tileset, tileImages, cameraX, cameraY, worldTop, {
             background: false,
             objects: false
         }, view);
-        drawDebugOverlay(context,{map:m,tileset:definition.tileset,view,
+        drawDebugOverlay(context,{map:m,tileset:definition.tileset,view,top:worldTop,
             grid:debugOptions.isEnabled('grid'),collision:debugOptions.isEnabled('collision'),
             events:game.events(),motion:game.motion});
         metrics.hidden=!debugOptions.isEnabled('metrics');
@@ -529,8 +527,6 @@ export function mountProject(container, original, options = {}) {
         }
         context.restore();
         if (game.mode === 'world' && !menu) drawMinimap(game, art, SCREEN_WIDTH);
-        art.rect(0, 142, SCREEN_WIDTH, 18, 0);
-        text(game.mode === 'world' && game.nearbyEvent() ? 'A INTERACT B BAG START MENU': 'A TALK B BAG START MENU', 3, 148, 3);
         const attacking = battlePose && battlePose.enemy === game.enemyId && previousFrameTime - battlePose.start < 400;
         if (game.mode === 'combat' || (game.mode === 'dialog' && attacking && game.enemy?.hp <= 0)) {
             art.rect(0, 12, SCREEN_WIDTH, 132, 1);
