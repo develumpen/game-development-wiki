@@ -82,3 +82,37 @@ export function decodeProject(project) {
     result.version = 1;
     return result;
 }
+
+ // Serialize the authoring world itself; map event arrays are only compatibility views.
+export function encodeAuthoringWorld(project,world) {
+    const result = structuredClone(project);
+    for (const key of ['spawn','hp','attack','moveSpeed','bag']) {
+        delete result.scenario[key];
+    }
+    for (const map of Object.values(result.world.maps)) {
+        delete map.events;
+    }
+    result.version = 2;
+    result.entities = serializeWorld(world,{
+        types:undefined
+    }).map(({id,components})=>{
+        const source = components.event?.event;
+        delete components.category;
+        if (id !== 'player') {
+            const {entityId,x,y,sprite,nodes,wander,pass,when,to,...metadata} = source ?? {};
+            components.event = metadata;
+            if (components.interaction) {
+                components.interaction = Object.fromEntries(Object.entries(components.interaction)
+                    .filter(([key,value])=>value !== undefined &&
+                        (key !== 'pass' || value || Object.hasOwn(source ?? {},'pass'))));
+            }
+        } else {
+            delete components.event;
+            if (components.health) {
+                delete components.health.hp;
+            }
+        }
+        return {id,components};
+    });
+    return result;
+}
