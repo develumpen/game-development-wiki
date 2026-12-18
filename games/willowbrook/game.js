@@ -33,7 +33,7 @@ const response = await fetch(new URL('./project.json', import.meta.url), {
     cache: 'no-cache'
 });
 if (!response.ok) throw Error('Cannot load project');
-const defaultProject = decodeProject(await response.json());
+const defaultProject = await response.json();
 import {
     drawAnimatedSprite
 }from'../engine/animation.js';
@@ -79,7 +79,7 @@ export function mount(container) {
     function loadSelected() {
         try {
             const value = select.value;
-            const project = value ? cartridges.load(...JSON.parse(value)) : defaultProject;
+            const project = value ? cartridges.loadNative(...JSON.parse(value)) : defaultProject;
             sourceProject = project;
             cartridgeVersion = value;
             restart();
@@ -102,7 +102,7 @@ export function mount(container) {
         refresh();
         if (!loaded) return;
         try {
-            const current = cartridges.load(...JSON.parse(loaded));
+            const current = cartridges.loadNative(...JSON.parse(loaded));
             if (JSON.stringify(current) !== loadedSnapshot) {
                 status.textContent = 'Cartridge updated. Reload to apply saved edits.';
             }
@@ -122,7 +122,8 @@ export function mount(container) {
     };
 }
 export function mountProject(container, original, options = {}) {
-    original = decodeProject(original);
+    const native = original.version === 2 ? original : encodeProject(original);
+    original = decodeProject(native);
     const debugMaps = Object.fromEntries(Object.entries(original.world.maps).map(([id, map]) => [id, {
         name: map.name,
         format: 'willowbrook-map-v1',
@@ -149,7 +150,8 @@ export function mountProject(container, original, options = {}) {
     }
     const presentation = project.presentation;
     const tileImages = loadTileImages(definition.tileset, import.meta.url);
-    const game = new TileRPG(definition,encodeProject(project).entities);
+    const records = Object.keys(debugSession.versions ?? {}).length ? encodeProject(project).entities : native.entities;
+    const game = new TileRPG(definition,records);
     const saveId = options.cartridgeVersion ? 'cartridge:'+options.cartridgeVersion : project.id === 'willowbrook' ? 'willowbrook' : 'project-' + project.id;
     // Experimental runs never read or overwrite normal story saves.
     const temporary = new Map();
