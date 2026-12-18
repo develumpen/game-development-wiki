@@ -1,23 +1,65 @@
 import {Component} from './scene-ecs.js';
-// Runtime-only wandering positions; authored event coordinates remain unchanged.
-export function wanderEvents(g,dt){
- const map=g.map(),s=g.state,events=g.events();
- const active=new Set(events);
- for(const id of g.world.query(Component.wander,Component.event,Component.position)){
-  const e=g.world.get(id,Component.event).event;
-  if(!active.has(e)||e.pass)continue;
-  const m=g.motion.get(e)||{x:e.x,y:e.y,wait:1+Math.random()*2};g.motion.set(e,m);
-  if(m.wait>0){m.wait-=dt;continue;}
-  if(m.tx===undefined){
-   const [dx,dy]=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(Math.random()*4)];
-   const x=Math.round(m.x)+dx,y=Math.round(m.y)+dy;
-   const tile=map.tiles[y]?.[x];
-   if(!tile||(map.layers?.collision?.[y]?.[x]??g.data.solid.includes(tile))||Math.hypot(x-e.x,y-e.y)>(g.world.get(id,Component.wander).radius||2)||events.some(o=>o!==e&&Math.hypot((g.motion.get(o)?.x??o.x)-x,(g.motion.get(o)?.y??o.y)-y)<1)||Math.hypot(s.x-x,s.y-y)<1.2){m.wait=.5;continue;}
-   m.tx=x;m.ty=y;
-  }
-  const dx=m.tx-m.x,dy=m.ty-m.y,d=Math.hypot(dx,dy),step=Math.min(d,dt*(g.world.get(id,Component.wander).speed||1));
-  if(Math.hypot(s.x-m.tx,s.y-m.ty)<.85){m.wait=.5;continue;}
-  if(d>0){m.x+=dx/d*step;m.y+=dy/d*step;}
-  if(d<=step){delete m.tx;delete m.ty;m.wait=1+Math.random()*3;}
- }
+import {canOccupy,positionOf} from './collision-system.js';
+
+const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+
+export function wanderSystem(world,{map,solid,active,player,dt,random=Math.random}) {
+    const playerPosition=positionOf(world,player);
+    for(const id of world.query(Component.wander,Component.event,Component.position)){
+        if(!active.has(id)||world.get(id,Component.event).event.pass)continue;
+        const origin=world.get(id,Component.position);
+        const config=world.get(id,Component.wander);
+        const motion=world.get(id,'motion')||{x:origin.x,y:origin.y,wait:1+random()*2};
+        world.set(id,'motion',motion);
+        if(motion.wait>0){
+            motion.wait-=dt;
+            continue;
+        }
+        const free=(x,y)=>canOccupy(world,{map,solid,active,entity:id,x,y});
+        if(motion.tx===undefined){
+            const [dx,dy]=directions[Math.floor(random()*directions.length)];
+            const x=Math.round(motion.x)+dx;
+            const y=Math.round(motion.y)+dy;
+            if(!free(x,y)||Math.hypot(x-origin.x,y-origin.y)>(config.radius||2)||
+                Math.hypot(playerPosition.x-x,playerPosition.y-y)<1.2){
+                motion.wait=.5;
+                continue;
+            }
+            motion.tx=x;
+            motion.ty=y;
+        }
+        const dx=motion.tx-motion.x;
+        const dy=motion.ty-motion.y;
+        const distance=Math.hypot(dx,dy);
+        const step=Math.min(distance,dt*(config.speed||1));
+        if(Math.hypot(playerPosition.x-motion.tx,playerPosition.y-motion.ty)<.85){
+            motion.wait=.5;
+            continue;
+        }
+        if(distance>0){
+            const x=motion.x+dx/distance*step;
+            const y=motion.y+dy/distance*step;
+            if(!free(x,y)){
+                delete motion.tx;
+                delete motion.ty;
+                motion.wait=.5;
+                continue;
+            }
+            motion.x=x;
+            motion.y=y;
+        }
+        if(distance<=step){
+            delete motion.tx;
+            delete motion.ty;
+            motion.wait=1+random()*3;
+        }
+    }
+}
+
+export function wanderEvents(game,dt){
+    wanderSystem(game.world,{
+        map:game.map(),solid:game.data.solid,
+        active:new Set(game.events().map(event=>event.entityId)),
+        player:game.playerEntity,dt
+    });
 }
