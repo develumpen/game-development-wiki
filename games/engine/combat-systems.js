@@ -1,10 +1,86 @@
-import {damage,createOpponent,opponentView} from './combat-components.js';
-const attacks={
- Attack(g){damage(g.world,g.opponentEntity,g.data.attack);return {};},
- Guard(){return {guard:true};},
- Medicine(g){const id=Object.keys(g.state.bag).find(k=>g.count(k)&&g.data.items[k]?.heal);return {cancel:!g.use(id)};}
-};
-export function fightSystem(id,effects){this.battleJournal=null;if(this.opponentEntity)this.world.destroy(this.opponentEntity);this.opponentEntity=createOpponent(this.world,this.data.enemies[id]);this.enemy=opponentView(this.world,this.opponentEntity,this.data.enemies[id]);this.enemyId=id;this.reward=effects;this.turn=0;this.cursor=0;this.message='An enemy approaches.';this.mode='combat';}
-export function combatSystem(action){const s=this.state,e=this.enemy;if(!Object.hasOwn(attacks,action))return;const {guard=false,cancel=false}=attacks[action](this);if(cancel){this.message='Cannot use medicine.';return;}if(e.hp<=0){s.defeated[this.enemyId]=(s.defeated[this.enemyId]||0)+1;this.bus.emit({type:'victory',id:this.enemyId});this.say(['Victory!',e.name+' retreats.'],()=>{if(this.battleJournal){this.recordQuestDialogue(this.battleJournal.node,this.battleJournal.map);this.battleJournal=null;}this.effects(this.reward);});return;}this.turn++;const hit=Math.max(1,(this.turn%3===0?e.attack+3:e.attack)-(guard?e.attack:0));damage(this.world,this.playerEntity,hit);this.message=(guard?'Guarded. ':'')+'Took '+hit+' damage.';if(this.turn%3===2)this.message='Heavy blow next! Guard or finish it.';if(s.hp===0)this.mode='defeat';}
+import {damage, createOpponent, opponentView} from './combat-components.js';
 
-export const combatActions=Object.keys(attacks);
+export function attackEntity(world, attacker, target) {
+    return damage(world, target, world.get(attacker, 'attack').power);
+}
+
+export function retaliation(world, attacker, target, turn, guard) {
+    const power = world.get(attacker, 'attack').power;
+    const hit = Math.max(1, power + (turn % 3 === 0 ? 3 : 0) - (guard ? power : 0));
+    damage(world, target, hit);
+    return hit;
+}
+
+const attacks = {
+    Attack(game) {
+        attackEntity(game.world, game.playerEntity, game.opponentEntity);
+        return {};
+    },
+    Guard() {
+        return {guard: true};
+    },
+    Medicine(game) {
+        const id = Object.keys(game.state.bag).find(key => game.count(key) && game.data.items[key]?.heal);
+        return {cancel: !game.use(id)};
+    },
+};
+
+export function fightSystem(id, effects) {
+    this.battleJournal = null;
+    if (this.opponentEntity) {
+        this.world.destroy(this.opponentEntity);
+    }
+    this.opponentEntity = createOpponent(this.world, this.data.enemies[id]);
+    this.enemy = opponentView(this.world, this.opponentEntity, this.data.enemies[id]);
+    this.enemyId = id;
+    this.reward = effects;
+    this.turn = 0;
+    this.cursor = 0;
+    this.message = 'An enemy approaches.';
+    this.mode = 'combat';
+}
+
+function finishVictory(game) {
+    const id = game.enemyId;
+    const name = game.enemy.name;
+    const progress = game.world.get(game.playerEntity, 'progress');
+    progress.defeated[id] = (progress.defeated[id] || 0) + 1;
+    game.bus.emit({type: 'victory', id});
+    game.say(['Victory!', name + ' retreats.'], () => {
+        if (game.battleJournal) {
+            game.recordQuestDialogue(game.battleJournal.node, game.battleJournal.map);
+            game.battleJournal = null;
+        }
+        game.effects(game.reward);
+        game.world.destroy(game.opponentEntity);
+        game.opponentEntity = null;
+        game.enemy = null;
+        game.enemyId = null;
+    });
+}
+
+export function combatSystem(action) {
+    if (!Object.hasOwn(attacks, action)) {
+        return;
+    }
+    const {guard = false, cancel = false} = attacks[action](this);
+    if (cancel) {
+        this.message = 'Cannot use medicine.';
+        return;
+    }
+    if (this.world.get(this.opponentEntity, 'health').hp <= 0) {
+        finishVictory(this);
+        return;
+    }
+    this.turn++;
+    const hit = retaliation(this.world, this.opponentEntity, this.playerEntity, this.turn, guard);
+    this.message = (guard ? 'Guarded. ' : '') + 'Took ' + hit + ' damage.';
+    if (this.turn % 3 === 2) {
+        this.message = 'Heavy blow next! Guard or finish it.';
+    }
+    if (this.world.get(this.playerEntity, 'health').hp === 0) {
+        this.mode = 'defeat';
+    }
+}
+
+export const combatActions = Object.keys(attacks);
