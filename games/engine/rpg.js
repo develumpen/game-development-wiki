@@ -1,3 +1,7 @@
+import {fightSystem,combatSystem} from './combat-systems.js';
+import {updateMovementSystem} from './movement-systems.js';
+import {eligibleSystem,effectsSystem,nearbyEventSystem,interactSystem} from './interaction-systems.js';
+import {countSystem,giveSystem,useSystem} from './inventory-systems.js';
 /* Data-driven, single-character tile RPG. No DOM or setting dependencies. */
 (function(){
 // Observer: listeners are scoped to a runtime, not a global singleton.
@@ -80,15 +84,15 @@ class RPG {
  }}
  return {questLog,defeated};
  }
- count(id){return this.state.bag[id]||0;}
- give(id,n=1){const before=this.count(id);this.state.bag[id]=Math.max(0,before+n);if(before!==this.count(id))this.bus.emit({type:'inventory',id,count:this.count(id)});}
- eligible(c={}){return (!c.flag||!!this.state.flags[c.flag])&&(!c.not||!this.state.flags[c.not])&&(!c.item||this.count(c.item)>0);}
- effects(list=[]){for(const e of list){if(e.item)this.give(e.item,e.n??1);if(e.flag)this.state.flags[e.flag]=true;if(e.quest){this.state.quests[e.quest]=e.status;this.bus.emit({type:'quest',id:e.quest,status:e.status});}if(e.heal)this.state.hp=Math.min(this.state.maxHp,this.state.hp+e.heal);if(e.end)this.mode='end';}}
+ count(id){return countSystem.call(this,...arguments);}
+ give(id,n=1){return giveSystem.call(this,...arguments);}
+ eligible(c={}){return eligibleSystem.call(this,...arguments);}
+ effects(list=[]){return effectsSystem.call(this,...arguments);}
  map(){return this.data.maps[this.state.map];}
  events(){return this.map().events.filter(e=>this.eligible(e.when));}
  say(lines,after){this.lines=lines.slice();this.after=after;this.mode='dialog';}
  advance(){this.lines.shift();if(!this.lines.length){this.mode='world';const fn=this.after;this.after=null;fn?.();}}
- updateMovement(dx,dy,dt){
+ updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
  if(this.mode!=='world'||(!dx&&!dy))return;
  const s=this.state,len=Math.hypot(dx,dy),speed=this.data.moveSpeed??4;
  this.facing=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:dy?[0,Math.sign(dy)]:[Math.sign(dx),0];
@@ -106,11 +110,11 @@ class RPG {
  if(gate&&!this.gateLock){this.interact(gate);this.gateLock=true;}
  else if(!gate)this.gateLock=false;
  }
- nearbyEvent(){const s=this.state;return this.events().filter(e=>!e.pass).map(e=>({e,dx:(this.motion.get(e)?.x??e.x)-s.x,dy:(this.motion.get(e)?.y??e.y)-s.y})).filter(o=>Math.hypot(o.dx,o.dy)<1.65&&o.dx*this.facing[0]+o.dy*this.facing[1]>0.15).sort((a,b)=>Math.hypot(a.dx,a.dy)-Math.hypot(b.dx,b.dy))[0]?.e;}
- interact(e){if(!e)return;if(e.to){Object.assign(this.state,e.to);return;}const node=e.nodes?.find(n=>this.eligible(n.when));if(!node)return;this.say(node.lines,()=>{if(node.enemy){this.fight(node.enemy,node.effects);this.battleJournal={node,map:this.state.map};}else if(node.choices){this.choices=node.choices;this.choiceJournal={node,map:this.state.map};this.recordQuestDialogue(node,this.state.map,[]);this.cursor=0;this.mode='choice';}else{this.recordQuestDialogue(node,this.state.map);this.effects(node.effects);}});}
- fight(id,effects){this.battleJournal=null;this.enemy={...this.data.enemies[id]};this.enemyId=id;this.reward=effects;this.turn=0;this.cursor=0;this.message='An enemy approaches.';this.mode='combat';}
- use(id){const item=this.data.items[id];if(!item?.heal||!this.count(id)||this.state.hp===this.state.maxHp)return false;this.give(id,-1);this.effects([{heal:item.heal}]);return true;}
- combat(action){const s=this.state,e=this.enemy;if(!Object.hasOwn(attacks,action))return;const {guard=false,cancel=false}=attacks[action](this);if(cancel){this.message='Cannot use medicine.';return;}if(e.hp<=0){s.defeated[this.enemyId]=(s.defeated[this.enemyId]||0)+1;this.bus.emit({type:'victory',id:this.enemyId});this.say(['Victory!',e.name+' retreats.'],()=>{if(this.battleJournal){this.recordQuestDialogue(this.battleJournal.node,this.battleJournal.map);this.battleJournal=null;}this.effects(this.reward);});return;}this.turn++;const hit=Math.max(1,(this.turn%3===0?e.attack+3:e.attack)-(guard?e.attack:0));s.hp=Math.max(0,s.hp-hit);this.message=(guard?'Guarded. ':'')+'Took '+hit+' damage.';if(this.turn%3===2)this.message='Heavy blow next! Guard or finish it.';if(s.hp===0)this.mode='defeat';}
+ nearbyEvent(){return nearbyEventSystem.call(this,...arguments);}
+ interact(e){return interactSystem.call(this,...arguments);}
+ fight(id,effects){return fightSystem.call(this,...arguments);}
+ use(id){return useSystem.call(this,...arguments);}
+ combat(action){return combatSystem.call(this,...arguments);}
  options(){if(this.mode==='combat')return Object.keys(attacks);if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
  button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interact(this.nearbyEvent());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){const c=this.choices[this.cursor];this.mode='world';if(this.choiceJournal){const {node,map}=this.choiceJournal;this.recordQuestDialogue({...node,lines:[...node.lines,'Chosen: '+c.label,...(c.lines||[])]},map,c.effects||[]);this.choiceJournal=null;}this.effects(c.effects);if(c.lines)this.say(c.lines);}}
 }
