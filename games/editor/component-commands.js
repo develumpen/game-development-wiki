@@ -37,7 +37,9 @@ export function componentCommands(world, id, {projectLegacy=true}={}) {
                 throw Error('Required or unsupported component');
             }
             const target = event();
-            target.kind ||= world.get(id,Component.category).kind;
+            const kind = world.get(id,Component.category).kind;
+            world.set(id,Component.metadata,{...world.get(id,Component.metadata),kind});
+            if (projectLegacy) target.kind ||= kind;
             world.remove(id,type);
             if (projectLegacy) delete target[adapter.field];
         },
