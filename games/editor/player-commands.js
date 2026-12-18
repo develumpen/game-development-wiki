@@ -9,14 +9,14 @@ export function playerCommands(world, scenario) {
             if (!Number.isSafeInteger(maxHp) || maxHp < 1) {
                 throw Error('Health must be a positive integer');
             }
-            world.set(id,'health',{hp:maxHp,maxHp});
+            world.set(id,'health',{...get('health'),hp:maxHp,maxHp});
             scenario.hp = maxHp;
         },
         setAttack(power) {
             if (!Number.isSafeInteger(power) || power < 1) {
                 throw Error('Attack must be a positive integer');
             }
-            world.set(id,'attack',{power});
+            world.set(id,'attack',{...get('attack'),power});
             scenario.attack = power;
         },
         setSpeed(speed) {
@@ -37,7 +37,7 @@ export function playerCommands(world, scenario) {
             } else {
                 bag[item] = count;
             }
-            world.set(id,'inventory',{bag});
+            world.set(id,'inventory',{...get('inventory'),bag});
             scenario.bag = {...bag};
         }
     };
