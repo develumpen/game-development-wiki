@@ -152,3 +152,9 @@ body.rpg-map-expanded{overflow:hidden}
 #rpg-editor .resource-control:has(input[type=checkbox]) { flex-direction:row; justify-content:space-between; align-items:center; }
 #rpg-editor .resource-form-group textarea { width:100%; box-sizing:border-box; }
 #rpg-editor .resource-browser > button { margin-bottom:10px; width:100%; }
+
+#rpg-editor .inventory-row {display:flex;align-items:center;gap:10px;margin-block:8px;flex-wrap:wrap;}
+#rpg-editor .inventory-row .resource-preview {width:64px;min-height:64px;}
+#rpg-editor .inventory-row label {flex:1;min-width:100px;}
+#rpg-editor .item-atlas-scroll {overflow:auto;max-height:300px;border:1px solid var(--ed-border);border-radius:8px;}
+#rpg-editor .item-atlas-scroll canvas {display:block;max-width:none;}
