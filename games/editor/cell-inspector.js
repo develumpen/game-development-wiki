@@ -1,3 +1,4 @@
+import {protectedPositions} from './collision-model.js';
 import {mapEntityCommands} from './map-entity-commands.js';
 import {createElement as make,createButton as button} from './ui.js';
 import {blockedTile} from '../engine/world.js';
@@ -16,14 +17,17 @@ export function createCellInspector({editor,canvas,m,p,world,checkpoint,draw}) {
     for(const id of ['background','objects','foreground','collision']){
       const value=layerValue(m,id,x,y);const line=make('div',d,undefined,'map-property');
       make('strong',line,id);make('span',line,value===null?'Inherited / empty':typeof value==='boolean'?(value?'Blocked':'Walkable'):value.image+' · '+value.rect.join(', '));
-      if(value!==null)button(line,'Clear',()=>{checkpoint();writeCell(m,id,x,y,null);d.close();quick(x,y);});
+      if(value!==null)button(line,'Clear',()=>{if(id==='collision' && p.tilesets.tiles[m.tiles[y][x]]?.solid && protectedPositions(p,Object.keys(p.world.maps).find(key=>p.world.maps[key]===m),world).has(x+','+y)){error.textContent='Cannot block a protected cell.';return;}checkpoint();writeCell(m,id,x,y,null);d.close();quick(x,y);});
     }
-    for(const event of m.events.filter(ev=>ev.x===x&&ev.y===y)){
-      const box=make('details',d);box.open=true;make('summary',box,event.pass?'Exit':event.sprite||'Event');
-      make('p',box,event.pass?'Destination: '+event.to?.map+' · '+event.to?.x+', '+event.to?.y:'Edit appearance and dialogue in Characters or Objects.');
+    for(const id of entities.at(x,y)){
+      const event=world.get(id,'event')?.event;
+      const interaction=world.get(id,'interaction')||{};
+      const sprite=world.get(id,'sprite')?.id;
+      const box=make('details',d);box.open=true;make('summary',box,interaction.pass?'Exit':sprite||'Event');
+      make('p',box,interaction.pass?'Destination: '+interaction.to?.map+' · '+interaction.to?.x+', '+interaction.to?.y:'Edit appearance and dialogue in Characters or Objects.');
       const actions=make('div',box,undefined,'editor-bar');
       button(actions,'Delete event',()=>{checkpoint();entities.remove(event);d.close();quick(x,y);});
-      button(actions,'Duplicate event',()=>{checkpoint();entities.create(event);d.close();quick(x,y);});
+      button(actions,'Duplicate event',()=>{checkpoint();entities.duplicate(id);d.close();quick(x,y);});
     }
     const actions=make('div',d,undefined,'editor-bar');
     for(const [kind,sprite,label] of [['character','npc','Add character'],['object','Chest','Add object']]){
