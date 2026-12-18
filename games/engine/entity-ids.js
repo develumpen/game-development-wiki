@@ -1,6 +1,6 @@
 // Preserve authored IDs; assign deterministic IDs to legacy events on import.
 export function ensureEntityIds(maps) {
-    const used = new Set(['player']);
+    const used = new Set(['player','runtime:opponent']);
     for (const map of Object.values(maps)) {
         for (const event of map.events) {
             if (typeof event.entityId === 'string' && event.entityId && !used.has(event.entityId)) {
