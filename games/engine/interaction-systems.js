@@ -1,5 +1,5 @@
 import {restoreHealth, itemCount, changeInventory} from './inventory-systems.js';
-import {Component} from './scene-ecs.js';
+import {Component,interactionOf} from './scene-ecs.js';
 import {positionOf} from './collision-system.js';
 
 export function matchesCondition(world, player, condition = {}) {
@@ -40,7 +40,7 @@ export function activeEvents(world, player) {
     const map = world.get(player, Component.position).map;
     return [...world.query(Component.position, Component.event)].filter(id => {
         const position = world.get(id, Component.position);
-        const {event} = world.get(id, Component.event);
+        const event = interactionOf(world,id);
         return position.mapId === map && matchesCondition(world, player, event.when);
     });
 }
@@ -51,7 +51,7 @@ export function findInteraction(world, player, active) {
     let nearest = null;
     let distance = 1.65;
     for (const id of active) {
-        if (world.get(id, Component.event).event.pass) {
+        if (interactionOf(world,id).pass) {
             continue;
         }
         const target = positionOf(world, id);
