@@ -285,3 +285,22 @@ test('runtime initializes serialized scene components and restores them on reset
     assert.equal(game.world.get('npc','dialogue')[0].lines[0],'Serialized');
     assert.equal(game.world.has('npc','event'),false);
 });
+
+import {initialPlayerState,initializePlayerComponents,createRuntimeState} from './runtime-state.js';
+test('native player components take precedence over legacy defaults',()=>{
+    const data = {spawn:{map:'town',x:0,y:0},hp:10,attack:1,bag:{},moveSpeed:2};
+    const records = [{id:'player',components:{
+        position:{map:'town',x:2,y:3},health:{maxHp:30},
+        attack:{power:5},locomotion:{speed:6},inventory:{bag:{tonic:2}},
+        custom:{value:42}
+    }}];
+    const runtime = createRuntimeState(initialPlayerState(data,records));
+    initializePlayerComponents(runtime.world,runtime.player,data,records);
+    assert.equal(runtime.state.hp,30);
+    assert.equal(runtime.state.x,2);
+    assert.equal(runtime.world.get('player','attack').power,5);
+    assert.equal(runtime.world.get('player','locomotion').speed,6);
+    assert.deepEqual(runtime.state.bag,{tonic:2});
+    runtime.world.get('player','custom').value=0;
+    assert.equal(records[0].components.custom.value,42);
+});
