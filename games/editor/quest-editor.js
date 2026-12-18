@@ -1,6 +1,6 @@
 import {createElement as el,createButton as button} from './ui.js';
 import {group,control,multiline} from './resource-controls.js';
-import {normalizeHints} from '../engine/quest-hints.js';
+import {normalizeHints} from '../engine/quest-hints.js?v=quest-hints-2';
 
 export function questEditor({parent,record,project,commit}) {
     const journal=group(parent,'Quest journal');
