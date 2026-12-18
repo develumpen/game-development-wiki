@@ -190,3 +190,18 @@ test('map version replacement preserves entities and custom components outside s
     assert.equal(next.world.maps.town.events[0].entityId,'new');
     assert.equal(next.scenario.spawn.map,'town');
 });
+
+test('native restore preserves additional fields in known components',()=>{
+    const project = {
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc'}]}}}
+    };
+    const authoring = createAuthoringWorld();
+    authoring.sync(project);
+    authoring.world.set('npc','sprite',{id:'npc',tint:'blue'});
+    authoring.world.set('player','attack',{power:2,critical:0.1});
+    const restored = authoring.restore(authoring.snapshot(project));
+    assert.equal(authoring.world.get('npc','sprite').tint,'blue');
+    assert.equal(authoring.world.get('player','attack').critical,0.1);
+    assert.equal(authoring.snapshot(restored).entities.find(e=>e.id==='npc').components.sprite.tint,'blue');
+});
