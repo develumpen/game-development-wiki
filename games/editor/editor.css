@@ -145,3 +145,10 @@ body.rpg-map-expanded{overflow:hidden}
 #rpg-editor .resource-heading h3,#rpg-editor .resource-heading p { margin:0 0 4px; }
 #rpg-editor .resource-inspector .editor-field { margin-block:6px; }
 @media(max-width:650px) { #rpg-editor .resource-workspace { grid-template-columns:minmax(0,1fr); } #rpg-editor .resource-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } #rpg-editor .resource-inspector { scroll-margin-top:12px; } }
+
+#rpg-editor .resource-form-group { margin-block:12px; padding:12px; border:1px solid var(--ed-border); border-radius:9px; }
+#rpg-editor .resource-form-group h4 { margin:0 0 8px; }
+#rpg-editor .resource-control { display:flex; flex-direction:column; align-items:stretch; gap:5px; margin-block:10px; }
+#rpg-editor .resource-control:has(input[type=checkbox]) { flex-direction:row; justify-content:space-between; align-items:center; }
+#rpg-editor .resource-form-group textarea { width:100%; box-sizing:border-box; }
+#rpg-editor .resource-browser > button { margin-bottom:10px; width:100%; }
