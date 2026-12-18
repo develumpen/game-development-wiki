@@ -4,15 +4,17 @@ export const Component = Object.freeze({
     position:'position', sprite:'sprite', event:'event', category:'category',
     dialogue:'dialogue', wander:'wander', player:'player', interaction:'interaction'
 });
-export function addEvent(world,id,event,{mapId,index,kind,motion}={}) {
+export function addEvent(world,id,event,{mapId,index,kind,motion,retainSource=true}={}) {
     world.create(id);
     world.set(id,Component.position,{x:motion?.x??event.x,y:motion?.y??event.y,mapId});
-    world.set(id,Component.event,{event,index});
+    if (retainSource) {
+        world.set(id,Component.event,{event,index});
+    }
     world.set(id,Component.interaction,interactionData(event));
     if(event.sprite) world.set(id,Component.sprite,{id:event.sprite});
     if(kind) world.set(id,Component.category,{kind});
-    if(event.nodes) world.set(id,Component.dialogue,event.nodes);
-    if(event.wander) world.set(id,Component.wander,event.wander);
+    if(event.nodes) world.set(id,Component.dialogue,structuredClone(event.nodes));
+    if(event.wander) world.set(id,Component.wander,structuredClone(event.wander));
     return id;
 }
 export function runtimeScene(events,motion,player,sprite) {
@@ -41,4 +43,12 @@ export function interactionData(event) {
 export function interactionOf(world,id) {
     return world.get(id,Component.interaction) ??
         interactionData(world.get(id,Component.event).event);
+}
+
+export function* interactionEntities(world) {
+    for (const id of world.query(Component.position)) {
+        if (world.has(id,Component.interaction) || world.has(id,Component.event)) {
+            yield id;
+        }
+    }
 }
