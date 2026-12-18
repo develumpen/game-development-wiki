@@ -1,3 +1,4 @@
+import {interactionOf} from './scene-ecs.js';
 import {activeEvents} from './interaction-systems.js';
 import {canOccupy, moveEntity} from './collision-system.js';
 
@@ -18,7 +19,7 @@ export function movePlayer(world, {player, map, solid, active, dx, dy, dt}) {
         if (!active.has(id)) {
             continue;
         }
-        const event = world.get(id, 'event').event;
+        const event = interactionOf(world,id);
         const target = world.get(id, 'position');
         if (event.pass && Math.abs(target.x - position.x) < 0.35 &&
             Math.abs(target.y - position.y) < 0.35) {
