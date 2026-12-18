@@ -128,3 +128,20 @@ body.rpg-map-expanded{overflow:hidden}
     #rpg-editor .editor-field > label input:not([type=checkbox]) { flex:auto; width:100%; }
     #rpg-editor .map-toolbar { gap:5px; }
 }
+
+/* Resource explorer: visual browsing and focused editing. */
+#rpg-editor .resource-workspace { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; align-items:start; margin-block:12px; }
+#rpg-editor .resource-browser,#rpg-editor .resource-inspector { min-width:0; padding:14px; border:1px solid var(--ed-border); border-radius:12px; background:var(--ed-panel); }
+#rpg-editor .resource-browser input { width:100%; box-sizing:border-box; }
+#rpg-editor .resource-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:9px; }
+#rpg-editor .resource-card { display:flex; flex-direction:column; align-items:stretch; justify-content:start; text-align:left; padding:10px; min-width:0; overflow-wrap:anywhere; }
+#rpg-editor .resource-card[aria-pressed=true] { border-color:var(--ed-accent); box-shadow:inset 0 0 0 1px var(--ed-accent); }
+#rpg-editor .resource-preview { display:grid; place-items:center; min-height:76px; border-radius:7px; background:repeating-conic-gradient(#8881 0% 25%,transparent 0% 50%) 0 0/16px 16px; }
+#rpg-editor .resource-preview canvas { width:64px; height:64px; image-rendering:pixelated; }
+#rpg-editor .resource-preview svg { width:32px; height:32px; opacity:.65; }
+#rpg-editor .resource-description { font-size:11px; opacity:.75; }
+#rpg-editor .resource-heading { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--ed-border); padding-bottom:12px; overflow-wrap:anywhere; }
+#rpg-editor .resource-heading .resource-preview { flex:0 0 80px; }
+#rpg-editor .resource-heading h3,#rpg-editor .resource-heading p { margin:0 0 4px; }
+#rpg-editor .resource-inspector .editor-field { margin-block:6px; }
+@media(max-width:650px) { #rpg-editor .resource-workspace { grid-template-columns:minmax(0,1fr); } #rpg-editor .resource-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } #rpg-editor .resource-inspector { scroll-margin-top:12px; } }
