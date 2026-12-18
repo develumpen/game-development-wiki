@@ -1,5 +1,5 @@
 import {restoreHealth, itemCount, changeInventory} from './inventory-systems.js';
-import {Component,interactionOf,interactionEntities} from './scene-ecs.js';
+import {Component,interactionOf,interactionEntities,eventView} from './scene-ecs.js';
 import {positionOf} from './collision-system.js';
 
 export function matchesCondition(world, player, condition = {}) {
@@ -84,7 +84,7 @@ export function effectsSystem(list = []) {
 
 export function nearbyEventSystem() {
     const id = nearbyEntitySystem.call(this);
-    return id === null ? undefined : this.authoredEvents.get(id);
+    return id === null ? undefined : eventView(this.world,id);
 }
 
 export function nearbyEntitySystem() {
