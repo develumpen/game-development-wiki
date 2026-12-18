@@ -19,18 +19,15 @@ export function createCellInspector({editor,canvas,m,p,checkpoint,draw}) {
     }
     for(const event of m.events.filter(ev=>ev.x===x&&ev.y===y)){
       const box=make('details',d);box.open=true;make('summary',box,event.pass?'Exit':event.sprite||'Event');
-      const input=make('textarea',box);input.rows=8;input.value=JSON.stringify(event,null,2);input.setAttribute('aria-label','Event properties JSON');
+      make('p',box,event.pass?'Destination: '+event.to?.map+' · '+event.to?.x+', '+event.to?.y:'Edit appearance and dialogue in Characters or Objects.');
       const actions=make('div',box,undefined,'editor-bar');
-      button(actions,'Apply properties',()=>{
-        try{const v=JSON.parse(input.value);if(!v||Array.isArray(v)||typeof v!=='object'||!Number.isInteger(v.x)||!Number.isInteger(v.y)||!m.tiles[v.y]?.[v.x])throw Error('Event needs valid x and y coordinates.');
-          checkpoint();m.events[m.events.indexOf(event)]=v;d.close();
-        }catch(e){error.textContent=e.message;}
-      });
       button(actions,'Delete event',()=>{checkpoint();m.events.splice(m.events.indexOf(event),1);d.close();quick(x,y);});
       button(actions,'Duplicate event',()=>{checkpoint();m.events.push(clone(event));d.close();quick(x,y);});
     }
     const actions=make('div',d,undefined,'editor-bar');
-    button(actions,'Add NPC / object',()=>{checkpoint();m.events.push({x,y,sprite:'npc',nodes:[{lines:['Hello.'],effects:[]}]});d.close();quick(x,y);});
+    for(const [kind,sprite,label] of [['character','npc','Add character'],['object','Chest','Add object']]){
+      button(actions,label,()=>{checkpoint();m.events.push({x,y,kind,sprite,nodes:[{lines:['Hello.'],effects:[]}]});d.close();quick(x,y);});
+    }
     button(actions,'Add exit',()=>{
       const target=Object.entries(p.world.maps).find(([id,map])=>id!==Object.keys(p.world.maps).find(k=>p.world.maps[k]===m))||Object.entries(p.world.maps)[0];
       let dest;for(let yy=0;yy<target[1].tiles.length&&!dest;yy++)for(let xx=0;xx<target[1].tiles[yy].length;xx++)if(!blockedTile(target[1],p.tilesets,xx,yy)){dest={map:target[0],x:xx,y:yy};break;}
