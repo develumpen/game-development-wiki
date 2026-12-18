@@ -7,9 +7,7 @@ import {
     depthSort,
     tileBounds
 }from'../engine/rendering.js';
-import {
-    wanderEvents
-}from'../engine/wander.js';
+import {updateExploration} from '../engine/exploration-systems.js';
 import'../engine/rpg.js';
 import'../engine/save.js';
 import {
@@ -579,8 +577,7 @@ export function mountProject(container, original, options = {}) {
         const directionX = Number(input.isDown('right')) - Number(input.isDown('left')), directionY = Number(input.isDown('down')) - Number(input.isDown('up'));
         const x = game.state.x, y = game.state.y, map = game.state.map;
         if (!menu) {
-            game.updateMovement(directionX, directionY, deltaTime);
-            if (game.mode === 'world') wanderEvents(game, deltaTime);
+            updateExploration(game, directionX, directionY, deltaTime);
         }
         if (map === game.state.map && Math.hypot(x - game.state.x, y - game.state.y) > 0.001) {
             walkTime += deltaTime;
