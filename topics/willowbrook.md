@@ -19,6 +19,10 @@ The shared engine handles movement, collision, quests, inventory, combat and sav
 
 [Engine]({{ '/games/engine/rpg.js' | relative_url }}) · [Animation module]({{ '/games/engine/animation.js' | relative_url }}) · [RPG Game Editor]({{ '/topics/rpg-editor/' | relative_url }})
 
+## Map experiments
+
+[Collision Lab]({{ '/topics/collision-lab/' | relative_url }}): drag terrain collision boxes on the actual game maps and export an experimental project.
+
 ## Rendering performance
 
 Open Rendering diagnostics below the embedded game to inspect culling and chunk-cache statistics. See [Camera & rendering]({{ '/topics/camera-rendering/' | relative_url }}) for the reusable implementation and references.
