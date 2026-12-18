@@ -9,7 +9,7 @@ export const componentEditors = new Map([
         label:'Sprite',create:()=>({id:'npc'}),
         render({parent,data,project,update}){
             const ids = [...new Set([data.id,...Object.keys(project.presentation.animations||{})])];
-            control(parent,'Animation',data.id,id=>update({id}),{options:ids.map(id=>[id,id])});
+            control(parent,'Animation',data.id,id=>update({...data,id}),{options:ids.map(id=>[id,id])});
         }
     }],
     [Component.wander,{
