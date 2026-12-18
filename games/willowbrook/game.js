@@ -4,10 +4,10 @@ import {queueSceneSprites} from '../engine/scene-render-system.js';
 import {drawInventory} from '../engine/inventory-view.js';
 import {
     createChunkCache,
-    centeredTileView,
+    boundedTileView,
     depthSort,
     tileBounds
-}from'../engine/rendering.js?v=centered-camera-1';
+}from'../engine/rendering.js?v=bounded-camera-2';
 import {updateExploration} from '../engine/exploration-systems.js';
 import'../engine/rpg.js';
 import'../engine/save.js';
@@ -470,7 +470,7 @@ export function mountProject(container, original, options = {}) {
         text(m.name, 3, 2);
         text('HP ' + s.hp + '/' + s.maxHp, 180, 2);
         const worldTop = 12;
-        const view = centeredTileView(s, TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT - worldTop);
+        const view = boundedTileView(s, TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT - worldTop, m.tiles[0].length, m.tiles.length);
         const cameraX = view.x;
         const cameraY = view.y;
         const queue = [];
