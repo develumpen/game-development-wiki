@@ -2,7 +2,7 @@ import {newEntityId} from '../engine/entity-ids.js';
 import {addEvent,Component} from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
 
-export function mapEntityCommands(project,map,world) {
+export function mapEntityCommands(project,map,world,{projectLegacy=true}={}) {
     const mapId = Object.keys(project.world.maps).find(id=>project.world.maps[id]===map);
     function at(x,y) {
         return [...world.query(Component.position)].filter(id=>{
@@ -25,16 +25,24 @@ export function mapEntityCommands(project,map,world) {
     }
     function create(template) {
         const event = {...structuredClone(template),entityId:newEntityId()};
-        addEvent(world,event.entityId,event,{mapId,index:map.events.length,kind:eventKind(event)});
-        map.events.push(event);
+        addEvent(world,event.entityId,event,{mapId,index:projectLegacy?map.events.length:0,kind:eventKind(event)});
+        if (projectLegacy) map.events.push(event);
         return event;
     }
     function remove(event) {
-        const index = map.events.indexOf(event);
+        const id = typeof event === 'string' ? event : event.entityId;
+        if (world.get(id,Component.position)?.mapId !== mapId) {
+            throw Error('Unknown map entity');
+        }
+        if (!projectLegacy) {
+            world.destroy(id);
+            return;
+        }
+        const index = map.events.findIndex(entry=>entry.entityId===id);
         if (index < 0) {
             throw Error('Unknown map entity');
         }
-        world.destroy(event.entityId);
+        world.destroy(id);
         map.events.splice(index,1);
         map.events.forEach((entry,index)=>{
             const source = world.get(entry.entityId,Component.event);
@@ -44,7 +52,7 @@ export function mapEntityCommands(project,map,world) {
     function spawn(x,y) {
         const position = {map:mapId,x,y};
         world.set('player',Component.position,position);
-        project.scenario.spawn = {...position};
+        if (projectLegacy) project.scenario.spawn = {...position};
     }
     return {create,remove,spawn,at,duplicate};
 }
