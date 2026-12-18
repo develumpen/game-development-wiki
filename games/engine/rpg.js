@@ -3,7 +3,7 @@ import {decodeSave} from './ecs-save.js';
 import {ensureEntityIds} from './entity-ids.js';
 import {questDetails,enemyRecords,journalEntry,recordQuestDialogue} from './progress-system.js';
 import {combatActions} from './combat-systems.js';
-import {addEvent,Component,initializeRuntimeEntities} from './scene-ecs.js';
+import {addEvent,Component,initializeRuntimeEntities,eventView,interactionEntities} from './scene-ecs.js';
 import {createMotionStore,createRuntimeState,initialPlayerState,initializePlayerComponents} from './runtime-state.js';
 import {fightSystem,combatSystem} from './combat-systems.js';
 import {updateMovementSystem} from './movement-systems.js';
@@ -27,22 +27,11 @@ class RPG {
     this.world=this.runtime.world;
     this.playerEntity=this.runtime.player;
     initializePlayerComponents(this.world,this.playerEntity,this.data,this.entityRecords);
-    this.authoredEvents=new Map();
     if(this.entityRecords){
         initializeRuntimeEntities(this.world,this.entityRecords);
-        for(const {id,components} of this.entityRecords){
-            if(id==='player') continue;
-            const {mapId,x,y}=components.position;
-            const event={...components.event,...components.interaction,entityId:id,x,y};
-            if(components.sprite) event.sprite=components.sprite.id;
-            if(components.dialogue) event.nodes=components.dialogue;
-            if(components.wander) event.wander=components.wander;
-            this.authoredEvents.set(id,event);
-        }
     }else{
         for(const [mapId,map] of Object.entries(this.data.maps)){
             for(const event of map.events){
-                this.authoredEvents.set(event.entityId,event);
                 addEvent(this.world,event.entityId,event,{mapId,retainSource:false});
             }
         }
@@ -134,10 +123,10 @@ class RPG {
  eligible(c={}){return eligibleSystem.call(this,...arguments);}
  effects(list=[]){return effectsSystem.call(this,...arguments);}
  sceneEvents(mapId){
-    return [...this.world.query(Component.position)].filter(id=>this.world.get(id,Component.position).mapId===mapId&&this.authoredEvents.has(id)).map(id=>this.authoredEvents.get(id));
+    return [...interactionEntities(this.world)].filter(id=>this.world.get(id,Component.position).mapId===mapId).map(id=>eventView(this.world,id));
  }
  map(){return this.data.maps[this.state.map];}
- events(){return activeEvents(this.world,this.playerEntity).map(id=>this.authoredEvents.get(id));}
+ events(){return activeEvents(this.world,this.playerEntity).map(id=>eventView(this.world,id));}
  say(lines,after){beginDialogue(this.world,this.playerEntity,lines);this.after=after;}
  advance(){if(advanceDialogue(this.world,this.playerEntity)){const fn=this.after;this.after=null;fn?.();}}
  updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
