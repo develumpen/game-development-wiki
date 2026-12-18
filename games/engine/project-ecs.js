@@ -23,7 +23,14 @@ export function encodeProject(project, authoringWorld) {
             const {entityId,x,y,sprite,nodes,wander,...metadata} = event;
             world.create(entityId);
             world.set(entityId,'position',authored?.get(entityId,'position') ?? {mapId,x,y});
-            world.set(entityId,'event',metadata);
+            const {pass,when,to,...otherMetadata} = metadata;
+            const interaction = authored?.get(entityId,'interaction') ?? {pass,when,to};
+            // Preserve absent fields for legacy round trips.
+            world.set(entityId,'event',otherMetadata);
+            world.set(entityId,'interaction',Object.fromEntries(
+                Object.entries(interaction).filter(([key,value])=>value !== undefined &&
+                    (key !== 'pass' || value || Object.hasOwn(metadata,'pass')))
+            ));
             for (const [type,value] of [['sprite',sprite === undefined ? undefined : {id:sprite}],['dialogue',nodes],['wander',wander]]) {
                 const component = authored ? authored.get(entityId,type) : value;
                 if (component !== undefined) {
@@ -65,7 +72,7 @@ export function decodeProject(project) {
         if (!Object.hasOwn(result.world.maps,mapId)) {
             throw Error('Unknown entity map: '+mapId);
         }
-        const event = {...required(id,'event'),entityId:id,x,y};
+        const event = {...required(id,'event'),...world.get(id,'interaction'),entityId:id,x,y};
         if (world.has(id,'sprite')) event.sprite = world.get(id,'sprite').id;
         if (world.has(id,'dialogue')) event.nodes = world.get(id,'dialogue');
         if (world.has(id,'wander')) event.wander = world.get(id,'wander');
