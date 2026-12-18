@@ -496,7 +496,7 @@ export function mountProject(container, original, options = {}) {
         const scene = game.world;
         scene.set(game.playerEntity,Component.sprite,{id:heroId});
         scene.set(game.playerEntity,Component.player,{});
-        const active = new Set(game.events());
+        const active = new Set(game.events().map(event=>event.entityId));
         active.add(game.playerEntity);
         const visibleEntities = queueSceneSprites(scene, {
             queue, view, tileSize: TILE_SIZE, animations: presentation.animations,
