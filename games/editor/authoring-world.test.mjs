@@ -243,3 +243,23 @@ test('player command edits preserve extended fields through reconciliation',()=>
     assert.deepEqual(commands.get('health'),{hp:20,maxHp:20,armor:3});
     assert.deepEqual(commands.get('inventory'),{bag:{tonic:2},capacity:12});
 });
+
+import {protectedPositions} from './collision-model.js';
+import {references} from './resource-commands.js';
+test('collision protection and resource references read unprojected ECS changes',()=>{
+    const project = {
+        scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,bag:{}},
+        world:{maps:{town:{events:[]}}}
+    };
+    const world = createAuthoringWorld().sync(project);
+    world.set('player','position',{map:'town',x:2,y:2});
+    world.set('player','inventory',{bag:{tonic:1}});
+    world.create('gate');
+    world.set('gate','position',{mapId:'town',x:3,y:3});
+    world.set('gate','interaction',{pass:true,to:{map:'town',x:4,y:4}});
+    world.set('gate','dialogue',[{enemy:'slime',effects:[{quest:'rescue'}]}]);
+    assert.deepEqual(protectedPositions(project,'town',world),new Set(['2,2','3,3','4,4']));
+    assert.ok(references(project,'Items','tonic',world).length);
+    assert.ok(references(project,'Enemies','slime',world).length);
+    assert.ok(references(project,'Quests','rescue',world).length);
+});
