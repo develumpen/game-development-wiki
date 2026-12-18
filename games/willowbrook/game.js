@@ -28,7 +28,7 @@ import {
     loadTileImages
 }from'../engine/world.js';
 import {
-    compileProject
+    compileNativeProject
 }from'../engine/project.js?v=ecs-project-2';
 const response = await fetch(new URL('./project.json', import.meta.url), {
     cache: 'no-cache'
@@ -130,7 +130,7 @@ export function mountProject(container, original, options = {}) {
         format: 'willowbrook-map-v1',
         data: map,
         validate(data) {
-            compileProject(applyMapVersion(native,id,data));
+            compileNativeProject(applyMapVersion(native,id,data));
             return true;
         },
     }]));
@@ -143,11 +143,11 @@ export function mountProject(container, original, options = {}) {
             selectedNative = applyMapVersion(selectedNative,id,debugSession.maps[id]);
         }
         project = decodeProject(selectedNative);
-        definition = compileProject(selectedNative);
+        definition = compileNativeProject(selectedNative);
     } catch (error) {
         selectedNative = native;
         project = structuredClone(original);
-        definition = compileProject(selectedNative);
+        definition = compileNativeProject(selectedNative);
         debugSession.maps = structuredClone(original.world.maps);
         debugSession.versions = {};
         debugSession.warnings.push('Combined map versions are invalid; using original maps.');
