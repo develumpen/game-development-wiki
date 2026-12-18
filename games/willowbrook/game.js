@@ -47,7 +47,10 @@ export function mount(container) {
     const label = document.createElement('label');
     label.textContent = 'Load cartridge: ';
     label.append(select);
-    container.append(label,status,host);
+    const reload = document.createElement('button');
+    reload.type = 'button';
+    reload.textContent = 'Reload cartridge';
+    container.append(label,reload,status,host);
     const cartridges = createCartridgeStore();
     let sourceProject = defaultProject;
     let active;
@@ -72,7 +75,7 @@ export function mount(container) {
         }
     }
     let loaded = '';
-    select.onchange = () => {
+    function loadSelected() {
         try {
             const value = select.value;
             const project = value ? cartridges.load(...JSON.parse(value)) : defaultProject;
@@ -85,8 +88,18 @@ export function mount(container) {
             select.value = loaded;
             status.textContent = error.message;
         }
+    }
+    select.onchange = loadSelected;
+    reload.onclick = () => {
+        if (confirm('Restart the console with the selected cartridge? Unsaved gameplay will be lost.')) {
+            loadSelected();
+        }
     };
-    const onStorage = event=>{if(event.key===cartridgeKey||event.key===null)refresh();};
+    const onStorage = event=>{
+        if(event.key!==cartridgeKey&&event.key!==null)return;
+        refresh();
+        if(loaded)status.textContent='Cartridge library changed. Reload to apply saved edits.';
+    };
     window.addEventListener('storage',onStorage);
     select.addEventListener('focus',refresh);
     refresh();
