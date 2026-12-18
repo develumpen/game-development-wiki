@@ -22,6 +22,7 @@ const icons = {
     Delete:'M3 6h18 M8 6V3h8v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
     Layers:'M12 3l10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
     Player:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-3c0-6 16-6 16 0v3',
+    Characters:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-3c0-6 14-6 14 0v3 M16 4a4 4 0 0 1 0 7 M18 14c3 1 4 2 4 5v2',
     Items:'M3 8h18v13H3z M8 8V3h8v5 M3 13h18',
     Enemies:'M4 9l4-5 4 3 4-3 4 5v11H4z M8 13h1 M15 13h1 M9 17h6',
     Quests:'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
