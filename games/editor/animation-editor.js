@@ -1,4 +1,4 @@
-import {animationFrame} from '../engine/animation.js';
+import {drawAnimatedSprite} from '../engine/animation.js';
 export function animationEditor({body,p,base,checkpoint}){
  const clips=p.presentation.animations||={};const el=(tag,parent,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;parent.append(n);return n;};
  const bar=el('div',body),select=el('select',bar),add=el('button',bar,'New clip'),panel=el('div',body);
@@ -17,7 +17,7 @@ export function animationEditor({body,p,base,checkpoint}){
  function paint(){if(!img.naturalWidth)return;sheet.width=img.naturalWidth;sheet.height=img.naturalHeight;sheet.style.width=sheet.width*2+'px';const g=sheet.getContext('2d');g.drawImage(img,0,0);g.strokeStyle='#ffffff70';for(let x=0;x<sheet.width;x+=w)for(let y=0;y<sheet.height;y+=h)g.strokeRect(x+.5,y+.5,w-1,h-1);c.frames.forEach((r,i)=>{g.strokeStyle='#ffdc55';g.strokeRect(r[0]+.5,r[1]+.5,r[2]-1,r[3]-1);});}
  function frames(){timeline.replaceChildren();c.frames.forEach((r,i)=>{const group=el('div',timeline);const tile=el('canvas',group);tile.width=r[2];tile.height=r[3];tile.style.width=r[2]*2+'px';tile.style.imageRendering='pixelated';if(img.complete&&img.naturalWidth)tile.getContext('2d').drawImage(img,...r,0,0,r[2],r[3]);for(const [label,delta] of [['←',-1],['→',1],['Remove',0]]){const b=el('button',group,label);b.onclick=()=>{if(delta&&(i+delta<0||i+delta>=c.frames.length))return;checkpoint();const [f]=c.frames.splice(i,1);if(delta)c.frames.splice(i+delta,0,f);frames();paint();};}});}
  sheet.onclick=e=>{const r=sheet.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*sheet.width/r.width/w)*w,y=Math.floor((e.clientY-r.top)*sheet.height/r.height/h)*h;if(x+w>sheet.width||y+h>sheet.height)return;checkpoint();c.frames.push([x,y,w,h]);frames();paint();};
- img.addEventListener('load',frames);frames();const g=preview.getContext('2d');function tick(t){if(!preview.isConnected)return;g.clearRect(0,0,128,128);const r=animationFrame(c,t/1000);if(r&&img.complete&&img.naturalWidth){g.imageSmoothingEnabled=false;const [dw,dh]=c.drawSize||r.slice(2);g.drawImage(img,...r,64-dw/2,64-dh/2,dw,dh);}requestAnimationFrame(tick);}requestAnimationFrame(tick);
+ img.addEventListener('load',frames);frames();const g=preview.getContext('2d');function tick(t){if(!preview.isConnected)return;g.clearRect(0,0,128,128);g.imageSmoothingEnabled=false;drawAnimatedSprite(g,c,{[c.image]:img},64,80,t/1000);requestAnimationFrame(tick);}requestAnimationFrame(tick);
  }
  refresh();
 }

@@ -19,7 +19,12 @@
     "Water_Tile": "assets/uploaded/Water_Tile.png",
     "Cliff_Tile": "assets/uploaded/Cliff_Tile.png",
     "Oak_Tree": "assets/uploaded/Oak_Tree.png",
-    "House_1_Wood_Base_Blue": "assets/uploaded/House_1_Wood_Base_Blue.png"
+    "House_1_Wood_Base_Blue": "assets/uploaded/House_1_Wood_Base_Blue.png",
+    "Outdoor_Decor_Free": "assets/uploaded/Outdoor_Decor_Free.png",
+    "Player": "assets/uploaded/Player.png",
+    "Player_Actions": "assets/uploaded/Player_Actions.png",
+    "Slime_Green": "assets/uploaded/Slime_Green.png",
+    "Skeleton": "assets/uploaded/Skeleton.png"
   },
   "tiles": {
     ".": {
@@ -209,6 +214,11 @@
     "Water_Tile": 16,
     "Cliff_Tile": 16,
     "Oak_Tree": 16,
-    "House_1_Wood_Base_Blue": 16
+    "House_1_Wood_Base_Blue": 16,
+    "Outdoor_Decor_Free": 16,
+    "Player": 32,
+    "Player_Actions": 48,
+    "Slime_Green": 64,
+    "Skeleton": 32
   }
 }
