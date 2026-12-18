@@ -1,0 +1,44 @@
+import {encodeProject,decodeProject} from './project-ecs.js';
+import {compileProject} from './project.js';
+
+export const cartridgeKey = 'game-development-wiki:cartridges:v1';
+
+export function createCartridgeStore(storage = globalThis.localStorage) {
+    function list() {
+        const records = JSON.parse(storage.getItem(cartridgeKey) || '[]');
+        if (!Array.isArray(records)) {
+            throw Error('Invalid cartridge storage');
+        }
+        return records;
+    }
+    function save(project,version,{replace=false}={}) {
+        version = version.trim();
+        if (!version || version.length > 64) {
+            throw Error('Enter a version name (1–64 characters)');
+        }
+        compileProject(project);
+        const records = list();
+        const index = records.findIndex(record=>record.id===project.id && record.version===version);
+        if (index !== -1 && !replace) {
+            throw Error('Version already exists');
+        }
+        const record = {id:project.id,version,title:project.scenario.title,project:encodeProject(project)};
+        if (index === -1) {
+            records.push(record);
+        } else {
+            records[index] = record;
+        }
+        storage.setItem(cartridgeKey,JSON.stringify(records));
+        return record;
+    }
+    function load(id,version) {
+        const record = list().find(entry=>entry.id===id && entry.version===version);
+        if (!record) {
+            throw Error('Cartridge version unavailable');
+        }
+        const project = decodeProject(record.project);
+        compileProject(project);
+        return project;
+    }
+    return {list,save,load};
+}
