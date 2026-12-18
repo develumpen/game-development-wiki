@@ -10,7 +10,7 @@ export function createAuthoringWorld() {
     const world = new World();
     const previous = new Map();
 
-    function reconcile(id,type,value) {
+    function reconcile(id,type,value,observeOnly=false) {
         let fields = previous.get(id);
         if (!fields) {
             fields = new Map();
@@ -18,6 +18,10 @@ export function createAuthoringWorld() {
         }
         const signature = JSON.stringify(value);
         if (!fields.has(type) || fields.get(type) !== signature) {
+            if (observeOnly) {
+                fields.set(type,signature);
+                return;
+            }
             if (value === undefined) {
                 world.remove(id,type);
             } else {
@@ -27,42 +31,44 @@ export function createAuthoringWorld() {
         }
     }
 
-    function sync(project) {
+    function sync(project,observeOnly=false) {
         const maps = project.world.maps;
         ensureEntityIds(maps);
         const retained = new Set(['player']);
+        const priorIds = new Set(previous.keys());
         if (!world.has('player', Component.player)) {
             world.create('player');
             world.set('player', Component.player, {});
         }
         const scenario = project.scenario;
-        reconcile('player', Component.position, {...scenario.spawn});
-        reconcile('player', 'health', {hp:scenario.hp,maxHp:scenario.hp});
-        reconcile('player', 'attack', {power:scenario.attack});
-        reconcile('player', 'locomotion', {speed:scenario.moveSpeed ?? 4});
-        reconcile('player', 'inventory', {bag:scenario.bag});
+        reconcile('player', Component.position, {...scenario.spawn},observeOnly);
+        reconcile('player', 'health', {hp:scenario.hp,maxHp:scenario.hp},observeOnly);
+        reconcile('player', 'attack', {power:scenario.attack},observeOnly);
+        reconcile('player', 'locomotion', {speed:scenario.moveSpeed ?? 4},observeOnly);
+        reconcile('player', 'inventory', {bag:scenario.bag},observeOnly);
         for (const [mapId,map] of Object.entries(maps)) {
             map.events.forEach((event,index) => {
                 const id = event.entityId;
                 retained.add(id);
                 if (!world.has(id, Component.position)) {
+                    if (priorIds.has(id)) return;
                     addEvent(world,id,event,{mapId,index,kind:eventKind(event)});
                 }
-                reconcile(id,Component.position,{mapId,x:event.x,y:event.y});
+                reconcile(id,Component.position,{mapId,x:event.x,y:event.y},observeOnly);
                 world.set(id,Component.event,{event,index});
-                reconcile(id,Component.interaction,interactionData(event));
+                reconcile(id,Component.interaction,interactionData(event),observeOnly);
                 world.set(id,Component.category,{kind:eventKind(event)});
                 for (const [type,value] of [
                     [Component.sprite,event.sprite ? {id:event.sprite} : undefined],
                     [Component.dialogue,event.nodes],
                     [Component.wander,event.wander],
                 ]) {
-                    reconcile(id,type,value);
+                    reconcile(id,type,value,observeOnly);
                 }
             });
         }
         for (const id of world.query()) {
-            if (!retained.has(id)) {
+            if (!retained.has(id) && priorIds.has(id)) {
                 world.destroy(id);
                 previous.delete(id);
             }
@@ -99,10 +105,7 @@ export function createAuthoringWorld() {
     function projectViews(project) {
         const projection = decodeProject(encodeAuthoringWorld(project,world));
         Object.assign(project.scenario,projection.scenario);
-        for (const [mapId,map] of Object.entries(project.world.maps)) {
-            map.events = projection.world.maps[mapId].events;
-        }
-        sync(project);
+        sync(project,true);
         return project;
     }
 
