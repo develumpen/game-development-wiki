@@ -1,5 +1,5 @@
 import {blockedTile} from '../engine/world.js';
-export function characterCommands(project,commit,selection){
+export function characterCommands(project,commit,selection,kind='character'){
     const maps=project.world.maps;
     function place(template){
         for(const [id,map] of Object.entries(maps)){
@@ -14,7 +14,7 @@ export function characterCommands(project,commit,selection){
         throw Error('No free walkable cell available');
     }
     return {
-        create(){place({sprite:'npc',nodes:[{lines:['Hello.'],effects:[],when:{}}]});},
+        create(){place({kind,sprite:kind==='object'?'Chest':'npc',nodes:[{lines:['Hello.'],effects:[],when:{}}]});},
         duplicate(record){place(record.value);},
         remove(record){
             for(const map of Object.values(maps)){
