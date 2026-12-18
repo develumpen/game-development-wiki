@@ -1,3 +1,4 @@
+import {decodeProject} from '../engine/project-ecs.js';
 import {encodeProject} from '../engine/project-ecs.js';
 import {createAuthoringWorld} from './authoring-world.js';
 import {ensureEntityIds} from '../engine/entity-ids.js';
@@ -19,7 +20,7 @@ import {compileProject,readProject} from '../engine/project.js?v=ecs-project-2';
 const root=document.querySelector('#rpg-editor'),base=new URL('../willowbrook/',import.meta.url);
 const response=await fetch(new URL('project.json',base));
 if(!response.ok)throw Error('Cannot load Willowbrook project');
-const willowbrook=await response.json();
+const willowbrook=decodeProject(await response.json());
 const requested=new URL(location.href).searchParams.get('game');
 const study=Object.hasOwn(studies,requested);
 let original=study?createStudyProject(willowbrook,requested):willowbrook;
