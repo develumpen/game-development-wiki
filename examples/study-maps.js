@@ -1,3 +1,5 @@
+import {decodeProject} from '../games/engine/project-ecs.js';
+
 export const studies = Object.freeze({
     'example-square-no-scroll': {
         name: 'Drawing a tile atlas',
@@ -94,7 +96,7 @@ export function createStudyProject(original, id) {
         throw Error('Unknown tilemap study: ' + id);
     }
     const study = studies[id];
-    const project = structuredClone(original);
+    const project = decodeProject(structuredClone(original));
     let map;
     if (study.source) {
         map = structuredClone(project.world.maps[study.source]);
