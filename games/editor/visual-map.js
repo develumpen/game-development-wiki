@@ -21,7 +21,7 @@ const button = (parent,label,action,title) => {
 };
 const press = (b,on) => b.setAttribute('aria-pressed',String(on));
 
-export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,view={}}){
+export function visualMap({body,p,m,world,base,checkpoint,status,undoEdit,redoEdit,view={}}){
   const size=p.tilesets.tileSize,w=m.tiles[0].length,h=m.tiles.length;
   let collisionSource = null, collisionDrag = null;
   let layer=view.layer||'background',tool=view.tool||'brush',setId=Object.hasOwn(p.tilesets.sets,view.setId)?view.setId:m.tileset,sheetId=null,source=view.source||'all';
@@ -157,7 +157,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     setZoom(Math.max(1,Math.floor((viewport.clientWidth-16)/(w*size))));
   }
   function draw(){renderMap({ctx,canvas,m,p,images,visible,size,w,h,collisionDrag,collisionSource,showGrid,hover,tool,rectangle,brush,layer,protectedCell});}
-  const quick=createCellInspector({editor,canvas,m,p,checkpoint,draw});
+  const quick=createCellInspector({editor,canvas,m,p,world,checkpoint,draw});
   const {protectedCell,applyCells,activate,endStroke}=createMapTools({p,m,state,checkpoint,status,draw,setTool,showPalette,sync,quick});
   bindMapInput({canvas,viewport,editor,expand,coordLabel,w,h,size,state,m,p,draw,activate,applyCells,endStroke,quick,setTool,undoEdit,redoEdit});
   for(const [id,path] of Object.entries(p.tilesets.images)){
