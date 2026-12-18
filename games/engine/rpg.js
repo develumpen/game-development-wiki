@@ -1,7 +1,7 @@
 import {beginDialogue,advanceDialogue,applyDialogueChoice} from './dialogue-system.js';
 import {decodeSave} from './ecs-save.js';
 import {ensureEntityIds} from './entity-ids.js';
-import {resolveHint} from './quest-hints.js';
+import {questDetails,enemyRecords,journalEntry,recordQuestDialogue} from './progress-system.js';
 import {combatActions} from './combat-systems.js';
 import {addEvent,Component} from './scene-ecs.js';
 import {createMotionStore,createRuntimeState} from './runtime-state.js';
@@ -87,18 +87,10 @@ class RPG {
  this.bus.emit({type:'load'});
  }
  // Journal records are plain data, never executable dialogue callbacks.
- questDetails(id){
- const status=this.state.quests[id]||'Not started';
- const hint=status==='complete'?'Quest complete.':status==='Not started'?'Not yet discovered.':resolveHint(this.data.questHints?.[id],when=>this.eligible(when))||'Review the recorded conversations.';
- return {id,name:this.data.quests[id],status,hint,conversations:this.state.questLog[id]||[]};
- }
- enemyRecords(){return Object.entries(this.state.defeated).filter(([,count])=>count>0).map(([id,count])=>({id,count,...this.data.enemies[id]}));}
- journalEntry(node,map){return {title:node.journalTitle||this.data.maps[map].name,map,lines:[...node.lines]};}
- recordQuestDialogue(node,map,effects=node.effects||[]){
- const ids=new Set(effects.filter(e=>e.quest).map(e=>e.quest));
- for(const id of node.journalQuests||[])if(Object.hasOwn(this.state.quests,id))ids.add(id);
- for(const id of ids){if(!Object.hasOwn(this.data.quests,id))continue;const entry=this.journalEntry(node,map),list=this.state.questLog[id]||=[];if(!list.some(x=>JSON.stringify(x)===JSON.stringify(entry)))list.push(entry);}
- }
+ questDetails(id){return questDetails(this.world,this.playerEntity,this.data,id);}
+ enemyRecords(){return enemyRecords(this.world,this.playerEntity,this.data);}
+ journalEntry(node,map){return journalEntry(this.data,node,map);}
+ recordQuestDialogue(node,map,effects){return recordQuestDialogue(this.world,this.playerEntity,this.data,node,map,effects);}
  // Version 1 had flags but no journal. Recover provable milestones and flagged encounters.
  migrateJournal(s){
  const questLog={},defeated={};
