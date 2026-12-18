@@ -109,8 +109,11 @@ export function createAuthoringWorld() {
             map.events = projection.world.maps[mapId].events;
         }
         sync(project,true);
+        const liveIds = new Set(world.query());
         for (const id of previous.keys()) {
-            if (![...world.query()].includes(id)) previous.delete(id);
+            if (!liveIds.has(id)) {
+                previous.delete(id);
+            }
         }
         return project;
     }
