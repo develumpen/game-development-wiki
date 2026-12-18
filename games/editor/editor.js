@@ -61,7 +61,7 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
  const m=maps[mapId];if(!m)return;field(settings,'Name',m.name,v=>m.name=v);const setLabel=el('label','Base tileset',settings),set=el('select',undefined,setLabel);for(const id of Object.keys(p.tilesets.sets))el('option',id,set).value=id;set.value=m.tileset;set.onchange=()=>change(()=>m.tileset=set.value);
  button(settings,'Resize map',()=>{const w=Number(prompt('Width',m.tiles[0].length)),h=Number(prompt('Height',m.tiles.length));if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>128||h>128)throw Error('Dimensions 1–128');if(m.events.some(e=>e.x>=w||e.y>=h)|| (p.scenario.spawn?.map===mapId&&(p.scenario.spawn.x>=w||p.scenario.spawn.y>=h)))throw Error('Move events and spawn inside the new bounds before resizing');if(Object.values(maps).some(map=>map.events.some(e=>e.to?.map===mapId&&(e.to.x>=w||e.to.y>=h))))throw Error('Move incoming exits inside the new bounds before resizing');change(()=>{m.tiles=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>m.tiles[y]?.[x]||'.').join(''));for(const [id,grid] of Object.entries(m.layers||{}))m.layers[id]=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>grid[y]?.[x]??null));});});
  mapVersions(settings,m);
- if(!mapViews.has(mapId))mapViews.set(mapId,{});
+ if(!mapViews.has(mapId))mapViews.set(mapId,new URL(location.href).searchParams.get('layer')==='collision'?{layer:'collision',visible:{collision:true},tool:'moveCollision'}:{});
  visualMap({body,p,m,base,checkpoint,render,inspect,status,undoEdit,redoEdit,view:mapViews.get(mapId)});
  const details=el('details',undefined,body);el('summary','World position & map JSON',details);inspect(details,m.world);json(details,m,v=>maps[mapId]=v);
 }
