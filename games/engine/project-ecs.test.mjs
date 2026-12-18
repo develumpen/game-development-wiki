@@ -39,3 +39,18 @@ test('cartridge versions share storage and preserve independent snapshots',async
     editor.remove(project.id,'v2');
     assert.throws(()=>consoleStore.load(project.id,'v2'),/unavailable/);
 });
+
+import {createAuthoringWorld} from '../editor/authoring-world.js';
+test('project encoding reads edited components from authoring world',async()=>{
+    const project = decodeProject(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
+    const world = createAuthoringWorld().sync(project);
+    const hp = project.scenario.hp;
+    world.set('player','health',{hp:hp+5,maxHp:hp+5});
+    const encoded = encodeProject(project,world);
+    assert.equal(decodeProject(encoded).scenario.hp,hp+5);
+    assert.equal(project.scenario.hp,hp);
+    const id = [...world.query('sprite','event')][0];
+    world.remove(id,'sprite');
+    const record = encodeProject(project,world).entities.find(entity=>entity.id===id);
+    assert.equal(Object.hasOwn(record.components,'sprite'),false);
+});
