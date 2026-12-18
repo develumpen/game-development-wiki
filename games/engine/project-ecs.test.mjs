@@ -6,7 +6,7 @@ import {compileProject} from './project.js';
 import {ensureEntityIds} from './entity-ids.js';
 
 test('Willowbrook ECS project preserves authored data and compiles',async()=>{
-    const original = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    const original = decodeProject(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
     ensureEntityIds(original.world.maps);
     const encoded = encodeProject(original);
     assert.equal(encoded.version,2);
