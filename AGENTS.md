@@ -23,6 +23,8 @@ Use the following progression, adapting the headings and omitting genuinely unne
 
 ## Examples and interactive demos
 
+- Games are embedded-only: never create standalone HTML entry pages, independent playable routes, or iframe hosts under `games/`. Keep game modules and assets there; mount only through the shared console-demo include in wiki articles.
+
 - An example reinforces a concept already introduced; it must not become an unexplained jump to a new subject. For instance, explain strategic interaction and information before introducing a hidden-hand card-game example.
 - Clearly distinguish a general principle from a game-specific observation, a design suggestion, and a hypothetical example.
 - Prefer small, focused, framework-independent examples. Use JavaScript and Canvas for runnable examples when practical.
