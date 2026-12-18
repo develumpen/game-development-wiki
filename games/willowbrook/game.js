@@ -16,13 +16,13 @@ export function mountProject(container,project){
 const d=compileProject(project),ui=project.presentation,tileImages=loadTileImages(d.tileset,import.meta.url);const g=new TileRPG(d),store=new RPGSaveStore(project.id==='willowbrook'?'willowbrook':'project-'+project.id);
 let mapOpen=false,bagCursor=0;
 let journalPage='home',journalCursor=0,journalQuest=null,journalReplay=null,journalLine=0;
-let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,phase=0;
+let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,toolPose=null,battlePose=null;
 const W=240,H=160,T=d.tileset.tileSize; const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function text(s,x,y,c=0){ctx.fillStyle=art.p[c];art.font(s,x,y,c);}
 function box(x,y,w,h){art.rect(x,y,w,h,0);art.rect(x+1,y+1,w-2,h-2,12);art.rect(x+3,y+3,w-6,h-6,3);}
 function wrap(s,n=36){const out=[];let line='';for(const word of s.split(' ')){if(line.length+word.length+1>n){out.push(line);line=word;}else line+=(line?' ':'')+word;}out.push(line);return out;}
-function openMenu(kind){menu=kind;menuCursor=0;menuNote='';confirmAction=null;slot=store.read(g);}
-function intro(){menu=null;g.reset();g.say(ui.intro.length?ui.intro:[d.title]);}
+function openMenu(kind){toolPose=null;battlePose=null;menu=kind;menuCursor=0;menuNote='';confirmAction=null;slot=store.read(g);}
+function intro(){menu=null;toolPose=null;battlePose=null;walk=0;g.reset();g.say(ui.intro.length?ui.intro:[d.title]);}
 function menuOptions(){
  if(menu==='confirm')return ['No','Yes'];
  if(menu==='title')return slot.status==='ready'?['Continue','New game']:['New game'];
@@ -34,7 +34,7 @@ function menuAction(action){
  if(action==='Journal'){menu=null;openJournal();return;}
  if(action==='New game'){intro();return;}
  if(action==='Continue'||action==='Load game'){
- const load=()=>{const result=store.load(g);slot=result;if(result.status==='ready'){menu=null;walk=0;phase=0;}else menuNote=result.status==='empty'?'No saved game.':result.message;};
+ const load=()=>{const result=store.load(g);slot=result;if(result.status==='ready'){menu=null;walk=0;toolPose=null;battlePose=null;}else menuNote=result.status==='empty'?'No saved game.':result.message;};
  if(action==='Load game'&&slot.status==='ready'&&g.mode==='world'){confirmAction={kind:'load',run:load,back:menu};menu='confirm';menuCursor=0;menuNote='';}else load();
  return;
  }
@@ -128,6 +128,11 @@ function handleButton(a){
  if(g.mode==='journal'){if(journalPage==='enemies'&&(a==='up'||a==='down')){journalCursor=clamp(journalCursor+(a==='up'?-1:1),0,Math.max(0,g.enemyRecords().length-3));return;}journalButton(a);return;}
  if(a==='select'&&g.mode==='world'){openJournal();return;}
  if(a==='start'&&(g.mode==='world'||g.mode==='end'||g.mode==='defeat')){openMenu(g.mode==='world'?'pause':'ending');return;}
+ if(a==='a'&&g.mode==='world'&&!g.nearbyEvent()){
+ const id=heroDirection()+'Water',s=g.state,x=Math.round(s.x)+g.facing[0],y=Math.round(s.y)+g.facing[1];
+ if(ui.animations?.[id]&&g.map().tiles[y]?.[x]==='F'){toolPose={id,start:last};return;}
+ }
+ if(a==='a'&&g.mode==='combat'&&g.options()[g.cursor]==='Attack'&&ui.animations?.rightAttack)battlePose={start:last,enemy:g.enemyId};
  g.button(a);
 }
 function drawMenu(){
@@ -140,21 +145,31 @@ function drawMenu(){
  if(menuNote)wrap(menuNote,35).forEach((l,i)=>text(l,10,115+i*8));
  text(menu==='title'?'A CONFIRM':'A CONFIRM  B BACK',10,142);
 }
-function sprite(id,x,y,scale=1,step=0){drawAnimatedSprite(ctx,ui.animations?.[id],tileImages,x+12*scale,y+24*scale,last/1000,scale);}
+function heroDirection(){return g.facing[1]<0?'back':g.facing[1]>0?'hero':g.facing[0]<0?'left':'right';}
+function sprite(id,x,y,scale=1,seconds=last/1000){drawAnimatedSprite(ctx,ui.animations?.[id],tileImages,x+12*scale,y+24*scale,seconds,scale);}
+function at(id,x,y,scale=1,seconds=last/1000){drawAnimatedSprite(ctx,ui.animations?.[id],tileImages,x,y,seconds,scale);}
 function render(){if(Object.values(tileImages).some(i=>!i.complete||!i.naturalWidth)){art.rect(0,0,W,H,0);text(Object.values(tileImages).every(i=>i.complete)?'ASSET LOAD FAILED':'LOADING ART',12,74,3);return;}const s=g.state,m=g.map();art.rect(0,0,W,H,3);text(m.name,3,2);text('HP '+s.hp+'/'+s.maxHp,180,2);
 const cx=clamp(Math.round((s.x+.5)*T-W/2),0,Math.max(0,m.tiles[0].length*T-W));
 const cy=clamp(Math.round((s.y+.5)*T-65),0,Math.max(0,m.tiles.length*T-130));
 ctx.save();ctx.beginPath();ctx.rect(0,12,W,130);ctx.clip();
 drawTerrain(ctx,m,d.tileset,tileImages,cx,cy,12);
-const heroId=g.facing[1]<0?'back':g.facing[1]>0?'hero':g.facing[0]<0?'left':'right';
+const direction=heroDirection(),watering=g.mode==='world'&&toolPose&&last-toolPose.start<400;
+const walking=walk>0&&ui.animations?.[direction+'Walk'];
+const heroId=watering?toolPose.id:walking?direction+'Walk':direction;
 const entities=[...g.events().map(e=>({...e,...g.motion.get(e)})),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
-for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.player){art.rect(x-5,y-2,10,2,1);}sprite(o.sprite,x-12,y-24,1,o.player?phase:0);}
+for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);at(o.sprite,x,y,1,o.player?(watering?(last-toolPose.start)/1000:walking?walk:last/1000):last/1000);}
 ctx.restore();
 if(g.mode==='world'&&!menu)drawMinimap(g,art,W);
 art.rect(0,142,W,18,0);text(g.mode==='world'&&g.nearbyEvent()?'A INTERACT B BAG START MENU':'A TALK B BAG START MENU',3,148,3);
 
+const attacking=battlePose&&battlePose.enemy===g.enemyId&&last-battlePose.start<400;
+if(g.mode==='combat'||(g.mode==='dialog'&&attacking&&g.enemy?.hp<=0)){
+ art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);
+ if(ui.animations?.right)at(attacking?'rightAttack':'right',58,86,2,attacking?(last-battlePose.start)/1000:last/1000);
+ at(g.enemyId,171,86,3);
+ if(g.mode==='combat'){box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);wrap(g.message,36).forEach((l,i)=>text(l,7,109+i*8));g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
+}
 if(g.mode==='dialog'){box(2,103,236,55);wrap(g.lines[0]).forEach((l,i)=>text(l,7,110+i*10));text('A >',214,146);}
-if(g.mode==='combat'){art.rect(0,12,W,132,1);for(let i=0;i<20;i++)art.rect(i*12,85+(i%3)*2,12,2,2);sprite(g.enemyId,84,14,3);box(2,93,236,65);text(g.enemy.name+' HP '+g.enemy.hp,7,98);wrap(g.message,36).forEach((l,i)=>text(l,7,109+i*8));g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,7+i*76,130));}
 if(g.mode==='journal')drawJournal();
 if(g.mode==='bag'){box(5,15,230,140);text('INVENTORY',10,22);const rows=bagRows(),start=Math.max(0,bagCursor-7);rows.slice(start,start+8).forEach((o,i)=>text((start+i===bagCursor?'> ':'  ')+(o==='World map'?o:d.items[o].name+' x'+g.count(o)),10,40+i*12));text('A use / B close',10,140);}
 if(g.mode==='choice'){box(5,15,230,140);text('CHOOSE',10,22);g.options().forEach((o,i)=>text((g.cursor===i?'> ':'  ')+o,10,40+i*12));}
@@ -163,6 +178,6 @@ if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?ui.en
 if(menu)drawMenu();}
 function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;
 const dx=Number(input.isDown('right'))-Number(input.isDown('left')),dy=Number(input.isDown('down'))-Number(input.isDown('up'));
-const x=g.state.x,y=g.state.y,map=g.state.map;if(!menu){g.updateMovement(dx,dy,dt);if(g.mode==='world')wanderEvents(g,dt);}if(map===g.state.map&&Math.hypot(x-g.state.x,y-g.state.y)>0.001){walk+=dt;phase=[0,1,0,2][Math.floor(walk*10)%4];}else{walk=0;phase=0;}render();frame=requestAnimationFrame(loop);}
+const x=g.state.x,y=g.state.y,map=g.state.map;if(!menu){g.updateMovement(dx,dy,dt);if(g.mode==='world')wanderEvents(g,dt);}if(map===g.state.map&&Math.hypot(x-g.state.x,y-g.state.y)>0.001){walk+=dt;toolPose=null;}else{walk=0;if(map!==g.state.map)toolPose=null;}render();frame=requestAnimationFrame(loop);}
 return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx,ui);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);}},{container});
 }
