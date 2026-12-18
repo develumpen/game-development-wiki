@@ -2,14 +2,16 @@ import {depthSort} from '../engine/rendering.js';
 import {drawAnimatedSprite} from '../engine/animation.js';
 import {studies,studyHasActor} from '../../examples/study-maps.js';
 import {drawTerrain,blockedTile} from '../engine/world.js';
-export function renderMap({ctx,canvas,m,p,images,visible,size,w,h,collisionDrag,collisionSource,showGrid,hover,tool,rectangle,brush,layer,protectedCell}) {
+export function renderMap({ctx,canvas,m,p,world,images,visible,size,w,h,collisionDrag,collisionSource,showGrid,hover,tool,rectangle,brush,layer,protectedCell}) {
+    const mapId = Object.keys(p.world.maps).find(id=>p.world.maps[id]===m);
+    const entities = [...world.query('position')].filter(id=>world.get(id,'position').mapId===mapId);
+    const spawn = world.get('player','position');
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#283039';ctx.fillRect(0,0,canvas.width,canvas.height);
     drawTerrain(ctx,m,p.tilesets,images,0,0,0,{...visible,objects:false,foreground:false});
     const queue=[];
     drawTerrain(ctx,m,p.tilesets,images,0,0,0,{...visible,background:false,foreground:false},null,queue);
     if(visible.events){
-      const actors=m.events.filter(e=>e.sprite).slice();
-      const spawn=p.scenario.spawn;
+      const actors=entities.filter(id=>world.has(id,'sprite')).map(id=>({...world.get(id,'position'),sprite:world.get(id,'sprite').id}));
       if(p.world.maps[spawn?.map]===m&&(!studies[p.id]||studyHasActor(studies[p.id])))actors.push({...spawn,sprite:'back'});
       for(const actor of actors)queue.push({depth:(actor.y+1)*size,draw:()=>drawAnimatedSprite(ctx,p.presentation.animations?.[actor.sprite],images,(actor.x+.5)*size,(actor.y+1)*size,0)});
     }
@@ -28,8 +30,12 @@ export function renderMap({ctx,canvas,m,p,images,visible,size,w,h,collisionDrag,
         ctx.fillStyle='#18212a';ctx.font=Math.max(6,Math.floor(size*.55))+'px monospace';
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x*size+size/2,y*size+size/2);
       };
-      for(const e of m.events)marker(e.x,e.y,e.pass?'G':'E',e.pass?'#73d6af':'#f1c56b');
-      const spawn=p.scenario.spawn;if(p.world.maps[spawn?.map]===m)marker(spawn.x,spawn.y,'S','#a3c9ff');
+      for(const id of entities){
+        const position=world.get(id,'position');
+        const pass=world.get(id,'interaction')?.pass;
+        marker(position.x,position.y,pass?'G':'E',pass?'#73d6af':'#f1c56b');
+      }
+      if(p.world.maps[spawn?.map]===m)marker(spawn.x,spawn.y,'S','#a3c9ff');
     }
     if (collisionDrag?.target) {
       const [x,y]=collisionDrag.target;
