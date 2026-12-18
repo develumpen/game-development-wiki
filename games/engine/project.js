@@ -1,6 +1,55 @@
 import {decodeProject} from './project-ecs.js';
 import {compileWorld,blockedTile} from './world.js';
+import {deserializeWorld} from './ecs-serialization.js';
+
+function validateDialogue(nodes,scenario) {
+    for (const node of nodes ?? []) {
+        if (node.enemy && !Object.hasOwn(scenario.enemies,node.enemy)) {
+            throw Error('Unknown enemy '+node.enemy);
+        }
+        for (const effect of [...(node.effects ?? []),...(node.choices ?? []).flatMap(choice=>choice.effects ?? [])]) {
+            if (effect.item && !Object.hasOwn(scenario.items,effect.item)) {
+                throw Error('Unknown item '+effect.item);
+            }
+            if (effect.quest && !Object.hasOwn(scenario.quests,effect.quest)) {
+                throw Error('Unknown quest '+effect.quest);
+            }
+        }
+    }
+}
+
+export function validateNativeEntities(project) {
+    const world = deserializeWorld(project.entities);
+    const maps = project.world.maps;
+    for (const type of ['player','position','health','attack','locomotion','inventory']) {
+        if (!world.has('player',type)) {
+            throw Error('Missing player component: '+type);
+        }
+    }
+    for (const id of world.query()) {
+        const position = world.get(id,'position');
+        const mapId = id === 'player' ? position?.map : position?.mapId;
+        if (!position || !Number.isInteger(position.x) || !Number.isInteger(position.y) ||
+            !maps[mapId]?.tiles[position.y]?.[position.x]) {
+            throw Error('Invalid entity position: '+id);
+        }
+        if (id === 'player') continue;
+        const destination = world.get(id,'interaction')?.to ?? world.get(id,'event')?.to;
+        if (destination && (!Number.isInteger(destination.x) || !Number.isInteger(destination.y) ||
+            !maps[destination.map] || blockedTile(maps[destination.map],project.tilesets,destination.x,destination.y))) {
+            throw Error('Invalid entity destination: '+id);
+        }
+        const nodes = world.get(id,'dialogue');
+        if (nodes !== undefined && !Array.isArray(nodes)) {
+            throw Error('Invalid dialogue component: '+id);
+        }
+        validateDialogue(nodes,project.scenario);
+    }
+    return world;
+}
+
 export function compileProject(p){
+ if(p?.version===2)validateNativeEntities(p);
  p=decodeProject(p);
  if(p?.version!==1||! /^[a-z0-9_-]{1,64}$/.test(p.id)||!p.scenario||!p.presentation)throw Error('Invalid project');
  const d={...p.scenario,...compileWorld(p.world,p.tilesets)},s=d.spawn,u=p.presentation;
@@ -8,7 +57,7 @@ export function compileProject(p){
  if(!d.items||!d.enemies||!d.quests||!d.bag||!Array.isArray(u.palette)||u.palette.length!==16||u.palette.some(c=>!/^#[0-9a-f]{6}$/i.test(c))||!Array.isArray(u.intro)||!u.sprites||typeof u.spriteImage!=='string')throw Error('Missing or invalid project settings');
  for(const [id,n] of Object.entries(d.bag))if(!Object.hasOwn(d.items,id)||!Number.isSafeInteger(n)||n<0)throw Error('Invalid starting item '+id);
  for(const [id,e] of Object.entries(d.enemies))if(!e.name||!Number.isFinite(e.hp)||e.hp<=0||!Number.isFinite(e.attack)||e.attack<0)throw Error('Invalid enemy '+id);
- for(const m of Object.values(d.maps))for(const e of m.events)for(const n of e.nodes||[]){if(n.enemy&&!Object.hasOwn(d.enemies,n.enemy))throw Error('Unknown enemy '+n.enemy);for(const f of [...(n.effects||[]),...(n.choices||[]).flatMap(c=>c.effects||[])]){if(f.item&&!Object.hasOwn(d.items,f.item))throw Error('Unknown item '+f.item);if(f.quest&&!Object.hasOwn(d.quests,f.quest))throw Error('Unknown quest '+f.quest);}}
+ for(const m of Object.values(d.maps))for(const e of m.events)validateDialogue(e.nodes,d);
  return d;
 }
 export async function readProject(file){if(!file||file.size>20*1024*1024)throw Error('Select a project under 20 MB');const p=decodeProject(JSON.parse(await file.text()));compileProject(p);return p;}
