@@ -2878,19 +2878,19 @@
             ]
           },
           "~": {
-            "image": "Water_Tile",
+            "image": "Water_Middle",
             "rect": [
-              16,
-              16,
+              0,
+              0,
               16,
               16
             ]
           },
           "P": {
-            "image": "Path_Tile",
+            "image": "Path_Middle",
             "rect": [
-              16,
-              16,
+              0,
+              0,
               16,
               16
             ]
@@ -2916,8 +2916,8 @@
           "X": {
             "image": "Fences",
             "rect": [
+              32,
               16,
-              0,
               16,
               16
             ]
@@ -2926,16 +2926,7 @@
             "image": "Bridge_Wood",
             "rect": [
               16,
-              16,
-              16,
-              16
-            ]
-          },
-          "H": {
-            "image": "House_1_Wood_Base_Blue",
-            "rect": [
-              32,
-              64,
+              0,
               16,
               16
             ]
@@ -2945,7 +2936,7 @@
           "T": {
             "image": "Oak_Tree_Small",
             "rect": [
-              0,
+              32,
               0,
               32,
               48
@@ -2967,8 +2958,59 @@
               -24,
               -64
             ]
+          },
+          "H": {
+            "image": "House_1_Wood_Base_Blue",
+            "rect": [
+              0,
+              0,
+              96,
+              128
+            ],
+            "offset": [
+              -24,
+              -96
+            ],
+            "anchor": "group"
           }
-        }
+        },
+        "connected": {
+          "P": {
+            "image": "Path_Tile"
+          },
+          "~": {
+            "image": "Water_Tile"
+          },
+          "F": {
+            "image": "FarmLand_Tile"
+          },
+          "B": {
+            "image": "Beach_Tile"
+          },
+          "#": {
+            "image": "Cliff_Tile"
+          }
+        },
+        "floorDetails": [
+          {
+            "image": "Outdoor_Decor_Free",
+            "rect": [
+              0,
+              0,
+              16,
+              16
+            ]
+          },
+          {
+            "image": "Outdoor_Decor_Free",
+            "rect": [
+              16,
+              0,
+              16,
+              16
+            ]
+          }
+        ]
       }
     },
     "sheetCells": {

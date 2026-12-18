@@ -157,7 +157,7 @@ const direction=heroDirection(),watering=g.mode==='world'&&toolPose&&last-toolPo
 const walking=walk>0&&ui.animations?.[direction+'Walk'];
 const heroId=watering?toolPose.id:walking?direction+'Walk':direction;
 const entities=[...g.events().map(e=>({...e,...g.motion.get(e)})),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
-for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);at(o.sprite,x,y,1,o.player?(watering?(last-toolPose.start)/1000:walking?walk:last/1000):last/1000);}
+for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.sprite==='door'){ctx.fillStyle='#f4d58b';ctx.fillRect(x-4,y-8,8,2);ctx.fillRect(x-2,y-6,4,2);ctx.fillRect(x-1,y-4,2,2);continue;}at(o.sprite,x,y,1,o.player?(watering?(last-toolPose.start)/1000:walking?walk:last/1000):last/1000);}
 ctx.restore();
 if(g.mode==='world'&&!menu)drawMinimap(g,art,W);
 art.rect(0,142,W,18,0);text(g.mode==='world'&&g.nearbyEvent()?'A INTERACT B BAG START MENU':'A TALK B BAG START MENU',3,148,3);

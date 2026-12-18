@@ -19,7 +19,20 @@ export async function loadWorld(worldURL,tilesetURL){
 export function drawTerrain(ctx,map,tileset,images,cx,cy,top=0,visible={}){
  const size=tileset.tileSize,set=tileset.sets[map.tileset];
  const draw=(spec,x,y,w=size,h=size)=>{const img=images[spec.image];if(img?.complete&&img.naturalWidth)ctx.drawImage(img,...spec.rect,x,y,w,h);};
- if(visible.background!==false)map.tiles.forEach((row,j)=>[...row].forEach((t,i)=>draw(set.tiles[t]||((i*17+j*31)%7===0?set.variant:set.floor),i*size-cx,j*size+top-cy)));
+ if(visible.background!==false)map.tiles.forEach((row,j)=>[...row].forEach((t,i)=>{
+ const x=i*size-cx,y=j*size+top-cy;
+ draw(set.floor,x,y);
+ const connected=set.connected?.[t];
+ if(connected){
+  const same=(a,b)=>map.tiles[b]?.[a]===t;
+  const l=same(i-1,j),r=same(i+1,j),u=same(i,j-1),d=same(i,j+1);
+  // Three-by-three outer edge atlas. Narrow runs retain their opaque middle.
+  const col=!l&&r?0:l&&!r?2:1,rowIndex=!u&&d?0:u&&!d?2:1;
+  if(col===1&&rowIndex===1)draw(set.tiles[t],x,y);
+  else draw({image:connected.image,rect:[col*size,rowIndex*size,size,size]},x,y);
+ }else if(set.tiles[t])draw(set.tiles[t],x,y);
+ else if(t==='.'&&set.floorDetails?.length&&(i*17+j*31)%19===0)draw(set.floorDetails[(i+j)%set.floorDetails.length],x,y);
+ }));
  if(visible.background!==false)map.layers?.background?.forEach((row,j)=>row.forEach((spec,i)=>{if(spec)draw(spec,i*size-cx,j*size+top-cy);}));
  if(visible.objects!==false)map.tiles.forEach((row,j)=>[...row].forEach((t,i)=>{const spec=set.decorations?.[t];if(!spec||(spec.anchor==='group'&&(row[i-1]===t||map.tiles[j-1]?.[i]===t)))return;const [ox,oy]=spec.offset||[0,0];draw(spec,i*size-cx+ox,j*size+top-cy+oy,spec.rect[2],spec.rect[3]);}));
  for(const layer of ['objects','foreground'])if(visible[layer]!==false)map.layers?.[layer]?.forEach((row,j)=>row.forEach((spec,i)=>{if(spec)draw(spec,i*size-cx,j*size+top-cy);}));
