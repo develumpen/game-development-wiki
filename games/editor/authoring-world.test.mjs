@@ -113,3 +113,22 @@ test('resource deletion uses shared ECS entity lifecycle',()=>{
     assert.equal(world.has('npc','position'),false);
     assert.deepEqual(map.events,[]);
 });
+
+import {History} from './history.js';
+test('native editor history preserves custom entity components',()=>{
+    const project = {
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc'}]}}}
+    };
+    const authoring = createAuthoringWorld();
+    authoring.sync(project);
+    authoring.world.set('npc','custom',{value:42});
+    const history = new History();
+    history.checkpoint(authoring.snapshot(project));
+    authoring.world.get('npc','custom').value=99;
+    const previous = history.undo(authoring.snapshot(project));
+    const restored = authoring.restore(previous);
+    assert.equal(authoring.world.get('npc','custom').value,42);
+    authoring.restore(history.redo(authoring.snapshot(restored)));
+    assert.equal(authoring.world.get('npc','custom').value,99);
+});
