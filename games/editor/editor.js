@@ -1,3 +1,4 @@
+import {createCartridgeStore} from '../engine/cartridge-store.js';
 import {decodeProject} from '../engine/project-ecs.js';
 import {encodeProject} from '../engine/project-ecs.js';
 import {createAuthoringWorld} from './authoring-world.js';
@@ -45,6 +46,44 @@ button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id==
 button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
 const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);ensureEntityIds(next.world.maps);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
+const cartridges=createCartridgeStore();
+const cartridgeLabel=el('label','Cartridge version',bar);
+const cartridgeSelect=el('select',undefined,cartridgeLabel);
+const versionName=el('input',undefined,bar);
+versionName.placeholder='Version name';
+versionName.maxLength=64;
+function refreshCartridges(){
+    cartridgeSelect.replaceChildren();
+    el('option','Select saved cartridge',cartridgeSelect).value='';
+    for(const record of cartridges.list()){
+        el('option',record.title+' — '+record.version,cartridgeSelect).value=JSON.stringify([record.id,record.version]);
+    }
+}
+button(bar,'Save cartridge',()=>{
+    const record=cartridges.save(p,versionName.value);
+    refreshCartridges();
+    cartridgeSelect.value=JSON.stringify([record.id,record.version]);
+    status.textContent='Saved cartridge '+record.version;
+});
+button(bar,'Update cartridge',()=>{
+    if(!cartridgeSelect.value)return;
+    const [id,version]=JSON.parse(cartridgeSelect.value);
+    if(id!==p.id)throw Error('Select a version of the current project');
+    if(confirm('Overwrite cartridge '+version+'?')){
+        cartridges.save(p,version,{replace:true});
+        status.textContent='Updated cartridge '+version;
+    }
+});
+button(bar,'Load cartridge',()=>{
+    if(!cartridgeSelect.value)return;
+    const [id,version]=JSON.parse(cartridgeSelect.value);
+    const next=cartridges.load(id,version);
+    if(!confirm('Replace current editor draft?'))return;
+    change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
+    versionName.value=version;
+    status.textContent='Loaded cartridge '+version;
+});
+try{refreshCartridges();}catch(error){status.textContent=error.message;}
 const navButtons={};for(const name of ['Maps','Tilesets','Player','Items','Characters','Objects','Enemies','Quests','Presentation','Animations','Full project'])navButtons[name]=button(nav,name,()=>{section=name;render();});
 const {field,inspect,json,asset}=createPropertyEditor({el,button,checkpoint,change});
 const gameLabel=el('label','Game / example',bar),gameSelect=el('select',undefined,gameLabel);
