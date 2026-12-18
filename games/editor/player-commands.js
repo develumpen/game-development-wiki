@@ -1,4 +1,4 @@
-export function playerCommands(world, scenario) {
+export function playerCommands(world, scenario, {projectLegacy=true}={}) {
     const id = 'player';
     function get(type) {
         return world.get(id,type);
@@ -10,21 +10,21 @@ export function playerCommands(world, scenario) {
                 throw Error('Health must be a positive integer');
             }
             world.set(id,'health',{...get('health'),hp:maxHp,maxHp});
-            scenario.hp = maxHp;
+            if (projectLegacy) scenario.hp = maxHp;
         },
         setAttack(power) {
             if (!Number.isSafeInteger(power) || power < 1) {
                 throw Error('Attack must be a positive integer');
             }
             world.set(id,'attack',{...get('attack'),power});
-            scenario.attack = power;
+            if (projectLegacy) scenario.attack = power;
         },
         setSpeed(speed) {
             if (!Number.isFinite(speed) || speed <= 0) {
                 throw Error('Speed must be positive');
             }
             world.set(id,'locomotion',{...get('locomotion'),speed});
-            scenario.moveSpeed = speed;
+            if (projectLegacy) scenario.moveSpeed = speed;
         },
         setItem(item,count) {
             if (!Object.hasOwn(scenario.items,item) ||
@@ -38,7 +38,7 @@ export function playerCommands(world, scenario) {
                 bag[item] = count;
             }
             world.set(id,'inventory',{...get('inventory'),bag});
-            scenario.bag = {...bag};
+            if (projectLegacy) scenario.bag = {...bag};
         }
     };
 }
