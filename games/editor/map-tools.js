@@ -3,7 +3,7 @@ import {protectedPositions,canMoveCollision,moveCollision} from './collision-mod
 import {floodCells,layerValue,writeCell} from './map-model.js';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const clone=structuredClone;
-export function createMapTools({p,m,state,checkpoint,status,draw,setTool,showPalette,sync,quick}) {
+export function createMapTools({p,m,world,state,checkpoint,status,draw,setTool,showPalette,sync,quick}) {
   function currentValue(){
     if(state.layer==='terrain')return state.tool==='erase'?(Object.hasOwn(p.tilesets.tiles,'.')?'.':state.terrainBrush):state.terrainBrush;
     if(state.tool==='erase')return null;
@@ -12,7 +12,7 @@ export function createMapTools({p,m,state,checkpoint,status,draw,setTool,showPal
   }
   function protectedCells(){
     const id=Object.keys(p.world.maps).find(id=>p.world.maps[id]===m);
-    return protectedPositions(p,id);
+    return protectedPositions(p,id,world);
   }
   function protectedCell(x,y){
     return protectedCells().has(x+','+y);
