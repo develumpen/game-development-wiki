@@ -12,19 +12,7 @@ export function retaliation(world, attacker, target, turn, guard) {
     return hit;
 }
 
-const attacks = {
-    Attack(game) {
-        attackEntity(game.world, game.playerEntity, game.opponentEntity);
-        return {};
-    },
-    Guard() {
-        return {guard: true};
-    },
-    Medicine(game) {
-        const id = Object.keys(game.state.bag).find(key => game.count(key) && game.data.items[key]?.heal);
-        return {cancel: !game.use(id)};
-    },
-};
+const attacks = Object.freeze({Attack:true,Guard:true,Medicine:true});
 
 export function fightSystem(id, effects) {
     this.battleJournal = null;
@@ -59,27 +47,46 @@ function finishVictory(game) {
     });
 }
 
+export function resolveCombatTurn(world,player,opponent,action,useMedicine=()=>false) {
+    const battle = world.get(player,'battle');
+    if (!Object.hasOwn(attacks,action)) {
+        return 'ignored';
+    }
+    if (action === 'Medicine' && !useMedicine()) {
+        battle.message = 'Cannot use medicine.';
+        return 'cancelled';
+    }
+    if (action === 'Attack') {
+        attackEntity(world,player,opponent);
+    }
+    if (world.get(opponent,'health').hp <= 0) {
+        return 'victory';
+    }
+    const guard = action === 'Guard';
+    battle.turn++;
+    const hit = retaliation(world,opponent,player,battle.turn,guard);
+    battle.message = (guard ? 'Guarded. ' : '') + 'Took ' + hit + ' damage.';
+    if (battle.turn % 3 === 2) {
+        battle.message = 'Heavy blow next! Guard or finish it.';
+    }
+    if (world.get(player,'health').hp === 0) {
+        world.get(player,'session').mode = 'defeat';
+        return 'defeat';
+    }
+    return 'continue';
+}
+
 export function combatSystem(action) {
-    if (!Object.hasOwn(attacks, action)) {
+    if (this.mode !== 'combat' || !this.opponentEntity) {
         return;
     }
-    const {guard = false, cancel = false} = attacks[action](this);
-    if (cancel) {
-        this.message = 'Cannot use medicine.';
-        return;
-    }
-    if (this.world.get(this.opponentEntity, 'health').hp <= 0) {
+    const result = resolveCombatTurn(this.world,this.playerEntity,this.opponentEntity,action,()=>{
+        const bag = this.world.get(this.playerEntity,'inventory').bag;
+        const id = Object.keys(bag).find(key=>this.count(key)&&this.data.items[key]?.heal);
+        return this.use(id);
+    });
+    if (result === 'victory') {
         finishVictory(this);
-        return;
-    }
-    this.turn++;
-    const hit = retaliation(this.world, this.opponentEntity, this.playerEntity, this.turn, guard);
-    this.message = (guard ? 'Guarded. ' : '') + 'Took ' + hit + ' damage.';
-    if (this.turn % 3 === 2) {
-        this.message = 'Heavy blow next! Guard or finish it.';
-    }
-    if (this.world.get(this.playerEntity, 'health').hp === 0) {
-        this.mode = 'defeat';
     }
 }
 
