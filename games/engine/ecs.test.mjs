@@ -191,3 +191,25 @@ test('quest journal and encounter records use progress components',()=>{
     recordVictory(world,player,'slime');
     assert.deepEqual(enemyRecords(world,player,data),[{id:'slime',count:2,name:'Slime'}]);
 });
+
+import {resolveCombatTurn} from './combat-systems.js';
+test('combat turns resolve independently of RPG facade',()=>{
+    const world = new World();
+    const player = world.create('player');
+    const enemy = world.create('enemy');
+    world.set(player,'health',{hp:10,maxHp:10});
+    world.set(player,'attack',{power:4});
+    world.set(player,'battle',{turn:0,message:''});
+    world.set(player,'session',{mode:'combat'});
+    world.set(enemy,'health',{hp:8,maxHp:8});
+    world.set(enemy,'attack',{power:3});
+    assert.equal(resolveCombatTurn(world,player,enemy,'Medicine'),'cancelled');
+    assert.equal(world.get(player,'battle').turn,0);
+    assert.equal(resolveCombatTurn(world,player,enemy,'Attack'),'continue');
+    assert.equal(world.get(enemy,'health').hp,4);
+    assert.equal(world.get(player,'health').hp,7);
+    assert.equal(resolveCombatTurn(world,player,enemy,'Guard'),'continue');
+    assert.equal(world.get(player,'health').hp,6);
+    assert.equal(resolveCombatTurn(world,player,enemy,'Attack'),'victory');
+    assert.equal(world.get(player,'battle').turn,2);
+});
