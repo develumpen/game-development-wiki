@@ -17,7 +17,7 @@ export function createRuntimeState(value){
 
 export function createMotionStore(world){
     return {
-        get(event){return world.get(event,'motion');},
-        set(event,value){world.set(event,'motion',value);return this;}
+        get(event){return world.get(event.entityId,'motion');},
+        set(event,value){world.set(event.entityId,'motion',value);return this;}
     };
 }
