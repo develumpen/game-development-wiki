@@ -69,6 +69,23 @@ export function createAuthoringWorld() {
         return world;
     }
 
+    function replaceMap(project,mapId,map) {
+        if (!Object.hasOwn(project.world.maps,mapId)) {
+            throw Error('Unknown map: '+mapId);
+        }
+        const candidate = structuredClone(project);
+        candidate.world.maps[mapId] = structuredClone(map);
+        ensureEntityIds(candidate.world.maps);
+        const native = encodeAuthoringWorld(project,world);
+        const temporary = createAuthoringWorld();
+        temporary.sync(candidate);
+        const encoded = encodeAuthoringWorld(candidate,temporary.world);
+        native.world.maps[mapId] = encoded.world.maps[mapId];
+        native.entities = native.entities.filter(record=>record.components.position?.mapId !== mapId);
+        native.entities.push(...encoded.entities.filter(record=>record.components.position?.mapId === mapId));
+        return restore(native);
+    }
+
     function restore(native) {
         const project = decodeProject(native);
         previous.clear();
@@ -101,5 +118,5 @@ export function createAuthoringWorld() {
         return encodeAuthoringWorld(project,world);
     }
 
-    return {world,sync,restore,snapshot,projectViews};
+    return {world,sync,restore,snapshot,projectViews,replaceMap};
 }
