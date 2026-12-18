@@ -15,6 +15,12 @@ export function componentCommands(world, id) {
         return record.event;
     }
     return {
+        occupied(mapId,x,y) {
+            return [...world.query(Component.position)].some(other=>{
+                const position=world.get(other,Component.position);
+                return other!==id && (position.mapId??position.map)===mapId && position.x===x && position.y===y;
+            });
+        },
         has:type=>world.has(id,type),
         get:type=>world.get(id,type),
         set(type,value) {
