@@ -20,7 +20,7 @@ class Events {
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  get state(){return this.runtime.state;}
- set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;this.world.set(this.playerEntity,'locomotion',{speed:this.data.moveSpeed??4,facing:[0,-1],gateLock:false});for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events)addEvent(this.world,event.entityId,event,{mapId});}
+ set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;this.world.set(this.playerEntity,'attack',{power:this.data.attack});this.world.set(this.playerEntity,'locomotion',{speed:this.data.moveSpeed??4,facing:[0,-1],gateLock:false});for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events)addEvent(this.world,event.entityId,event,{mapId});}
  get facing(){return this.world.get(this.playerEntity,'locomotion').facing;}
  set facing(value){this.world.get(this.playerEntity,'locomotion').facing=value;}
  get gateLock(){return this.world.get(this.playerEntity,'locomotion').gateLock;}
