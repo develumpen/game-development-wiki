@@ -1,4 +1,4 @@
-import {runtimeScene,Component} from '../engine/scene-ecs.js';
+import {Component} from '../engine/scene-ecs.js';
 import {queueSceneSprites} from '../engine/scene-render-system.js';
 import {drawInventory} from '../engine/inventory-view.js';
 import {
@@ -495,9 +495,14 @@ export function mountProject(container, original, options = {}) {
         const direction = heroDirection(), watering = game.mode === 'world' && toolPose && previousFrameTime - toolPose.start < 400;
         const walking = walkTime > 0 && presentation.animations?.[direction + 'Walk'];
         const heroId = watering ? toolPose.id: walking ? direction + 'Walk': direction;
-        const scene = runtimeScene(game.events(), game.motion, s, heroId);
+        const scene = game.world;
+        scene.set(game.playerEntity,Component.sprite,{id:heroId});
+        scene.set(game.playerEntity,Component.player,{});
+        const active = new Set(game.events());
+        active.add(game.playerEntity);
         const visibleEntities = queueSceneSprites(scene, {
             queue, view, tileSize: TILE_SIZE, animations: presentation.animations,
+            include:id=>active.has(id),
             draw({sprite,x:worldX,y:worldY,player}) {
                 const x=worldX-cameraX, y=worldY+12-cameraY;
                 if(sprite==='door') {
@@ -519,7 +524,7 @@ export function mountProject(container, original, options = {}) {
         }, view);
         if (debug.open) {
             const b = tileBounds(view, TILE_SIZE, m.tiles[0].length, m.tiles.length), n = (b.x1 - b.x0) * (b.y1 - b.y0);
-            metrics.textContent = 'FPS (smoothed): ' + Math.round(fps) + '\nVisible tiles: ' + n + ' / ' + m.tiles.length * m.tiles[0].length + '\nEntities: ' + visibleEntities + ' / ' + [...scene.query(Component.position)].length + '\nChunk draws: ' + stats.draws + ' | hits: ' + stats.hits + ' | builds: ' + stats.misses + '\nPrefetched: ' + stats.prefetched + ' | cached: ' + stats.chunks;
+            metrics.textContent = 'FPS (smoothed): ' + Math.round(fps) + '\nVisible tiles: ' + n + ' / ' + m.tiles.length * m.tiles[0].length + '\nEntities: ' + visibleEntities + ' / ' + active.size + '\nChunk draws: ' + stats.draws + ' | hits: ' + stats.hits + ' | builds: ' + stats.misses + '\nPrefetched: ' + stats.prefetched + ' | cached: ' + stats.chunks;
             context.strokeStyle = '#ffcc00';
             context.lineWidth = 1;
             // Use the same collision query as movement, including layer overrides.
