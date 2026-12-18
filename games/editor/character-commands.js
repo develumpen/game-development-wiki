@@ -3,11 +3,11 @@ import {mapEntityCommands} from './map-entity-commands.js';
 
 export function characterCommands(project,commit,selection,kind,world) {
     const maps = project.world.maps;
-    function place(template) {
+    function place(template,sourceId) {
         const spawn = world.get('player','position');
         for (const [id,map] of Object.entries(maps)) {
             const occupied = new Set();
-            for (const entity of world.query('position','event')) {
+            for (const entity of world.query('position')) {
                 const position = world.get(entity,'position');
                 if (position.mapId === id) {
                     occupied.add(position.x+':'+position.y);
@@ -21,7 +21,8 @@ export function characterCommands(project,commit,selection,kind,world) {
                         continue;
                     }
                     commit(()=>{
-                        const event = mapEntityCommands(project,map,world).create({...template,x,y});
+                        const commands = mapEntityCommands(project,map,world);
+                        const event = sourceId ? commands.duplicate(sourceId,{x,y}) : commands.create({...template,x,y});
                         selection.id = event.entityId;
                         selection.query = '';
                     });
@@ -36,7 +37,7 @@ export function characterCommands(project,commit,selection,kind,world) {
             place({kind,sprite:kind==='object'?'Chest':'npc',nodes:[{lines:['Hello.'],effects:[],when:{}}]});
         },
         duplicate(record) {
-            place(record.value);
+            place(record.value,record.id ?? record.value.entityId);
         },
         remove(record) {
             const position = world.get(record.value.entityId,'position');
