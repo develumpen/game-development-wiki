@@ -157,3 +157,22 @@ test('ECS save slots preserve legacy snapshots and restore player components', (
     assert.equal(game.state.hp,10);
     assert.throws(()=>game.validateSnapshot({version:3,entities:[]}));
 });
+
+import {beginDialogue,advanceDialogue,chooseDialogue} from './dialogue-system.js';
+test('dialogue transitions operate on session and conversation components',()=>{
+    const world = new World();
+    const player = world.create('player');
+    world.set(player,'session',{mode:'world',cursor:0});
+    world.set(player,'conversation',{lines:[],choices:[],choiceJournal:null});
+    const lines = ['First','Second'];
+    beginDialogue(world,player,lines);
+    assert.equal(world.get(player,'session').mode,'dialog');
+    assert.equal(advanceDialogue(world,player),false);
+    assert.equal(advanceDialogue(world,player),true);
+    assert.deepEqual(lines,['First','Second']);
+    const choice = {label:'Continue'};
+    world.get(player,'conversation').choices = [choice];
+    world.get(player,'session').mode = 'choice';
+    assert.deepEqual(chooseDialogue(world,player),{choice,journal:null});
+    assert.equal(world.get(player,'session').mode,'world');
+});
