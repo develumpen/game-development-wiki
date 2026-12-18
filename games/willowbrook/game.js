@@ -143,11 +143,11 @@ export function mountProject(container, original, options = {}) {
             selectedNative = applyMapVersion(selectedNative,id,debugSession.maps[id]);
         }
         project = decodeProject(selectedNative);
-        definition = compileProject(project);
+        definition = compileProject(selectedNative);
     } catch (error) {
         selectedNative = native;
         project = structuredClone(original);
-        definition = compileProject(project);
+        definition = compileProject(selectedNative);
         debugSession.maps = structuredClone(original.world.maps);
         debugSession.versions = {};
         debugSession.warnings.push('Combined map versions are invalid; using original maps.');
