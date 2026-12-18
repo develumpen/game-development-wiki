@@ -1,3 +1,4 @@
+import {createEcsInspector} from '../engine/ecs-inspector.js';
 import {drawHud, HUD_HEIGHT} from '../engine/hud-view.js';
 import {drawDebugOverlay} from '../engine/debug-overlay.js';
 import {Component} from '../engine/scene-ecs.js';
@@ -115,6 +116,7 @@ export function mountProject(container, original, options = {}) {
     const metrics = document.createElement('pre');
     metrics.hidden = true;
     container.append(metrics);
+    const ecsInspector = createEcsInspector(container);
     let debugOptions;
     let fps = 0;
     const SCREEN_WIDTH = 240, SCREEN_HEIGHT = 160, TILE_SIZE = definition.tileset.tileSize;
@@ -539,6 +541,7 @@ export function mountProject(container, original, options = {}) {
         drawDebugOverlay(context,{map:m,tileset:definition.tileset,view,top:worldTop,
             grid:debugOptions.isEnabled('grid'),collision:debugOptions.isEnabled('collision'),
             events:game.events(),motion:game.motion});
+        ecsInspector.update(game.world,debugOptions.isEnabled('ecs'),previousFrameTime);
         metrics.hidden=!debugOptions.isEnabled('metrics');
         if(!metrics.hidden){
             const b=tileBounds(view,TILE_SIZE,m.tiles[0].length,m.tiles.length);
@@ -608,7 +611,7 @@ export function mountProject(container, original, options = {}) {
     return ConsoleWrapper.mount({
         id: original.id,
         debugMaps,
-        debugOptions:{grid:{label:'Show grid'},collision:{label:'Show collision tiles'},metrics:{label:'Rendering diagnostics'}},
+        debugOptions:{grid:{label:'Show grid'},collision:{label:'Show collision tiles'},metrics:{label:'Rendering diagnostics'},ecs:{label:'ECS inspector'}},
         title: definition.title,
         width: SCREEN_WIDTH,
         height: SCREEN_HEIGHT,
@@ -632,6 +635,7 @@ export function mountProject(container, original, options = {}) {
             cancelAnimationFrame(frame);
             terrainCache.clear();
             metrics.remove();
+            ecsInspector.destroy();
         }
     }, {
         container,
