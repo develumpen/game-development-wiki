@@ -1,3 +1,4 @@
+import {applyMapVersion} from '../engine/map-ecs.js';
 import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {occupiedCells} from '../engine/collision-system.js';
 import {activeEvents} from '../engine/interaction-systems.js';
@@ -129,19 +130,22 @@ export function mountProject(container, original, options = {}) {
         format: 'willowbrook-map-v1',
         data: map,
         validate(data) {
-            const candidate = structuredClone(original);
-            candidate.world.maps[id] = data;
-            compileProject(candidate);
+            compileProject(applyMapVersion(native,id,data));
             return true;
         },
     }]));
     const debugSession = ConsoleWrapper.resolveMaps(original.id, debugMaps);
     let project = structuredClone(original);
-    project.world.maps = debugSession.maps;
+    let selectedNative = native;
     let definition;
     try {
+        for (const id of Object.keys(debugSession.versions ?? {})) {
+            selectedNative = applyMapVersion(selectedNative,id,debugSession.maps[id]);
+        }
+        project = decodeProject(selectedNative);
         definition = compileProject(project);
     } catch (error) {
+        selectedNative = native;
         project = structuredClone(original);
         definition = compileProject(project);
         debugSession.maps = structuredClone(original.world.maps);
@@ -150,7 +154,7 @@ export function mountProject(container, original, options = {}) {
     }
     const presentation = project.presentation;
     const tileImages = loadTileImages(definition.tileset, import.meta.url);
-    const records = Object.keys(debugSession.versions ?? {}).length ? encodeProject(project).entities : native.entities;
+    const records = selectedNative.entities;
     const game = new TileRPG(definition,records);
     const saveId = options.cartridgeVersion ? 'cartridge:'+options.cartridgeVersion : project.id === 'willowbrook' ? 'willowbrook' : 'project-' + project.id;
     // Experimental runs never read or overwrite normal story saves.
