@@ -10,15 +10,17 @@ export function mapEntityCommands(project,map,world) {
             return position.mapId === mapId && position.x === x && position.y === y;
         });
     }
-    function duplicate(id) {
+    function duplicate(id,position) {
         const source = world.get(id,Component.event)?.event;
         if (!source) throw Error('Unknown map entity');
-        const copy = create(source);
+        const target = position ?? world.get(id,Component.position);
+        const copy = create({...source,x:target.x,y:target.y});
         for (const type of world.componentTypes(id)) {
-            if (type !== Component.event) {
+            if (type !== Component.event && type !== Component.position) {
                 world.set(copy.entityId,type,structuredClone(world.get(id,type)));
             }
         }
+        world.set(copy.entityId,Component.position,{...structuredClone(world.get(id,Component.position)),mapId,x:target.x,y:target.y});
         return copy;
     }
     function create(template) {
