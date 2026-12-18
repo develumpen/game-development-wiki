@@ -94,3 +94,16 @@ test('native compilation and map versions retain terrain-only maps',async()=>{
     assert.deepEqual(next.entities.find(record=>record.id===entity.id).components.custom,{value:42});
     assert.doesNotThrow(()=>compileNativeProject(next));
 });
+
+import {readNativeProject} from './project.js';
+test('native file import preserves custom components and accepts legacy projects',async()=>{
+    const native = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    native.entities[0].components.custom = {value:42};
+    const file = value=>new Blob([JSON.stringify(value)],{type:'application/json'});
+    assert.deepEqual(await readNativeProject(file(native)),native);
+    const migrated = await readNativeProject(file(decodeProject(native)));
+    assert.equal(migrated.version,2);
+    assert.doesNotThrow(()=>compileNativeProject(migrated));
+    native.entities[0].components.position.x = -1;
+    await assert.rejects(()=>readNativeProject(file(native)),/Invalid entity position/);
+});
