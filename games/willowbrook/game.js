@@ -16,6 +16,7 @@ import {
 }from'../engine/maps.js';
 import {
     drawTerrain,
+    blockedTile,
     loadTileImages
 }from'../engine/world.js';
 import {
@@ -66,7 +67,11 @@ export function mountProject(container, project) {
     let context, art, input, frame, previousFrameTime = 0, walkTime = 0, toolPose = null, battlePose = null;
     const terrainCache = createChunkCache(), debug = document.createElement('details'), metrics = document.createElement('pre'), summary = document.createElement('summary');
     summary.textContent = 'Rendering diagnostics';
-    debug.append(summary, metrics);
+    const showCollision = document.createElement('input');
+    showCollision.type = 'checkbox';
+    const collisionLabel = document.createElement('label');
+    collisionLabel.append(showCollision, ' Show collision footprints');
+    debug.append(summary, collisionLabel, metrics);
     container.append(debug);
     let fps = 0;
     const SCREEN_WIDTH = 240, SCREEN_HEIGHT = 160, TILE_SIZE = definition.tileset.tileSize;
@@ -484,7 +489,22 @@ export function mountProject(container, project) {
             metrics.textContent = 'FPS (smoothed): ' + Math.round(fps) + '\nVisible tiles: ' + n + ' / ' + m.tiles.length * m.tiles[0].length + '\nEntities: ' + visibleEntities + ' / ' + entities.length + '\nChunk draws: ' + stats.draws + ' | hits: ' + stats.hits + ' | builds: ' + stats.misses + '\nPrefetched: ' + stats.prefetched + ' | cached: ' + stats.chunks;
             context.strokeStyle = '#ffcc00';
             context.lineWidth = 1;
-            for (let j = b.y0; j < b.y1; j++) for (let i = b.x0; i < b.x1; i++) if (definition.tileset.tiles[m.tiles[j][i]]?.solid) context.strokeRect(i * TILE_SIZE - cameraX + .5, j * TILE_SIZE + 12 - cameraY + .5, TILE_SIZE - 1, TILE_SIZE - 1);
+            // Use the same collision query as movement, including layer overrides.
+            if (showCollision.checked) {
+                for (let row = b.y0; row < b.y1; row++) {
+                    for (let column = b.x0; column < b.x1; column++) {
+                        if (!blockedTile(m, definition.tileset, column, row)) {
+                            continue;
+                        }
+                        context.strokeRect(
+                            column * TILE_SIZE - cameraX + 0.5,
+                            row * TILE_SIZE + 12 - cameraY + 0.5,
+                            TILE_SIZE - 1,
+                            TILE_SIZE - 1,
+                        );
+                    }
+                }
+            }
         }
         context.restore();
         if (game.mode === 'world' && !menu) drawMinimap(game, art, SCREEN_WIDTH);

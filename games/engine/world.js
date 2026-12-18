@@ -84,7 +84,7 @@ export function drawTerrain(context, map, tileset, images, cameraX, cameraY, top
     if (visible.objects !== false) {
         // Expand candidate bounds by the largest decoration reach, then test exact rectangles.
         const specs = Object.values(set.decorations || {
-        }), padding = Math.ceil(Math.max(0, ...specs.map(s => Math.max(...(s.offset || [0, 0]).map(Math.abs), s.rect[2] + Math.abs(s.offset?.[0] || 0), s.rect[3] + Math.abs(s.offset?.[1] || 0)))) / size);
+        }), padding = Math.ceil(Math.max(0, ...specs.map(s => Math.max(...(s.offset || [0, 0]).map(Math.abs), (s.drawSize?.[0] ?? s.rect[2]) + Math.abs(s.offset?.[0] || 0), (s.drawSize?.[1] ?? s.rect[3]) + Math.abs(s.offset?.[1] || 0)))) / size);
         const b = tileBounds(view, size, map.tiles[0].length, map.tiles.length, padding);
         const queueDecoration = (tileSpec, i, j, ox = 0, oy = 0, width = size, height = size) => {
             const x = i * size + ox, y = j * size + oy;
@@ -105,7 +105,8 @@ export function drawTerrain(context, map, tileset, images, cameraX, cameraY, top
             const t = map.tiles[j][i], tileSpec = set.decorations?.[t];
             if (tileSpec && !(tileSpec.anchor === 'group' && (map.tiles[j][i - 1] === t || map.tiles[j - 1]?.[i] === t))) {
                 const[ox, oy] = tileSpec.offset || [0, 0];
-                queueDecoration(tileSpec, i, j, ox, oy, tileSpec.rect[2], tileSpec.rect[3]);
+                const [width, height] = tileSpec.drawSize || tileSpec.rect.slice(2);
+                queueDecoration(tileSpec, i, j, ox, oy, width, height);
             }
         }
         cells((t, i, j) => {
