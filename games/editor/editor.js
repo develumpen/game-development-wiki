@@ -1,3 +1,5 @@
+import {collectionCommands} from './resource-commands.js';
+import {resourceEditor} from './resource-editors.js';
 import {resourceCatalog} from './resource-catalog.js';
 import {resourceBrowser} from './resource-browser.js';
 import {createResourcePreview} from './resource-preview.js';
@@ -52,15 +54,20 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
 function render(){document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
  if(['Items','Characters','Enemies','Quests','Player & settings','Tilesets'].includes(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
-    resourceBrowser({parent:body,records:resourceCatalog(p,section),selection:resourceSelections.get(section),preview:createResourcePreview({images:p.tilesets.images,base}),inspect,json,field,change});
-    const advanced=el('details',undefined,body);el('summary','Manage collection / advanced settings',advanced);
-    if(section==='Characters'){el('p','Add or remove characters in the map cell inspector.',advanced);return;}
-    const collection=section==='Items'?s.items:section==='Enemies'?s.enemies:section==='Quests'?s.quests:section==='Tilesets'?p.tilesets:s;
-    if(section==='Tilesets'){const id=field(advanced,'Image ID','new',()=>{});asset(advanced,url=>p.tilesets.images[id.value]=url);}
-    if(section==='Player & settings')field(advanced,'Project ID',p.id,v=>p.id=v);
-    if(section==='Quests'){el('h3','Hints',advanced);inspect(advanced,s.questHints||={});}
-    inspect(advanced,collection);
-    json(advanced,collection,next=>{if(section==='Items')s.items=next;else if(section==='Enemies')s.enemies=next;else if(section==='Quests')s.quests=next;else if(section==='Tilesets')p.tilesets=next;else p.scenario=next;});
+    const selection=resourceSelections.get(section);
+    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):null;
+    resourceBrowser({
+        parent:body,records:resourceCatalog(p,section),selection,
+        preview:createResourcePreview({images:p.tilesets.images,base}),
+        commands,onError:error=>{status.textContent=error.message;},
+        edit:(parent,record)=>resourceEditor({parent,record,kind:section,project:p,commit:change,inspect,json})
+    });
+    if(section==='Characters')el('p','Place or remove characters using the map cell inspector.',body);
+    if(section==='Tilesets'){
+        const advanced=el('details',undefined,body);el('summary','Manage tileset assets',advanced);
+        const id=field(advanced,'Image ID','new',()=>{});asset(advanced,url=>p.tilesets.images[id.value]=url);
+        json(advanced,p.tilesets,next=>p.tilesets=next);
+    }
     return;
  }
  if(section==='Presentation'){value=p.presentation;assign=v=>p.presentation=v;el('p','Sprite atlas: 24px cells, four columns.',body);asset(body,url=>p.presentation.spriteImage=url);}
