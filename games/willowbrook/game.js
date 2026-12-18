@@ -1,3 +1,4 @@
+import {drawDebugOverlay} from '../engine/debug-overlay.js';
 import {Component} from '../engine/scene-ecs.js';
 import {queueSceneSprites} from '../engine/scene-render-system.js';
 import {drawInventory} from '../engine/inventory-view.js';
@@ -14,7 +15,7 @@ import'../engine/save.js';
 import {
     drawWorldMap,
     drawMinimap
-}from'../engine/maps.js';
+}from'../engine/maps.js?v=world-map-2';
 import {
     drawTerrain,
     blockedTile,
@@ -110,14 +111,11 @@ export function mountProject(container, original, options = {}) {
     let journalPage = 'home', journalCursor = 0, journalQuest = null, journalReplay = null, journalLine = 0;
     let menu = 'title', menuCursor = 0, menuNote = '', slot = store.read(game), confirmAction = null;
     let context, art, input, frame, previousFrameTime = 0, walkTime = 0, toolPose = null, battlePose = null;
-    const terrainCache = createChunkCache(), debug = document.createElement('details'), metrics = document.createElement('pre'), summary = document.createElement('summary');
-    summary.textContent = 'Rendering diagnostics';
-    const showCollision = document.createElement('input');
-    showCollision.type = 'checkbox';
-    const collisionLabel = document.createElement('label');
-    collisionLabel.append(showCollision, ' Show collision footprints');
-    debug.append(summary, collisionLabel, metrics);
-    container.append(debug);
+    const terrainCache = createChunkCache();
+    const metrics = document.createElement('pre');
+    metrics.hidden = true;
+    container.append(metrics);
+    let debugOptions;
     let fps = 0;
     const SCREEN_WIDTH = 240, SCREEN_HEIGHT = 160, TILE_SIZE = definition.tileset.tileSize;
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -522,27 +520,14 @@ export function mountProject(container, original, options = {}) {
             background: false,
             objects: false
         }, view);
-        if (debug.open) {
-            const b = tileBounds(view, TILE_SIZE, m.tiles[0].length, m.tiles.length), n = (b.x1 - b.x0) * (b.y1 - b.y0);
-            metrics.textContent = 'FPS (smoothed): ' + Math.round(fps) + '\nVisible tiles: ' + n + ' / ' + m.tiles.length * m.tiles[0].length + '\nEntities: ' + visibleEntities + ' / ' + active.size + '\nChunk draws: ' + stats.draws + ' | hits: ' + stats.hits + ' | builds: ' + stats.misses + '\nPrefetched: ' + stats.prefetched + ' | cached: ' + stats.chunks;
-            context.strokeStyle = '#ffcc00';
-            context.lineWidth = 1;
-            // Use the same collision query as movement, including layer overrides.
-            if (showCollision.checked) {
-                for (let row = b.y0; row < b.y1; row++) {
-                    for (let column = b.x0; column < b.x1; column++) {
-                        if (!blockedTile(m, definition.tileset, column, row)) {
-                            continue;
-                        }
-                        context.strokeRect(
-                            column * TILE_SIZE - cameraX + 0.5,
-                            row * TILE_SIZE + 12 - cameraY + 0.5,
-                            TILE_SIZE - 1,
-                            TILE_SIZE - 1,
-                        );
-                    }
-                }
-            }
+        drawDebugOverlay(context,{map:m,tileset:definition.tileset,view,
+            grid:debugOptions.isEnabled('grid'),collision:debugOptions.isEnabled('collision'),
+            events:game.events(),motion:game.motion});
+        metrics.hidden=!debugOptions.isEnabled('metrics');
+        if(!metrics.hidden){
+            const b=tileBounds(view,TILE_SIZE,m.tiles[0].length,m.tiles.length);
+            metrics.textContent='FPS: '+Math.round(fps)+' | Visible tiles: '+(b.x1-b.x0)*(b.y1-b.y0)+
+                ' | Entities: '+visibleEntities+'/'+active.size+' | Chunk draws: '+stats.draws;
         }
         context.restore();
         if (game.mode === 'world' && !menu) drawMinimap(game, art, SCREEN_WIDTH);
@@ -610,17 +595,20 @@ export function mountProject(container, original, options = {}) {
     return ConsoleWrapper.mount({
         id: original.id,
         debugMaps,
+        debugOptions:{grid:{label:'Show grid'},collision:{label:'Show collision tiles'},metrics:{label:'Rendering diagnostics'}},
         title: definition.title,
         width: SCREEN_WIDTH,
         height: SCREEN_HEIGHT,
         displayWidth: 544,
         start({
             canvas,
-            input: i
+            input: i,
+            debugOptions: settings
         }) {
             context = canvas.getContext('2d');
             context.imageSmoothingEnabled = false;
             input = i;
+            debugOptions = settings;
             art = createArt(context, presentation);
             frame = requestAnimationFrame(loop);
         },
@@ -630,7 +618,7 @@ export function mountProject(container, original, options = {}) {
         stop() {
             cancelAnimationFrame(frame);
             terrainCache.clear();
-            debug.remove();
+            metrics.remove();
         }
     }, {
         container,
