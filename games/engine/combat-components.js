@@ -5,7 +5,7 @@ export function damage(world, entity, amount) {
 }
 
 export function createOpponent(world, definition) {
-    const entity = world.create();
+    const entity = world.create('runtime:opponent');
     world.set(entity, 'health', {hp:definition.hp, maxHp:definition.hp});
     world.set(entity, 'attack', {power:definition.attack});
     world.set(entity, 'identity', {name:definition.name});
