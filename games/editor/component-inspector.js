@@ -39,13 +39,8 @@ export function componentInspector({parent,record,project,commit}){
     function move(x,y){
         if(!Number.isInteger(x)||!Number.isInteger(y)||!map||
             blockedTile(map,project.tilesets,x,y)||
-            map.events.some(e=>e.entityId!==record.id&&e.x===x&&e.y===y)){
+            components.occupied(current.mapId,x,y)){
             alert('Choose an unoccupied walkable cell.');
-            return;
-        }
-        const spawn = project.scenario.spawn;
-        if(spawn.map===current.mapId&&spawn.x===x&&spawn.y===y){
-            alert('Cell is reserved for the player.');
             return;
         }
         commit(()=>components.move(x,y));
