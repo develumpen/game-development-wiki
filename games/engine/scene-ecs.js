@@ -52,3 +52,21 @@ export function* interactionEntities(world) {
         }
     }
 }
+
+export function initializeRuntimeEntities(world, records) {
+    const supported = [Component.position,Component.sprite,Component.dialogue,Component.wander,Component.interaction];
+    for (const {id,components} of records) {
+        if (id === 'player') {
+            continue;
+        }
+        world.create(id);
+        for (const type of supported) {
+            if (Object.hasOwn(components,type)) {
+                world.set(id,type,structuredClone(components[type]));
+            }
+        }
+        if (!world.has(id,Component.interaction)) {
+            world.set(id,Component.interaction,interactionData(components.event ?? {}));
+        }
+    }
+}
