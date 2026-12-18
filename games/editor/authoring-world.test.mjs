@@ -303,3 +303,27 @@ test('native projection ignores stale legacy fields and preserves world membersh
     assert.deepEqual(world.get('player','attack'),{power:9,critical:0.2});
     assert.equal(world.has('npc','position'),false);
 });
+
+test('native property commands do not write compatibility fields',()=>{
+    const authoring = createAuthoringWorld({nativeOnly:true});
+    const project = authoring.restore({
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{},items:{tonic:{}}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc'}]}}}
+    });
+    const world = authoring.world;
+    const player = playerCommands(world,project.scenario,{projectLegacy:false});
+    const npc = componentCommands(world,'npc',{projectLegacy:false});
+    player.setHealth(30);
+    player.setItem('tonic',2);
+    npc.move(3,4);
+    npc.set('sprite',{id:'Chest'});
+    assert.equal(project.scenario.hp,10);
+    assert.deepEqual(project.scenario.bag,{});
+    assert.equal(project.world.maps.town.events[0].x,1);
+    assert.equal(project.world.maps.town.events[0].sprite,'npc');
+    authoring.projectViews(project);
+    assert.equal(project.scenario.hp,30);
+    assert.equal(project.scenario.bag.tonic,2);
+    assert.equal(project.world.maps.town.events[0].x,3);
+    assert.equal(project.world.maps.town.events[0].sprite,'Chest');
+});
