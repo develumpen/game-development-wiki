@@ -1,5 +1,7 @@
+import {characterCommands} from './character-commands.js';
+import {presentationEditor} from './presentation-editor.js';
 import {collectionCommands} from './resource-commands.js';
-import {resourceEditor} from './resource-editors.js';
+import {resourceEditor,editors} from './resource-editors.js';
 import {resourceCatalog} from './resource-catalog.js';
 import {resourceBrowser} from './resource-browser.js';
 import {createResourcePreview} from './resource-preview.js';
@@ -52,25 +54,22 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
  const details=el('details',undefined,body);el('summary','World position & map JSON',details);inspect(details,m.world);json(details,m,v=>maps[mapId]=v);
 }
 function render(){document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
- if(['Items','Characters','Enemies','Quests','Player & settings','Tilesets'].includes(section)){
+ if(editors.has(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
     const selection=resourceSelections.get(section);
-    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):null;
+    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):section==='Characters'?characterCommands(p,change,selection):null;
+    const preview=createResourcePreview({images:p.tilesets.images,base});
     resourceBrowser({
         parent:body,records:resourceCatalog(p,section),selection,
-        preview:createResourcePreview({images:p.tilesets.images,base}),
+        preview,
         commands,onError:error=>{status.textContent=error.message;},
-        edit:(parent,record)=>resourceEditor({parent,record,kind:section,project:p,commit:change,inspect,json})
+        edit:(parent,record)=>resourceEditor({parent,record,kind:section,project:p,commit:change,inspect,json,preview})
     });
-    if(section==='Characters')el('p','Place or remove characters using the map cell inspector.',body);
-    if(section==='Tilesets'){
-        const advanced=el('details',undefined,body);el('summary','Manage tileset assets',advanced);
-        const id=field(advanced,'Image ID','new',()=>{});asset(advanced,url=>p.tilesets.images[id.value]=url);
-        json(advanced,p.tilesets,next=>p.tilesets=next);
-    }
+    if(section==='Characters')el('p','New characters are placed on the first available walkable cell. Use Maps to adjust their location.',body);
+
     return;
  }
- if(section==='Presentation'){value=p.presentation;assign=v=>p.presentation=v;el('p','Sprite atlas: 24px cells, four columns.',body);asset(body,url=>p.presentation.spriteImage=url);}
+ if(section==='Presentation'){presentationEditor({parent:body,project:p,commit:change});json(body,p.presentation,v=>p.presentation=v);return;}
  else{value=p;assign=v=>p=v;}
  inspect(body,value);json(body,value,assign);}
 render();
