@@ -1,3 +1,4 @@
+import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {occupiedCells} from '../engine/collision-system.js';
 import {activeEvents} from '../engine/interaction-systems.js';
 import {decodeProject} from '../engine/project-ecs.js';
@@ -26,8 +27,7 @@ import {
     loadTileImages
 }from'../engine/world.js';
 import {
-    compileProject,
-    readProject
+    compileProject
 }from'../engine/project.js?v=ecs-project-2';
 const response = await fetch(new URL('./project.json', import.meta.url), {
     cache: 'no-cache'
@@ -41,30 +41,59 @@ import {
     createArt
 }from'./assets.js';
 export function mount(container) {
-    const host = document.createElement('div'), file = document.createElement('input'), status = document.createElement('p');
-    file.type = 'file';
-    file.accept = '.json,application/json';
-    file.setAttribute('aria-label', 'Import game project');
-    container.append('Import game project: ', file, status, host);
+    const host = document.createElement('div');
+    const select = document.createElement('select');
+    const status = document.createElement('p');
+    const label = document.createElement('label');
+    label.textContent = 'Load cartridge: ';
+    label.append(select);
+    container.append(label,status,host);
+    const cartridges = createCartridgeStore();
     let sourceProject = defaultProject;
     let active;
+    let cartridgeVersion = '';
     function restart() {
         active?.destroy();
         host.replaceChildren();
-        active = mountProject(host, sourceProject, { onDebugApply: restart });
+        active = mountProject(host,sourceProject,{onDebugApply:restart,cartridgeVersion});
     }
-    restart();
-    file.onchange = async () => {
+    function refresh() {
+        const selected = select.value;
+        select.replaceChildren(new Option('Willowbrook — original',''));
         try {
-            sourceProject = await readProject(file.files[0]);
+            for (const record of cartridges.list()) {
+                select.add(new Option(record.title+' — '+record.version,JSON.stringify([record.id,record.version])));
+            }
+            if ([...select.options].some(option=>option.value===selected)) {
+                select.value = selected;
+            }
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    }
+    let loaded = '';
+    select.onchange = () => {
+        try {
+            const value = select.value;
+            const project = value ? cartridges.load(...JSON.parse(value)) : defaultProject;
+            sourceProject = project;
+            cartridgeVersion = value;
             restart();
-            status.textContent = 'Loaded ' + sourceProject.scenario.title;
-        } catch (e) {
-            status.textContent = e.message;
+            loaded = value;
+            status.textContent = 'Loaded '+project.scenario.title;
+        } catch (error) {
+            select.value = loaded;
+            status.textContent = error.message;
         }
     };
+    const onStorage = event=>{if(event.key===cartridgeKey||event.key===null)refresh();};
+    window.addEventListener('storage',onStorage);
+    select.addEventListener('focus',refresh);
+    refresh();
+    restart();
     return {
         stop() {
+            window.removeEventListener('storage',onStorage);
             active?.destroy();
         }
     };
@@ -98,7 +127,7 @@ export function mountProject(container, original, options = {}) {
     const presentation = project.presentation;
     const tileImages = loadTileImages(definition.tileset, import.meta.url);
     const game = new TileRPG(definition);
-    const saveId = project.id === 'willowbrook' ? 'willowbrook' : 'project-' + project.id;
+    const saveId = options.cartridgeVersion ? 'cartridge:'+options.cartridgeVersion : project.id === 'willowbrook' ? 'willowbrook' : 'project-' + project.id;
     // Experimental runs never read or overwrite normal story saves.
     const temporary = new Map();
     const debugStorage = {
