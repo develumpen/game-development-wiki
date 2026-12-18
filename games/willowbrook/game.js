@@ -1,7 +1,7 @@
 import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {occupiedCells} from '../engine/collision-system.js';
 import {activeEvents} from '../engine/interaction-systems.js';
-import {decodeProject} from '../engine/project-ecs.js';
+import {decodeProject,encodeProject} from '../engine/project-ecs.js';
 import {createEcsInspector} from '../engine/ecs-inspector.js';
 import {drawHud, HUD_HEIGHT} from '../engine/hud-view.js';
 import {drawDebugOverlay} from '../engine/debug-overlay.js';
@@ -149,7 +149,7 @@ export function mountProject(container, original, options = {}) {
     }
     const presentation = project.presentation;
     const tileImages = loadTileImages(definition.tileset, import.meta.url);
-    const game = new TileRPG(definition);
+    const game = new TileRPG(definition,encodeProject(project).entities);
     const saveId = options.cartridgeVersion ? 'cartridge:'+options.cartridgeVersion : project.id === 'willowbrook' ? 'willowbrook' : 'project-' + project.id;
     // Experimental runs never read or overwrite normal story saves.
     const temporary = new Map();
