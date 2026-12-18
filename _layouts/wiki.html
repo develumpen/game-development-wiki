@@ -49,7 +49,17 @@ for (const container of document.querySelectorAll('[data-game-module]')) {
     await module.mount(container);
   } catch (error) {
     console.error(error);
-    container.textContent = 'Unable to load this game.';
+    container.replaceChildren();
+    const message = document.createElement('p');
+    message.setAttribute('role', 'alert');
+    message.textContent = 'Unable to load this game.';
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Technical details';
+    const diagnostic = document.createElement('pre');
+    diagnostic.textContent = container.dataset.gameModule + '\\n' + (error?.message || String(error));
+    details.append(summary, diagnostic);
+    container.append(message, details);
   }
 }
 </script>
