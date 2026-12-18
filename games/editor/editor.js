@@ -126,7 +126,7 @@ function render(){authoring.sync(p);document.body.classList.remove('rpg-map-expa
  if(editors.has(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
     const selection=resourceSelections.get(section);
-    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):['Characters','Objects'].includes(section)?characterCommands(p,change,selection,section==='Objects'?'object':'character'):null;
+    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):['Characters','Objects'].includes(section)?characterCommands(p,change,selection,section==='Objects'?'object':'character',authoring.world):null;
     const preview=createResourcePreview({images:p.tilesets.images,base});
     resourceBrowser({
         parent:body,records:resourceCatalog(p,section,authoring.world),selection,
