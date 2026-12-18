@@ -213,3 +213,17 @@ test('combat turns resolve independently of RPG facade',()=>{
     assert.equal(resolveCombatTurn(world,player,enemy,'Attack'),'victory');
     assert.equal(world.get(player,'battle').turn,2);
 });
+
+import {occupiedCells} from './collision-system.js';
+test('ECS occupancy uses active moving entities and excludes gates',()=>{
+    const world = new World();
+    for (const id of ['npc','gate','inactive']) {
+        world.create(id);
+        world.set(id,'position',{x:1,y:1});
+        world.set(id,'event',{event:{pass:id==='gate'}});
+    }
+    world.set('npc','motion',{x:2.1,y:3});
+    const active = new Set(['npc','gate']);
+    assert.deepEqual([...occupiedCells(world,active)],['2:3']);
+    assert.equal(occupiedCells(world,active,'npc').size,0);
+});
