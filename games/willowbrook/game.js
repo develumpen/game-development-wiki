@@ -489,7 +489,7 @@ export function mountProject(container, original, options = {}) {
             openMenu(game.mode === 'world' ? 'pause': 'ending');
             return;
         }
-        if (a === 'a' && game.mode === 'world' && !game.nearbyEvent()) {
+        if (a === 'a' && game.mode === 'world' && game.nearbyEntity() === null) {
             const id = heroDirection() + 'Water', s = game.state, x = Math.round(s.x) + game.facing[0], y = Math.round(s.y) + game.facing[1];
             if (presentation.animations?.[id] && game.map().tiles[y]?.[x] === 'F') {
                 toolPose = {
