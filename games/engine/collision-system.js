@@ -4,13 +4,20 @@ export function positionOf(world, entity) {
     return world.get(entity, 'motion') || world.get(entity, Component.position);
 }
 
-export function canOccupy(world, {map, solid, active, entity, x, y, radius = 0.28}) {
+export function occupiedCells(world, active, excluded = null) {
     const obstacles = new Set();
     for (const id of world.query(Component.position, Component.event)) {
-        if (id === entity || !active.has(id) || world.get(id, Component.event).event.pass) continue;
+        if (id === excluded || !active.has(id) || world.get(id, Component.event).event.pass) {
+            continue;
+        }
         const p = positionOf(world, id);
         obstacles.add(Math.round(p.x) + ':' + Math.round(p.y));
     }
+    return obstacles;
+}
+
+export function canOccupy(world, {map, solid, active, entity, x, y, radius = 0.28}) {
+    const obstacles = occupiedCells(world, active, entity);
     for (const ox of [-radius, radius]) {
         for (const oy of [-radius, radius]) {
             const tx = Math.floor(x + ox + 0.5);
