@@ -115,6 +115,15 @@ export function createAuthoringWorld({nativeOnly=false}={}) {
         for (const [mapId,map] of Object.entries(project.world.maps)) {
             map.events = projection.world.maps[mapId].events;
         }
+        if (nativeOnly) {
+            for (const map of Object.values(project.world.maps)) {
+                map.events.forEach((event,index)=>{
+                    world.set(event.entityId,Component.event,{event,index});
+                    world.set(event.entityId,Component.category,{kind:eventKind(event)});
+                });
+            }
+            return project;
+        }
         sync(project,true);
         const liveIds = new Set(world.query());
         for (const id of previous.keys()) {
