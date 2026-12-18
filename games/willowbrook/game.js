@@ -1,8 +1,8 @@
+import {runtimeScene,Component} from '../engine/scene-ecs.js';
+import {queueSceneSprites} from '../engine/scene-render-system.js';
 import {drawInventory} from '../engine/inventory-view.js';
 import {
     createChunkCache,
-    intersects,
-    spriteBounds,
     depthSort,
     tileBounds
 }from'../engine/rendering.js';
@@ -495,35 +495,23 @@ export function mountProject(container, original, options = {}) {
         const direction = heroDirection(), watering = game.mode === 'world' && toolPose && previousFrameTime - toolPose.start < 400;
         const walking = walkTime > 0 && presentation.animations?.[direction + 'Walk'];
         const heroId = watering ? toolPose.id: walking ? direction + 'Walk': direction;
-        const entities = [...game.events().map(e => ({
-            ...e,
-            ...game.motion.get(e)
-        })), {
-            x: s.x,
-            y: s.y,
-            sprite: heroId,
-            player: true
-        }];
-        let visibleEntities = 0;
-        for (const o of entities) {
-            const worldX = Math.round((o.x + .5) * TILE_SIZE), worldY = Math.round((o.y + 1) * TILE_SIZE);
-            if (!intersects(spriteBounds(presentation.animations?.[o.sprite], worldX, worldY), view)) continue;
-            visibleEntities++;
-            queue.push({
-                depth: worldY,
-                draw: () => {
-                    const x = Math.round((o.x + .5) * TILE_SIZE - cameraX), y = Math.round((o.y + 1) * TILE_SIZE + 12 - cameraY);
-                    if (o.sprite === 'door') {
-                        context.fillStyle = '#f4d58b';
-                        context.fillRect(x - 4, y - 8, 8, 2);
-                        context.fillRect(x - 2, y - 6, 4, 2);
-                        context.fillRect(x - 1, y - 4, 2, 2);
-                        return;
-                    }
-                    at(o.sprite, x, y, 1, o.player ? (watering ? (previousFrameTime - toolPose.start) / 1000: walking ? walkTime: previousFrameTime / 1000): previousFrameTime / 1000);
+        const scene = runtimeScene(game.events(), game.motion, s, heroId);
+        const visibleEntities = queueSceneSprites(scene, {
+            queue, view, tileSize: TILE_SIZE, animations: presentation.animations,
+            draw({sprite,x:worldX,y:worldY,player}) {
+                const x=worldX-cameraX, y=worldY+12-cameraY;
+                if(sprite==='door') {
+                    context.fillStyle='#f4d58b';
+                    context.fillRect(x-4,y-8,8,2);
+                    context.fillRect(x-2,y-6,4,2);
+                    context.fillRect(x-1,y-4,2,2);
+                    return;
                 }
-            });
-        }
+                const seconds=player && watering ? (previousFrameTime-toolPose.start)/1000 :
+                    player && walking ? walkTime : previousFrameTime/1000;
+                at(sprite,x,y,1,seconds);
+            }
+        });
         for (const item of depthSort(queue)) item.draw();
         drawTerrain(context, m, definition.tileset, tileImages, cameraX, cameraY, 12, {
             background: false,
@@ -531,7 +519,7 @@ export function mountProject(container, original, options = {}) {
         }, view);
         if (debug.open) {
             const b = tileBounds(view, TILE_SIZE, m.tiles[0].length, m.tiles.length), n = (b.x1 - b.x0) * (b.y1 - b.y0);
-            metrics.textContent = 'FPS (smoothed): ' + Math.round(fps) + '\nVisible tiles: ' + n + ' / ' + m.tiles.length * m.tiles[0].length + '\nEntities: ' + visibleEntities + ' / ' + entities.length + '\nChunk draws: ' + stats.draws + ' | hits: ' + stats.hits + ' | builds: ' + stats.misses + '\nPrefetched: ' + stats.prefetched + ' | cached: ' + stats.chunks;
+            metrics.textContent = 'FPS (smoothed): ' + Math.round(fps) + '\nVisible tiles: ' + n + ' / ' + m.tiles.length * m.tiles[0].length + '\nEntities: ' + visibleEntities + ' / ' + [...scene.query(Component.position)].length + '\nChunk draws: ' + stats.draws + ' | hits: ' + stats.hits + ' | builds: ' + stats.misses + '\nPrefetched: ' + stats.prefetched + ' | cached: ' + stats.chunks;
             context.strokeStyle = '#ffcc00';
             context.lineWidth = 1;
             // Use the same collision query as movement, including layer overrides.
