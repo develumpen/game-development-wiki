@@ -36,7 +36,7 @@ export function componentCommands(world, id, {projectLegacy=true}={}) {
             if (!adapter) {
                 throw Error('Required or unsupported component');
             }
-            const target = event();
+            const target = projectLegacy ? event() : null;
             const kind = world.get(id,Component.category).kind;
             world.set(id,Component.metadata,{...world.get(id,Component.metadata),kind});
             if (projectLegacy) target.kind ||= kind;
