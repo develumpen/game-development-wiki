@@ -1,3 +1,4 @@
+import {occupiedCells} from '../engine/collision-system.js';
 import {activeEvents} from '../engine/interaction-systems.js';
 import {decodeProject} from '../engine/project-ecs.js';
 import {createEcsInspector} from '../engine/ecs-inspector.js';
@@ -543,7 +544,7 @@ export function mountProject(container, original, options = {}) {
         }, view);
         drawDebugOverlay(context,{map:m,tileset:definition.tileset,view,top:worldTop,
             grid:debugOptions.isEnabled('grid'),collision:debugOptions.isEnabled('collision'),
-            events:game.events(),motion:game.motion});
+            occupied:debugOptions.isEnabled('collision') ? occupiedCells(scene,active) : undefined});
         ecsInspector.update(game.world,debugOptions.isEnabled('ecs'),previousFrameTime);
         metrics.hidden=!debugOptions.isEnabled('metrics');
         if(!metrics.hidden){
