@@ -11,8 +11,8 @@ A tile map represents a level as a grid of reusable artwork references. Visual l
 Choose a map from the Maps section, or create a new one. The palette uses the uploaded Willowbrook artwork, including terrain, buildings, trees, animals and character sprite sheets. Select an atlas and a source cell, then paint the map. The atlas cell size is independent of the map's logical tile size.
 
 <div id="rpg-editor"></div>
-<link rel="stylesheet" href="{{ '/games/editor/editor.css' | relative_url }}?v=3">
-<script type="module" src="{{ '/games/editor/editor.js' | relative_url }}?v=3"></script>
+<link rel="stylesheet" href="{{ '/games/editor/editor.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<script type="module" src="{{ '/games/editor/editor.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 
 ## Layers and collision
 
