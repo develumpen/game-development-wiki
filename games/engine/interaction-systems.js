@@ -91,8 +91,9 @@ export function interactSystem(event) {
     if (!event) {
         return;
     }
-    if (event.to) {
-        Object.assign(this.state, event.to);
+    const interaction = interactionOf(this.world,event.entityId);
+    if (interaction.to) {
+        Object.assign(this.world.get(this.playerEntity,Component.position),interaction.to);
         return;
     }
     const node = selectDialogue(this.world, this.playerEntity, event.entityId);
