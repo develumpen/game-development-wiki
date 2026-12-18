@@ -31,8 +31,9 @@ const history=new History();
 const authoring=createAuthoringWorld();
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
+let savedProjectSignature=signature(p);
 function dirty(id){return signature(p.world.maps[id])!==(baselines.get(id)??signature(original.world.maps[id]));}
-window.addEventListener('beforeunload',e=>{if(Object.keys(p.world.maps).some(dirty)){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(signature(p)!==savedProjectSignature){e.preventDefault();e.returnValue='';}});
 const mapViews=new Map();
 const resourceSelections=new Map();
 const el=(tag,txt,parent=root)=>createElement(tag,parent,txt);
@@ -63,6 +64,7 @@ button(bar,'Save cartridge',()=>{
     const record=cartridges.save(p,versionName.value);
     refreshCartridges();
     cartridgeSelect.value=JSON.stringify([record.id,record.version]);
+    savedProjectSignature=signature(p);
     status.textContent='Saved cartridge '+record.version;
 });
 button(bar,'Update cartridge',()=>{
@@ -71,6 +73,7 @@ button(bar,'Update cartridge',()=>{
     if(id!==p.id)throw Error('Select a version of the current project');
     if(confirm('Overwrite cartridge '+version+'?')){
         cartridges.save(p,version,{replace:true});
+        savedProjectSignature=signature(p);
         status.textContent='Updated cartridge '+version;
     }
 });
@@ -80,6 +83,7 @@ button(bar,'Load cartridge',()=>{
     const next=cartridges.load(id,version);
     if(!confirm('Replace current editor draft?'))return;
     change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
+    savedProjectSignature=signature(p);
     versionName.value=version;
     status.textContent='Loaded cartridge '+version;
 });
