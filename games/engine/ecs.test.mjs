@@ -104,3 +104,27 @@ test('combat uses attack components and guard reduces retaliation', () => {
     assert.equal(retaliation(world,'enemy','player',3,true),3);
     assert.equal(world.get('player','health').hp,7);
 });
+
+import {applyEffects, matchesCondition, activeEvents, findInteraction, selectDialogue} from './interaction-systems.js';
+test('interaction queries and quest effects operate on components', () => {
+    const game = new globalThis.TileRPG({
+        spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
+        maps:{town:{tiles:['....','....','....'],events:[
+            {entityId:'npc',x:2,y:1,nodes:[{when:{flag:'ready'},lines:['Ready']},{lines:['Wait']}]}
+        ]}},solid:[]
+    });
+    const {world,playerEntity:player} = game;
+    game.facing = [1,0];
+    assert.equal(findInteraction(world,player,activeEvents(world,player)),'npc');
+    assert.equal(selectDialogue(world,player,'npc').lines[0],'Wait');
+    const notifications = [];
+    applyEffects(world,player,[{item:'key'},{flag:'ready'},{quest:'q',status:'active'}],
+        event=>notifications.push(event));
+    assert.equal(matchesCondition(world,player,{item:'key',flag:'ready'}),true);
+    assert.equal(selectDialogue(world,player,'npc').lines[0],'Ready');
+    assert.equal(world.get(player,'progress').quests.q,'active');
+    assert.equal(notifications.length,2);
+    game.interact(game.nearbyEvent());
+    assert.equal(world.get(player,'session').mode,'dialog');
+    assert.deepEqual(world.get(player,'conversation').lines,['Ready']);
+});
