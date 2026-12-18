@@ -2,7 +2,7 @@ import {ensureEntityIds} from './entity-ids.js';
 import {World} from './ecs.js';
 export const Component = Object.freeze({
     position:'position', sprite:'sprite', event:'event', category:'category',
-    dialogue:'dialogue', wander:'wander', player:'player', interaction:'interaction'
+    dialogue:'dialogue', wander:'wander', player:'player', interaction:'interaction', metadata:'metadata'
 });
 export function addEvent(world,id,event,{mapId,index,kind,motion,retainSource=true}={}) {
     world.create(id);
@@ -10,6 +10,8 @@ export function addEvent(world,id,event,{mapId,index,kind,motion,retainSource=tr
     if (retainSource) {
         world.set(id,Component.event,{event,index});
     }
+    const {entityId,x,y,sprite,nodes,wander,pass,when,to,...metadata} = event;
+    world.set(id,Component.metadata,structuredClone(metadata));
     world.set(id,Component.interaction,interactionData(event));
     if(event.sprite) world.set(id,Component.sprite,{id:event.sprite});
     if(kind) world.set(id,Component.category,{kind});
