@@ -1,3 +1,4 @@
+import {decodeSave} from './ecs-save.js';
 import {ensureEntityIds} from './entity-ids.js';
 import {resolveHint} from './quest-hints.js';
 import {combatActions} from './combat-systems.js';
@@ -51,6 +52,7 @@ class RPG {
  return JSON.parse(JSON.stringify({version:2,state:this.state,facing:this.facing,gateLock:this.gateLock}));
  }
  validateSnapshot(save){
+ save=decodeSave(save);
  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const safeKey=k=>!['__proto__','constructor','prototype'].includes(k);
  const invalid=()=>{throw Error('Invalid or incompatible save.');};
