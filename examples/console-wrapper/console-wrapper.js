@@ -7,12 +7,315 @@
         ArrowLeft: 'left', ArrowRight: 'right', KeyX: 'a', KeyZ: 'b',
         ShiftLeft: 'select', ShiftRight: 'select', Enter: 'start' };
 
+    const clone = value => JSON.parse(JSON.stringify(value));
+
+    function createMapStore(provider = () => globalThis.localStorage) {
+        function key(gameId) {
+            if (!/^[a-z0-9_-]{1,64}$/.test(gameId || '')) {
+                throw Error('A stable game ID is required.');
+            }
+            return 'game-development-wiki:map-versions:v1:' + gameId;
+        }
+        function read(gameId) {
+            const raw = provider().getItem(key(gameId));
+            if (raw === null) {
+                return { schema: 1, enabled: false, records: [], selections: [] };
+            }
+            const state = JSON.parse(raw);
+            if (state?.schema !== 1 || typeof state.enabled !== 'boolean' ||
+                !Array.isArray(state.records) || !Array.isArray(state.selections) ||
+                state.records.some(r => !r || typeof r.mapId !== 'string' ||
+                    typeof r.version !== 'string' || typeof r.format !== 'string' || !Object.hasOwn(r, 'data')) ||
+                state.selections.some(s => !s || typeof s.mapId !== 'string' || typeof s.version !== 'string')) {
+                throw Error('Invalid map version storage.');
+            }
+            return state;
+        }
+        function write(gameId, state) {
+            provider().setItem(key(gameId), JSON.stringify(state));
+        }
+        function find(state, mapId, version) {
+            return state.records.find(r => r.mapId === mapId && r.version === version);
+        }
+        return Object.freeze({
+            list(gameId, mapId) {
+                return read(gameId).records.filter(r => r.mapId === mapId);
+            },
+            get(gameId, mapId, version) {
+                return find(read(gameId), mapId, version) || null;
+            },
+            save(gameId, mapId, version, format, data, { replace = false } = {}) {
+                version = version.trim();
+                if (!version || version.length > 64 || !mapId || !format || data == null) {
+                    throw Error('Enter a version name (1–64 characters) and valid map data.');
+                }
+                const state = read(gameId);
+                const existing = find(state, mapId, version);
+                if (existing && !replace) {
+                    throw Error('Version already exists. Choose another name or Update.');
+                }
+                if (!existing && replace) {
+                    throw Error('Version no longer exists.');
+                }
+                const record = { mapId, version, format, data: clone(data), updatedAt: Date.now() };
+                if (existing) {
+                    state.records[state.records.indexOf(existing)] = record;
+                } else {
+                    state.records.push(record);
+                }
+                write(gameId, state);
+                return record;
+            },
+            remove(gameId, mapId, version) {
+                const state = read(gameId);
+                if (!find(state, mapId, version)) {
+                    throw Error('Version no longer exists.');
+                }
+                state.records = state.records.filter(r => r.mapId !== mapId || r.version !== version);
+                state.selections = state.selections.filter(s => s.mapId !== mapId || s.version !== version);
+                write(gameId, state);
+            },
+            settings(gameId) {
+                const { enabled, selections } = read(gameId);
+                return { enabled, selections };
+            },
+            configure(gameId, enabled, selections) {
+                const state = read(gameId);
+                const chosen = [];
+                for (const { mapId, version } of selections) {
+                    if (!find(state, mapId, version) || chosen.some(s => s.mapId === mapId)) {
+                        throw Error('Invalid or duplicate map selection: ' + mapId);
+                    }
+                    chosen.push({ mapId, version });
+                }
+                state.enabled = Boolean(enabled);
+                state.selections = chosen;
+                write(gameId, state);
+            },
+        });
+    }
+
+    const mapVersions = createMapStore();
+
+    function resolveMaps(gameId, descriptors, store) {
+        const result = { enabled: false, maps: Object.create(null), versions: Object.create(null), warnings: [] };
+        for (const [id, descriptor] of Object.entries(descriptors)) {
+            result.maps[id] = clone(descriptor.data);
+        }
+        try {
+            const settings = store.settings(gameId);
+            result.enabled = settings.enabled;
+            if (!settings.enabled) {
+                return result;
+            }
+            for (const { mapId, version } of settings.selections) {
+                if (!Object.hasOwn(descriptors, mapId)) {
+                    continue;
+                }
+                const descriptor = descriptors[mapId];
+                try {
+                    const record = store.get(gameId, mapId, version);
+                    if (!record || record.format !== descriptor.format) {
+                        throw Error('Missing or incompatible version.');
+                    }
+                    const data = clone(record.data);
+                    if (descriptor.validate && descriptor.validate(data) === false) {
+                        throw Error('Invalid map data.');
+                    }
+                    result.maps[mapId] = data;
+                    result.versions[mapId] = version;
+                } catch (error) {
+                    result.warnings.push(mapId + ': ' + error.message + ' Using original.');
+                }
+            }
+        } catch (error) {
+            result.warnings.push('Map versions unavailable: ' + error.message);
+        }
+        return result;
+    }
+
+    function exampleMapDescriptor(map) {
+        const field = Array.isArray(map.layers) ? 'layers' : 'tiles';
+        const data = { [field]: clone(map[field]) };
+        const layers = field === 'layers' ? data.layers : [data.tiles];
+        return {
+            name: 'Main map',
+            format: 'mozilla-tiles-v1',
+            data,
+            editable: true,
+            validate(candidate) {
+                if (!candidate || Object.keys(candidate).length !== 1 || !Array.isArray(candidate[field])) {
+                    return false;
+                }
+                const values = field === 'layers' ? candidate.layers : [candidate.tiles];
+                return values.length === layers.length && values.every((layer, i) =>
+                    Array.isArray(layer) && layer.length === layers[i].length &&
+                    layer.every(tile => Number.isInteger(tile) && tile >= 0 && tile <= 5));
+            },
+        };
+    }
+
+    function addDebugSettings(container, gameId, descriptors, session, onApply, store) {
+        const panel = document.createElement('details');
+        panel.className = 'cw-debug-settings';
+        function make(tag, parent, text) {
+            const node = document.createElement(tag);
+            if (text !== undefined) {
+                node.textContent = text;
+            }
+            parent.append(node);
+            return node;
+        }
+        make('summary', panel, 'Console settings · ' + gameId + (session.enabled ? ' (debug on)' : ''));
+        const status = document.createElement('p');
+        status.setAttribute('role', 'status');
+        const message = text => { status.textContent = text; };
+        function action(parent, text, fn) {
+            const button = make('button', parent, text);
+            button.type = 'button';
+            button.addEventListener('click', () => {
+                try {
+                    fn();
+                } catch (error) {
+                    message(error.message);
+                }
+            });
+        }
+        const enabledLabel = make('label', panel);
+        const enabled = make('input', enabledLabel);
+        enabled.type = 'checkbox';
+        enabledLabel.append(' Enable debug map versions');
+        const choices = [];
+        let config;
+        try {
+            config = store.settings(gameId);
+        } catch (error) {
+            config = { enabled: false, selections: [] };
+            message(error.message);
+        }
+        enabled.checked = config.enabled;
+        for (const [mapId, descriptor] of Object.entries(descriptors)) {
+            const row = make('div', panel);
+            row.className = 'cw-debug-map';
+            const label = make('label', row, descriptor.name || mapId);
+            const select = make('select', label);
+            const wanted = config.selections.find(s => s.mapId === mapId)?.version || '';
+            function refresh(preferred) {
+                select.replaceChildren();
+                make('option', select, 'Original').value = '';
+                for (const record of store.list(gameId, mapId)) {
+                    if (record.format === descriptor.format) {
+                        make('option', select, record.version).value = record.version;
+                    }
+                }
+                select.value = preferred;
+                if (select.selectedIndex < 0) {
+                    select.value = '';
+                }
+            }
+            try {
+                refresh(wanted);
+            } catch (error) {
+                message(error.message);
+            }
+            choices.push({ mapId, select });
+            if (descriptor.editable) {
+                const editor = make('details', row);
+                make('summary', editor, 'Edit map JSON');
+                const name = make('input', editor);
+                name.type = 'text';
+                name.maxLength = 64;
+                name.placeholder = 'New version name';
+                name.setAttribute('aria-label', 'New version name');
+                const data = make('textarea', editor);
+                data.rows = 7;
+                data.setAttribute('aria-label', 'Map JSON');
+                function loadData() {
+                    const record = select.value ? store.get(gameId, mapId, select.value) : null;
+                    data.value = JSON.stringify(record?.data ?? descriptor.data, null, 2);
+                }
+                function save(version, replace) {
+                    const value = JSON.parse(data.value);
+                    if (descriptor.validate && descriptor.validate(value) === false) {
+                        throw Error('Invalid map JSON.');
+                    }
+                    const record = store.save(gameId, mapId, version, descriptor.format, value, { replace });
+                    refresh(record.version);
+                    loadData();
+                    message('Version saved. Apply settings to play it.');
+                }
+                try {
+                    loadData();
+                } catch (error) {
+                    message(error.message);
+                }
+                select.addEventListener('change', () => {
+                    try {
+                        loadData();
+                    } catch (error) {
+                        message(error.message);
+                    }
+                });
+                action(editor, 'Save as new', () => save(name.value, false));
+                action(editor, 'Update selected', () => {
+                    if (select.value && window.confirm('Overwrite this saved version?')) {
+                        save(select.value, true);
+                    }
+                });
+                action(editor, 'Delete selected', () => {
+                    if (select.value && window.confirm('Delete this saved version?')) {
+                        store.remove(gameId, mapId, select.value);
+                        refresh('');
+                        loadData();
+                        message('Version deleted.');
+                    }
+                });
+            }
+        }
+        if (!choices.length) {
+            enabled.disabled = true;
+            make('p', panel, 'This game has no registered editable maps.');
+        } else {
+            action(panel, 'Apply & restart', () => {
+                if (!window.confirm('Restart? Unsaved gameplay progress will be lost.')) {
+                    return;
+                }
+                const selections = choices.filter(c => c.select.value).map(c => ({
+                    mapId: c.mapId,
+                    version: c.select.value,
+                }));
+                store.configure(gameId, enabled.checked, selections);
+                if (onApply) {
+                    onApply();
+                } else {
+                    window.location.reload();
+                }
+            });
+        }
+        if (session.warnings.length) {
+            message(session.warnings.join(' '));
+            panel.open = true;
+        } else if (session.enabled) {
+            const versions = Object.entries(session.versions).map(([id, version]) => id + ': ' + version);
+            message(versions.length ? 'Loaded: ' + versions.join(', ') : 'Debug on; using original maps.');
+        }
+        panel.append(status);
+        container.append(panel);
+        return panel;
+    }
+
     let activeShell = null;
     function mount(game, options = {}) {
         if (!game || typeof game.start !== 'function') {
             throw new TypeError('ConsoleWrapper.mount requires a game with start({ canvas, input })');
         }
         const container = options.container || document.body;
+        const gameId = game.id || options.gameId;
+        const descriptors = game.debugMaps || {};
+        const debug = options.debugSession || (gameId ? resolveMaps(gameId, descriptors, mapVersions) : {
+            enabled: false, maps: {}, versions: {}, warnings: [],
+        });
+        let settingsPanel;
         const width = options.width ?? game.width ?? 160;
         const height = options.height ?? game.height ?? 144;
         if (!Number.isInteger(width) || width < 1 ||
@@ -201,18 +504,31 @@
                     game.stop?.();
                 } finally {
                     shell.remove();
+                    settingsPanel?.remove();
                 }
             }
         }
 
         // The console owns the canvas and the input; the game owns its loop.
         try {
-            game.start({ canvas, input });
+            if (gameId) {
+                settingsPanel = addDebugSettings(container, gameId, descriptors, debug, options.onDebugApply, mapVersions);
+            }
+            game.start({ canvas, input, debug });
         } catch (error) {
             destroy();
             throw error;
         }
-        return { canvas, input, reset, destroy };
+        return { canvas, input, debug, reset, destroy };
     }
-    window.ConsoleWrapper = { mount };
+    globalThis.ConsoleWrapper = {
+        mount,
+        mapVersions,
+        createMapStore,
+        resolveMaps: (gameId, descriptors, store = mapVersions) => resolveMaps(gameId, descriptors, store),
+        exampleMapDescriptor,
+    };
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = globalThis.ConsoleWrapper;
+    }
 }());

@@ -40,27 +40,71 @@ export function mount(container) {
     file.accept = '.json,application/json';
     file.setAttribute('aria-label', 'Import game project');
     container.append('Import game project: ', file, status, host);
-    let active = mountProject(host, defaultProject);
-    file.onchange = async() => {
+    let sourceProject = defaultProject;
+    let active;
+    function restart() {
+        active?.destroy();
+        host.replaceChildren();
+        active = mountProject(host, sourceProject, { onDebugApply: restart });
+    }
+    restart();
+    file.onchange = async () => {
         try {
-            const p = await readProject(file.files[0]);
-            active?.stop?.();
-            host.replaceChildren();
-            active = mountProject(host, p);
-            status.textContent = 'Loaded ' + p.scenario.title;
+            sourceProject = await readProject(file.files[0]);
+            restart();
+            status.textContent = 'Loaded ' + sourceProject.scenario.title;
         } catch (e) {
             status.textContent = e.message;
         }
     };
     return {
         stop() {
-            active?.stop?.();
+            active?.destroy();
         }
     };
 }
-export function mountProject(container, project) {
-    const definition = compileProject(project), presentation = project.presentation, tileImages = loadTileImages(definition.tileset, import.meta.url);
-    const game = new TileRPG(definition), store = new RPGSaveStore(project.id === 'willowbrook' ? 'willowbrook': 'project-' + project.id);
+export function mountProject(container, original, options = {}) {
+    const debugMaps = Object.fromEntries(Object.entries(original.world.maps).map(([id, map]) => [id, {
+        name: map.name,
+        format: 'willowbrook-map-v1',
+        data: map,
+        validate(data) {
+            const candidate = structuredClone(original);
+            candidate.world.maps[id] = data;
+            compileProject(candidate);
+            return true;
+        },
+    }]));
+    const debugSession = ConsoleWrapper.resolveMaps(original.id, debugMaps);
+    let project = structuredClone(original);
+    project.world.maps = debugSession.maps;
+    let definition;
+    try {
+        definition = compileProject(project);
+    } catch (error) {
+        project = structuredClone(original);
+        definition = compileProject(project);
+        debugSession.maps = structuredClone(original.world.maps);
+        debugSession.versions = {};
+        debugSession.warnings.push('Combined map versions are invalid; using original maps.');
+    }
+    const presentation = project.presentation;
+    const tileImages = loadTileImages(definition.tileset, import.meta.url);
+    const game = new TileRPG(definition);
+    const saveId = project.id === 'willowbrook' ? 'willowbrook' : 'project-' + project.id;
+    // Experimental runs never read or overwrite normal story saves.
+    const temporary = new Map();
+    const debugStorage = {
+        getItem(key) {
+            return temporary.get(key) ?? null;
+        },
+        setItem(key, value) {
+            temporary.set(key, value);
+        },
+    };
+    const store = debugSession.enabled ?
+        new RPGSaveStore(saveId + '-debug', () => debugStorage) :
+        new RPGSaveStore(saveId);
     let mapOpen = false, bagCursor = 0;
     let journalPage = 'home', journalCursor = 0, journalQuest = null, journalReplay = null, journalLine = 0;
     let menu = 'title', menuCursor = 0, menuNote = '', slot = store.read(game), confirmAction = null;
@@ -571,6 +615,8 @@ export function mountProject(container, project) {
         frame = requestAnimationFrame(loop);
     }
     return ConsoleWrapper.mount({
+        id: original.id,
+        debugMaps,
         title: definition.title,
         width: SCREEN_WIDTH,
         height: SCREEN_HEIGHT,
@@ -594,6 +640,8 @@ export function mountProject(container, project) {
             debug.remove();
         }
     }, {
-        container
+        container,
+        debugSession,
+        onDebugApply: options.onDebugApply,
     });
 }

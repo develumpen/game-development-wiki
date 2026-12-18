@@ -14,7 +14,16 @@
         Game.width = 512;
         Game.height = 512;
         Game.title = document.title;
-        Game.start = function ({ canvas, input }) {
+        // Standalone and embedded forms share the same stable example ID.
+        const route = window.location.pathname.split('/').filter(Boolean);
+        Game.id = 'example-' + route.slice(-2).join('-').replace(/\.html$/, '');
+        if (typeof map !== 'undefined') {
+            Game.debugMaps = { main: ConsoleWrapper.exampleMapDescriptor(map) };
+        }
+        Game.start = function ({ canvas, input, debug }) {
+            if (debug.maps.main) {
+                Object.assign(map, debug.maps.main);
+            }
             running = true;
             Keyboard.isDown = function (keyCode) {
                 return Object.hasOwn(actions, keyCode)

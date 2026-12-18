@@ -105,3 +105,32 @@ The module must export a `mount(container)` function that calls `ConsoleWrapper.
 The [adapter]({{ '/examples/console-wrapper/mozilla-adapter.js' | relative_url }}) adds the console interface to the original Mozilla Game object, routes its numeric keyboard queries to the injected input, and starts it on the generated canvas. The original tilemap scripts and assets are untouched. A/B/Select/Start have no gameplay actions in the five existing tilemap studies, but all eight are demonstrated in the input example above.
 
 Pointer capture preserves a held button until release or cancellation, and focus loss clears held actions. The console changes only the canvas display size, not its drawing resolution. The game remains responsible for its loop, including cleanup when stopped.
+
+## Debug map versions
+
+Give every game a stable `id` and register its JSON map data in `debugMaps`. Each descriptor declares a display name, format, default data and optional validation function. The wrapper supplies a detached map snapshot in `start({ canvas, input, debug })`. A game decides how to inject that data into its own engine.
+
+```js
+const game = {
+    id: 'example-my-game',
+    debugMaps: {
+        town: {
+            name: 'Town',
+            format: 'my-map-v1',
+            data: originalTown,
+            validate: validateTown,
+            editable: true // Optional JSON editing in Console settings.
+        }
+    },
+    start({ canvas, input, debug }) {
+        const town = debug.maps.town;
+        // Start the engine with the chosen map.
+    }
+};
+```
+
+`ConsoleWrapper.mapVersions` is a shared local-storage repository. Its methods are `list(gameId, mapId)`, `get(gameId, mapId, version)`, `save(gameId, mapId, version, format, data, { replace })`, `remove(gameId, mapId, version)`, `settings(gameId)` and `configure(gameId, enabled, selections)`. A selection is an object with `mapId` and `version`. Saves replace only the named map version, not game progress.
+
+Console settings selects one version per registered map and restarts the game. Debug is off by default; absent, incompatible or invalid versions fall back to the original with a diagnostic. Games that compile their maps before mounting can call `ConsoleWrapper.resolveMaps(id, descriptors)` and pass its result as the wrapper's `debugSession` option. Willowbrook uses that path and keeps normal gameplay saves separate from debug play. Map versions are local to the current browser and site origin.
+
+The tilemap examples support editable JSON for their existing tile arrays. [Willowbrook Collision Lab]({{ '/topics/collision-lab/' | relative_url }}) provides a visual editor for RPG collision maps.

@@ -21,6 +21,18 @@ export function moveCollision(map, tileset, source, target, protectedCells, isBl
     return true;
 }
 
+export function setCollision(map, tileset, cell, blocked, protectedCells, isBlocked) {
+    if (!cell || !map.tiles[cell.y]?.[cell.x] ||
+        isBlocked(map, tileset, cell.x, cell.y) === blocked ||
+        (blocked && protectedCells.has(cell.x + ',' + cell.y))) {
+        return false;
+    }
+    map.layers ??= {};
+    map.layers.collision ??= map.tiles.map(row => Array.from(row, () => null));
+    map.layers.collision[cell.y][cell.x] = blocked;
+    return true;
+}
+
 function protectedPositions(project, mapId) {
     const cells = new Set();
     const add = (x, y) => cells.add(x + ',' + y);
@@ -97,6 +109,15 @@ async function mount(root) {
     const pan = root.querySelector('[data-pan]');
     const reset = root.querySelector('[data-reset]');
     const download = root.querySelector('[data-download]');
+    const tool = root.querySelector('[data-tool]');
+    const versionSelect = root.querySelector('[data-version]');
+    const versionName = root.querySelector('[data-version-name]');
+    const versionStatus = root.querySelector('[data-version-status]');
+    const saveNew = root.querySelector('[data-save-new]');
+    const updateVersion = root.querySelector('[data-update-version]');
+    const deleteVersion = root.querySelector('[data-delete-version]');
+    const store = ConsoleWrapper.mapVersions;
+    const format = 'willowbrook-map-v1';
 
     const projectURL = new URL('./project.json', import.meta.url);
     const response = await fetch(projectURL, { cache: 'no-cache' });
@@ -122,6 +143,8 @@ async function mount(root) {
     let map = definition.maps[mapId];
     let protectedCells = protectedPositions(project, mapId);
     let drag = null;
+    const selectedVersions = new Map();
+    const dirtyMaps = new Set();
 
     for (const [id, entry] of Object.entries(definition.maps)) {
         const option = document.createElement('option');
@@ -198,6 +221,53 @@ async function mount(root) {
         draw();
     }
 
+    function refreshVersions() {
+        const chosen = selectedVersions.get(mapId) || '';
+        versionSelect.replaceChildren();
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'Original / new draft';
+        versionSelect.append(option);
+        for (const record of store.list(project.id, mapId)) {
+            if (record.format !== format) {
+                continue;
+            }
+            const entry = document.createElement('option');
+            entry.value = record.version;
+            entry.textContent = record.version;
+            versionSelect.append(entry);
+        }
+        versionSelect.value = chosen;
+        if (versionSelect.selectedIndex < 0) {
+            versionSelect.value = '';
+            selectedVersions.delete(mapId);
+        }
+        const active = store.settings(project.id);
+        const activeVersion = active.selections.find(s => s.mapId === mapId)?.version;
+        versionStatus.textContent = (dirtyMaps.has(mapId) ? 'Unsaved changes. ' : '') +
+            (active.enabled && activeVersion ? 'Game debug version: ' + activeVersion : 'Game uses original map.');
+        updateVersion.disabled = deleteVersion.disabled = !versionSelect.value;
+    }
+
+    function safeVersionAction(action) {
+        try {
+            action();
+        } catch (error) {
+            versionStatus.textContent = error.message;
+        }
+    }
+
+    function markDirty() {
+        dirtyMaps.add(mapId);
+        safeVersionAction(refreshVersions);
+    }
+
+    function validateMap(candidate) {
+        const checked = structuredClone(project);
+        checked.world.maps[mapId] = structuredClone(candidate);
+        compileProject(checked);
+    }
+
     function showMap() {
         cancelDrag();
         mapId = select.value;
@@ -217,7 +287,8 @@ async function mount(root) {
         viewport.scrollLeft = 0;
         viewport.scrollTop = 0;
         draw();
-        status.textContent = map.name + ': drag a red collision tile to an empty cell.';
+        status.textContent = map.name + ': choose Move, Add or Remove.';
+        safeVersionAction(refreshVersions);
     }
 
     function point(event) {
@@ -236,10 +307,25 @@ async function mount(root) {
             return;
         }
         const source = point(event);
-        if (!source || !blockedTile(map, tileset, source.x, source.y)) {
+        if (!source) {
             return;
         }
         event.preventDefault();
+        if (tool.value !== 'move') {
+            const changed = setCollision(map, tileset, source, tool.value === 'add', protectedCells, blockedTile);
+            if (changed) {
+                markDirty();
+                draw();
+                status.textContent = (tool.value === 'add' ? 'Added' : 'Removed') +
+                    ' collision at (' + source.x + ', ' + source.y + ').';
+            } else {
+                status.textContent = 'No change: this tile is already in that state or is protected.';
+            }
+            return;
+        }
+        if (!blockedTile(map, tileset, source.x, source.y)) {
+            return;
+        }
         canvas.setPointerCapture(event.pointerId);
         drag = { source, target: source, pointerId: event.pointerId };
         draw();
@@ -260,6 +346,7 @@ async function mount(root) {
         const moved = moveCollision(map, tileset, source, target, protectedCells, blockedTile);
         cancelDrag();
         if (moved) {
+            markDirty();
             status.textContent = 'Moved (' + source.x + ', ' + source.y + ') to (' +
                 target.x + ', ' + target.y + ').';
         } else {
@@ -286,6 +373,69 @@ async function mount(root) {
     });
 
     select.addEventListener('change', showMap);
+    tool.addEventListener('change', () => {
+        cancelDrag();
+        status.textContent = tool.value === 'move' ? 'Drag red boxes to move them.' :
+            tool.value === 'add' ? 'Tap a walkable cell to add collision.' : 'Tap a red cell to remove collision.';
+    });
+    versionSelect.addEventListener('change', () => safeVersionAction(() => {
+        const previous = selectedVersions.get(mapId) || '';
+        const next = versionSelect.value;
+        if (dirtyMaps.has(mapId) && !window.confirm('Discard unsaved changes to this map?')) {
+            versionSelect.value = previous;
+            return;
+        }
+        let candidate;
+        try {
+            const record = next ? store.get(project.id, mapId, next) : null;
+            if (next && (!record || record.format !== format)) {
+                throw Error('Saved map version is unavailable.');
+            }
+            candidate = structuredClone(record?.data ?? original.world.maps[mapId]);
+            validateMap(candidate);
+        } catch (error) {
+            versionSelect.value = previous;
+            throw error;
+        }
+        cancelDrag();
+        definition.maps[mapId] = candidate;
+        selectedVersions.set(mapId, next);
+        dirtyMaps.delete(mapId);
+        showMap();
+        status.textContent = next ? 'Loaded ' + next + '.' : 'Loaded original map.';
+    }));
+    function saveVersion(name, replace) {
+        validateMap(map);
+        const record = store.save(project.id, mapId, name, format, map, { replace });
+        selectedVersions.set(mapId, record.version);
+        dirtyMaps.delete(mapId);
+        versionName.value = '';
+        refreshVersions();
+        status.textContent = 'Saved ' + record.version + '. Select it in the game console settings.';
+    }
+    saveNew.addEventListener('click', () => safeVersionAction(() => saveVersion(versionName.value, false)));
+    updateVersion.addEventListener('click', () => safeVersionAction(() => {
+        const version = selectedVersions.get(mapId);
+        if (version && window.confirm('Overwrite saved version "' + version + '"?')) {
+            saveVersion(version, true);
+        }
+    }));
+    deleteVersion.addEventListener('click', () => safeVersionAction(() => {
+        const version = selectedVersions.get(mapId);
+        if (!version || !window.confirm('Delete saved version "' + version + '"?')) {
+            return;
+        }
+        store.remove(project.id, mapId, version);
+        selectedVersions.delete(mapId);
+        markDirty();
+        status.textContent = 'Deleted saved version. Current map remains an unsaved draft.';
+    }));
+    window.addEventListener('beforeunload', event => {
+        if (dirtyMaps.size) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
     zoom.addEventListener('change', () => {
         cancelDrag();
         fitCanvas();
@@ -310,6 +460,7 @@ async function mount(root) {
         } else if (map.layers) {
             delete map.layers.collision;
         }
+        markDirty();
         draw();
         status.textContent = 'Restored original collision for ' + map.name + '.';
     });
@@ -343,6 +494,7 @@ async function mount(root) {
     for (const control of root.querySelectorAll('button, select, input')) {
         control.disabled = false;
     }
+    updateVersion.disabled = deleteVersion.disabled = !versionSelect.value;
 }
 
 const root = document.querySelector('[data-collision-lab]');

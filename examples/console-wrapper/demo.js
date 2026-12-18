@@ -1,6 +1,7 @@
 /* A small game using the same interface as all future wiki examples. */
 export function mount(container) {
 const game = {
+    id: 'example-input-playground',
     width: 480,
     height: 480,
     displayWidth: 512,

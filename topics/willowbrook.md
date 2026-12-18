@@ -21,7 +21,7 @@ The shared engine handles movement, collision, quests, inventory, combat and sav
 
 ## Map experiments
 
-[Collision Lab]({{ '/topics/collision-lab/' | relative_url }}): drag terrain collision boxes on the actual game maps and export an experimental project.
+[Collision Lab]({{ '/topics/collision-lab/' | relative_url }}): move, add and remove collision boxes on actual game maps, save named versions locally, and select them in Console settings with debug mode enabled. Apply & restart starts a fresh experimental session; ordinary gameplay saves are untouched.
 
 ## Rendering performance
 

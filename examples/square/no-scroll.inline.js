@@ -169,8 +169,13 @@ Game.render = function () {
 const actions={37:'left',38:'up',39:'right',40:'down'};
 let running=false, frame;
 Keyboard.listenForEvents=function(){};
+Game.id = 'example-square-no-scroll';
+Game.debugMaps = { main: ConsoleWrapper.exampleMapDescriptor(map) };
 Game.width=512; Game.height=512;
-Game.start=function({canvas,input}){running=true; Keyboard.isDown=key=>input.isDown(actions[key]); this.ctx=canvas.getContext('2d'); this.ctx.imageSmoothingEnabled=false; Promise.all(this.load()).then(()=>{if(!running)return; this.init(); let previous=performance.now(); const tick=now=>{if(!running)return; const dt=Math.min((now-previous)/1000,.25);previous=now;this.ctx.clearRect(0,0,512,512);this.update(dt);this.render();frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);}).catch(error=>{console.error(error);container.append(document.createTextNode('Unable to load game assets.'));});};
+Game.start=function({canvas,input,debug}){
+    // Only data is injected; the example retains its original map methods.
+    Object.assign(map, debug.maps.main);
+    running=true; Keyboard.isDown=key=>input.isDown(actions[key]); this.ctx=canvas.getContext('2d'); this.ctx.imageSmoothingEnabled=false; Promise.all(this.load()).then(()=>{if(!running)return; this.init(); let previous=performance.now(); const tick=now=>{if(!running)return; const dt=Math.min((now-previous)/1000,.25);previous=now;this.ctx.clearRect(0,0,512,512);this.update(dt);this.render();frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);}).catch(error=>{console.error(error);container.append(document.createTextNode('Unable to load game assets.'));});};
 Game.stop=function(){running=false;cancelAnimationFrame(frame);};
 return ConsoleWrapper.mount(Game,{container});
 }

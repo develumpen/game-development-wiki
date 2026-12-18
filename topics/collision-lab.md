@@ -9,7 +9,7 @@ Collision determines where a player can walk independently of the map artwork. T
 
 ## Experiment
 
-Choose a map and drag a red square onto a walkable cell with your mouse or finger. The original cell becomes walkable and the destination becomes blocked. Green previews indicate valid destinations; occupied collision cells, gates and the player spawn cannot receive a new block. The boxes snap to the game's tile grid.
+Choose a map and a tool: **Move** drags a red square onto a walkable cell, **Add** creates a collision tile with a tap or click, and **Remove** clears an existing tile. Moving a tile makes the original cell walkable and the destination blocked. Green previews indicate valid destinations; occupied collision cells, gates and the player spawn cannot receive a new block. The boxes snap to the game's tile grid.
 
 On a phone, choose a larger zoom to make the tiles easier to grab. Enable **Pan map** to scroll around at that zoom, then disable it to drag boxes again. Turn off **Show collision** to inspect the artwork without the overlay.
 
@@ -17,6 +17,13 @@ On a phone, choose a larger zoom to make the tiles easier to grab. Enable **Pan 
 <div class="collision-lab" data-collision-lab>
     <div class="collision-toolbar">
         <label>Map <select data-map disabled aria-label="Map"></select></label>
+        <label>Tool
+            <select data-tool disabled>
+                <option value="move">Move</option>
+                <option value="add">Add</option>
+                <option value="remove">Remove</option>
+            </select>
+        </label>
         <label>Zoom
             <select data-zoom disabled>
                 <option value="fit">Fit width</option>
@@ -28,6 +35,14 @@ On a phone, choose a larger zoom to make the tiles easier to grab. Enable **Pan 
         <label><input type="checkbox" data-overlay checked disabled> Show collision</label>
         <label><input type="checkbox" data-pan disabled> Pan map</label>
     </div>
+    <div class="collision-toolbar">
+        <label>Saved version <select data-version disabled></select></label>
+        <label>New name <input data-version-name type="text" maxlength="64" placeholder="e.g. Open forest" disabled></label>
+        <button type="button" data-save-new disabled>Save as new</button>
+        <button type="button" data-update-version disabled>Update selected</button>
+        <button type="button" data-delete-version disabled>Delete selected</button>
+    </div>
+    <p data-version-status role="status"></p>
     <div class="collision-viewport" data-viewport>
         <canvas aria-label="Map with draggable terrain collision tiles"></canvas>
     </div>
@@ -41,6 +56,10 @@ On a phone, choose a larger zoom to make the tiles easier to grab. Enable **Pan 
 
 ## Test the results
 
-Edits stay in memory until you reload the page. Switch between maps without losing changes, or reset the selected map to its original collision. Export the edited project and import it on the [Willowbrook game page]({{ '/topics/willowbrook/' | relative_url }}) to try walking through the changed terrain. The exported project uses a separate save ID to protect the original game's saves.
+Use **Save as new** to create a named version of the current map. Select a saved version to load it, then use **Update selected** to overwrite it or **Delete selected** to remove it. Unsaved drafts stay in memory when switching maps; save each draft before reloading.
+
+Versions are stored in this browser's local storage under the game ID, map ID and version name. On the [Willowbrook game page]({{ '/topics/willowbrook/' | relative_url }}), open **Console settings**, enable debug map versions, choose a version for each map and apply to restart. Original maps are always available. Debug play uses temporary game saves, separate from ordinary story saves. Deleting an active version clears its selection for the next restart.
+
+Local storage does not sync between devices. Export the edited project to make a portable copy or import it into the RPG player. The export uses a separate save ID.
 
 The engine represents terrain collision as one boolean override per tile. Moving a box writes a walkable override at the source and a blocked override at the destination. Characters and their separate movement collisions are not editable here; sprites are shown at their initial positions instead of running the game simulation. See [RPG Game Editor]({{ '/topics/rpg-editor/' | relative_url }}) for broader map editing.

@@ -49,3 +49,49 @@
     .cw-face { gap: 6px; }
     .cw-face .cw-button { width: 44px; height: 44px; }
 }
+
+/* Settings remain outside the non-selectable handheld shell. */
+.cw-debug-settings {
+    box-sizing: border-box;
+    max-width: 544px;
+    margin: 12px auto;
+    padding: 10px;
+    border: 1px solid #b9b5b0;
+    border-radius: 8px;
+    font: 14px/1.5 system-ui, sans-serif;
+}
+.cw-debug-settings summary {
+    cursor: pointer;
+}
+.cw-debug-settings label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+.cw-debug-settings select,
+.cw-debug-settings input,
+.cw-debug-settings button {
+    min-height: 44px;
+    max-width: 100%;
+    font: inherit;
+}
+.cw-debug-settings input[type="checkbox"] {
+    min-height: 24px;
+    width: 24px;
+}
+.cw-debug-settings textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 8px 0;
+    font: 13px/1.4 monospace;
+}
+.cw-debug-settings button {
+    margin: 4px 8px 4px 0;
+}
+.cw-debug-map {
+    border-bottom: 1px solid #b9b5b0;
+    padding-bottom: 8px;
+}
