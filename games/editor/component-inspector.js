@@ -43,7 +43,7 @@ export function componentInspector({parent,record,project,commit}){
         const panel=group(parent,definition.label);
         definition.render({parent:panel,value,project,commit});
         button(panel,'Remove component',()=>{
-            if(confirm('Remove '+definition.label+'?'))commit(()=>delete value[key]);
+            if(confirm('Remove '+definition.label+'?'))commit(()=>{value.kind ||= record.category || (/^chest$/i.test(value.sprite||'')?'object':value.sprite?'character':'object');delete value[key];});
         });
     }
     const missing=[...componentEditors].filter(([key])=>!Object.hasOwn(value,key));
