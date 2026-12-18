@@ -2,55 +2,79 @@ import {createElement as el,createButton as button} from './ui.js';
 import {group,control,number} from './resource-controls.js';
 import {dialogueEditor} from './dialogue-editor.js';
 import {blockedTile} from '../engine/world.js';
+import {Component} from '../engine/scene-ecs.js';
 
-export const componentEditors=new Map([
-    ['sprite',{
-        label:'Sprite',create:()=> 'npc',
-        render({parent,value,project,commit}){
-            const ids=[...new Set([value.sprite,...Object.keys(project.presentation.animations||{})])];
-            control(parent,'Animation',value.sprite,next=>commit(()=>value.sprite=next),{options:ids.map(id=>[id,id])});
+export const componentEditors = new Map([
+    [Component.sprite,{
+        label:'Sprite',create:()=>({id:'npc'}),
+        render({parent,data,project,update}){
+            const ids = [...new Set([data.id,...Object.keys(project.presentation.animations||{})])];
+            control(parent,'Animation',data.id,id=>update({id}),{options:ids.map(id=>[id,id])});
         }
     }],
-    ['wander',{
+    [Component.wander,{
         label:'Wandering',create:()=>({radius:1,speed:1}),
-        render({parent,value,commit}){
-            number(parent,'Radius',value.wander.radius,next=>commit(()=>value.wander.radius=next),1);
-            number(parent,'Speed',value.wander.speed,next=>commit(()=>value.wander.speed=next),0.1,0.1);
+        render({parent,data,update}){
+            number(parent,'Radius',data.radius,radius=>update({...data,radius}),1);
+            number(parent,'Speed',data.speed,speed=>update({...data,speed}),0.1,0.1);
         }
     }],
-    ['nodes',{
+    [Component.dialogue,{
         label:'Dialogue',create:()=>[{lines:['Hello.'],effects:[]}],
-        render:dialogueEditor
+        render({parent,data,project,update}){
+            const draft = {nodes:structuredClone(data)};
+            dialogueEditor({parent,value:draft,project,commit:action=>{
+                action();
+                update(draft.nodes);
+            }});
+        }
     }]
 ]);
 
 export function componentInspector({parent,record,project,commit}){
-    const value=record.value;
-    const map=Object.values(project.world.maps).find(m=>m.events.includes(value));
-    const position=group(parent,'Position','Required component');
+    const components = record.components;
+    const current = components.get(Component.position);
+    const map = project.world.maps[current.mapId];
+    const position = group(parent,'Position','Required component');
     function move(x,y){
-        if(!map||blockedTile(map,project.tilesets,x,y)||map.events.some(e=>e!==value&&e.x===x&&e.y===y)){
-            alert('Choose an unoccupied walkable cell.');return;
+        if(!Number.isInteger(x)||!Number.isInteger(y)||!map||
+            blockedTile(map,project.tilesets,x,y)||
+            map.events.some(e=>e.entityId!==record.id&&e.x===x&&e.y===y)){
+            alert('Choose an unoccupied walkable cell.');
+            return;
         }
-        const spawn=project.scenario.spawn;
-        if(project.world.maps[spawn.map]===map&&spawn.x===x&&spawn.y===y){alert('Cell is reserved for the player.');return;}
-        commit(()=>{value.x=x;value.y=y;});
+        const spawn = project.scenario.spawn;
+        if(spawn.map===current.mapId&&spawn.x===x&&spawn.y===y){
+            alert('Cell is reserved for the player.');
+            return;
+        }
+        commit(()=>components.move(x,y));
     }
-    number(position,'X',value.x,x=>move(x,value.y));
-    number(position,'Y',value.y,y=>move(value.x,y));
-    for(const [key,definition] of componentEditors){
-        if(!Object.hasOwn(value,key))continue;
-        const panel=group(parent,definition.label);
-        definition.render({parent:panel,value,project,commit});
+    number(position,'X',current.x,x=>move(x,current.y));
+    number(position,'Y',current.y,y=>move(current.x,y));
+    for(const [type,definition] of componentEditors){
+        if(!components.has(type)){
+            continue;
+        }
+        const panel = group(parent,definition.label);
+        definition.render({parent:panel,data:components.get(type),project,
+            update:data=>commit(()=>components.set(type,data))});
         button(panel,'Remove component',()=>{
-            if(confirm('Remove '+definition.label+'?'))commit(()=>{value.kind ||= record.category || (/^chest$/i.test(value.sprite||'')?'object':value.sprite?'character':'object');delete value[key];});
+            if(confirm('Remove '+definition.label+'?')){
+                commit(()=>components.remove(type));
+            }
         });
     }
-    const missing=[...componentEditors].filter(([key])=>!Object.hasOwn(value,key));
-    if(!missing.length)return;
-    const panel=group(parent,'Add component');
-    const select=el('select',panel);
+    const missing = [...componentEditors].filter(([type])=>!components.has(type));
+    if(!missing.length){
+        return;
+    }
+    const panel = group(parent,'Add component');
+    const select = el('select',panel);
     select.setAttribute('aria-label','Component type');
-    for(const [key,definition] of missing)el('option',select,definition.label).value=key;
-    button(panel,'Add component',()=>commit(()=>value[select.value]=componentEditors.get(select.value).create()));
+    for(const [type,definition] of missing){
+        el('option',select,definition.label).value=type;
+    }
+    button(panel,'Add component',()=>commit(()=>
+        components.set(select.value,componentEditors.get(select.value).create())));
 }
