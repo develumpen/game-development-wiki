@@ -22,7 +22,32 @@ class Events {
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  get state(){return this.runtime.state;}
- set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;initializePlayerComponents(this.world,this.playerEntity,this.data,this.entityRecords);this.authoredEvents=new Map();for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events){this.authoredEvents.set(event.entityId,event);if(!this.entityRecords)addEvent(this.world,event.entityId,event,{mapId,retainSource:false});}if(this.entityRecords)initializeRuntimeEntities(this.world,this.entityRecords);}
+ set state(value){
+    this.runtime=createRuntimeState(value);
+    this.world=this.runtime.world;
+    this.playerEntity=this.runtime.player;
+    initializePlayerComponents(this.world,this.playerEntity,this.data,this.entityRecords);
+    this.authoredEvents=new Map();
+    if(this.entityRecords){
+        initializeRuntimeEntities(this.world,this.entityRecords);
+        for(const {id,components} of this.entityRecords){
+            if(id==='player') continue;
+            const {mapId,x,y}=components.position;
+            const event={...components.event,...components.interaction,entityId:id,x,y};
+            if(components.sprite) event.sprite=components.sprite.id;
+            if(components.dialogue) event.nodes=components.dialogue;
+            if(components.wander) event.wander=components.wander;
+            this.authoredEvents.set(id,event);
+        }
+    }else{
+        for(const [mapId,map] of Object.entries(this.data.maps)){
+            for(const event of map.events){
+                this.authoredEvents.set(event.entityId,event);
+                addEvent(this.world,event.entityId,event,{mapId,retainSource:false});
+            }
+        }
+    }
+ }
  get mode(){return this.world.get(this.playerEntity,'session').mode;}
  set mode(value){this.world.get(this.playerEntity,'session').mode=value;}
  get cursor(){return this.world.get(this.playerEntity,'session').cursor;}
@@ -45,7 +70,7 @@ class RPG {
  set facing(value){this.world.get(this.playerEntity,'locomotion').facing=value;}
  get gateLock(){return this.world.get(this.playerEntity,'locomotion').gateLock;}
  set gateLock(value){this.world.get(this.playerEntity,'locomotion').gateLock=value;}
- constructor(data,entityRecords=null){ensureEntityIds(data.maps);this.entityRecords=entityRecords;this.data=data;this.bus=new Events();this.reset();}
+ constructor(data,entityRecords=null){if(!entityRecords)ensureEntityIds(data.maps);this.entityRecords=entityRecords;this.data=data;this.bus=new Events();this.reset();}
  reset(){this.opponentEntity=null;this.enemy=null;this.enemyId=null;const d=this.data;this.state=initialPlayerState(d,this.entityRecords);this.motion=createMotionStore(this.world);this.after=null;this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
  snapshot(){
@@ -76,7 +101,7 @@ class RPG {
  const m=d.maps[s.map],eligible=(c={})=>(!c.flag||s.flags[c.flag]===true)&&(!c.not||s.flags[c.not]!==true)&&(!c.item||(s.bag[c.item]||0)>0);
  for(const ox of [-.28,.28])for(const oy of [-.28,.28]){
  const x=Math.floor(s.x+ox+.5),y=Math.floor(s.y+oy+.5),tile=m.tiles[y]?.[x];
- if(!tile||(m.layers?.collision?.[y]?.[x]??d.solid.includes(tile))||m.events.some(ev=>!ev.pass&&ev.x===x&&ev.y===y&&eligible(ev.when)))invalid();
+ if(!tile||(m.layers?.collision?.[y]?.[x]??d.solid.includes(tile))||this.sceneEvents(s.map).some(ev=>!ev.pass&&ev.x===x&&ev.y===y&&eligible(ev.when)))invalid();
  }
  return {version:2,state:{map:s.map,x:s.x,y:s.y,hp:s.hp,maxHp:s.maxHp,bag:{...s.bag},flags:{...s.flags},quests:{...s.quests},questLog:JSON.parse(JSON.stringify(journal.questLog)),defeated:{...journal.defeated}},facing:[...save.facing],gateLock:save.gateLock};
  }
@@ -94,7 +119,7 @@ class RPG {
  // Version 1 had flags but no journal. Recover provable milestones and flagged encounters.
  migrateJournal(s){
  const questLog={},defeated={};
- for(const [map,m] of Object.entries(this.data.maps))for(const ev of m.events)for(const node of ev.nodes||[]){
+ for(const map of Object.keys(this.data.maps))for(const ev of this.sceneEvents(map))for(const node of ev.nodes||[]){
  const effects=node.effects||[],flag=effects.find(e=>e.flag)?.flag;
  if(node.enemy&&flag&&s.flags[flag]===true&&Object.hasOwn(this.data.enemies,node.enemy))defeated[node.enemy]=(defeated[node.enemy]||0)+1;
  for(const effect of effects.filter(e=>e.quest)){
@@ -108,6 +133,9 @@ class RPG {
  give(id,n=1){return giveSystem.call(this,...arguments);}
  eligible(c={}){return eligibleSystem.call(this,...arguments);}
  effects(list=[]){return effectsSystem.call(this,...arguments);}
+ sceneEvents(mapId){
+    return [...this.world.query(Component.position)].filter(id=>this.world.get(id,Component.position).mapId===mapId&&this.authoredEvents.has(id)).map(id=>this.authoredEvents.get(id));
+ }
  map(){return this.data.maps[this.state.map];}
  events(){return activeEvents(this.world,this.playerEntity).map(id=>this.authoredEvents.get(id));}
  say(lines,after){beginDialogue(this.world,this.playerEntity,lines);this.after=after;}
