@@ -6,7 +6,7 @@ import {characterEditor} from './character-editor.js';
 import {tilesetEditor} from './tileset-editor.js';
 export const editors = new Map([
     ['Items',itemEditor],['Enemies',enemyEditor],['Quests',questEditor],
-    ['Player & settings',playerEditor],['Characters',characterEditor],['Objects',characterEditor],['Tilesets',tilesetEditor]
+    ['Player',playerEditor],['Characters',characterEditor],['Objects',characterEditor],['Tilesets',tilesetEditor]
 ]);
 export function resourceEditor(context){
     const editor=editors.get(context.kind);
