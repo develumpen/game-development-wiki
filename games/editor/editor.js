@@ -1,9 +1,10 @@
+import {createAuthoringWorld} from './authoring-world.js';
 import {ensureEntityIds} from '../engine/entity-ids.js';
 import {characterCommands} from './character-commands.js';
 import {presentationEditor} from './presentation-editor.js';
 import {collectionCommands} from './resource-commands.js';
 import {resourceEditor,editors} from './resource-editors.js?v=nav-2';
-import {resourceCatalog} from './resource-catalog.js?v=nav-2';
+import {resourceCatalog} from './resource-catalog.js?v=ecs-1';
 import {resourceBrowser} from './resource-browser.js';
 import {createResourcePreview} from './resource-preview.js';
 import {createStudyProject, studies} from '../../examples/study-maps.js';
@@ -24,6 +25,7 @@ let original=study?createStudyProject(willowbrook,requested):willowbrook;
 ensureEntityIds(original.world.maps);
 let p=structuredClone(original),section='Maps',mapId=p.scenario.spawn.map;
 const history=new History();
+const authoring=createAuthoringWorld();
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
 function dirty(id){return signature(p.world.maps[id])!==(baselines.get(id)??signature(original.world.maps[id]));}
@@ -55,14 +57,14 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
  visualMap({body,p,m,base,checkpoint,render,inspect,status,undoEdit,redoEdit,view:mapViews.get(mapId)});
  const details=el('details',undefined,body);el('summary','World position',details);inspect(details,m.world);
 }
-function render(){document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
+function render(){authoring.sync(p);document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
  if(editors.has(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
     const selection=resourceSelections.get(section);
     const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection):['Characters','Objects'].includes(section)?characterCommands(p,change,selection,section==='Objects'?'object':'character'):null;
     const preview=createResourcePreview({images:p.tilesets.images,base});
     resourceBrowser({
-        parent:body,records:resourceCatalog(p,section),selection,
+        parent:body,records:resourceCatalog(p,section,authoring.world),selection,
         preview,
         commands,onError:error=>{status.textContent=error.message;},
         edit:(parent,record)=>resourceEditor({parent,record,kind:section,project:p,commit:change,preview,base})
