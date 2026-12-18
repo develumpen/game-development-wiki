@@ -510,12 +510,41 @@
         ['b', 'a'].forEach(action => addButton(action, face));
         ['select', 'start'].forEach(action => addButton(action, system));
 
+        function activate() {
+            activeShell = shell;
+        }
+        function deactivate() {
+            if (activeShell === shell) {
+                activeShell = null;
+            }
+            reset();
+        }
+        listen(shell, 'focusin', activate);
+        listen(shell, 'pointerdown', event => {
+            if (event.button !== 0) {
+                return;
+            }
+            // Prevent the default pointer action from undoing programmatic focus.
+            event.preventDefault();
+            activate();
+            canvas.focus({ preventScroll: true });
+        });
+        listen(document, 'focusin', event => {
+            if (!shell.contains(event.target)) {
+                deactivate();
+            }
+        });
+        listen(document, 'pointerdown', event => {
+            if (!shell.contains(event.target)) {
+                const focused = document.activeElement;
+                if (shell.contains(focused)) {
+                    focused.blur();
+                }
+                deactivate();
+            }
+        });
+
         if (options.keyboard !== false) {
-            const activate = () => { activeShell = shell; };
-            listen(shell, 'focusin', activate);
-            listen(shell, 'pointerdown', () => { activate(); canvas.focus({ preventScroll: true }); });
-            listen(document, 'focusin', event => { if (!shell.contains(event.target)) reset(); });
-            listen(document, 'pointerdown', event => { if (!shell.contains(event.target)) { if (activeShell === shell) activeShell = null; reset(); } });
             listen(window, 'keydown', event => {
                 if (activeShell !== shell || !shell.contains(document.activeElement)) return;
                 if (event.target && (event.target.isContentEditable ||
