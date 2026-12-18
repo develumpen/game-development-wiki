@@ -222,3 +222,24 @@ test('render reconciliation preserves native membership and extended component f
     assert.deepEqual(project.world.maps.town.events.map(e=>e.entityId),['new']);
     assert.equal(authoring.snapshot(project).entities.find(e=>e.id==='new').components.sprite.tint,'blue');
 });
+
+test('player command edits preserve extended fields through reconciliation',()=>{
+    const project = {
+        scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,bag:{},items:{tonic:{}}},
+        world:{maps:{town:{events:[]}}}
+    };
+    const authoring = createAuthoringWorld();
+    const world = authoring.sync(project);
+    world.set('player','attack',{power:2,critical:0.1});
+    world.set('player','health',{hp:10,maxHp:10,armor:3});
+    world.set('player','inventory',{bag:{},capacity:12});
+    const commands = playerCommands(world,project.scenario);
+    commands.setAttack(5);
+    commands.setHealth(20);
+    commands.setItem('tonic',2);
+    authoring.sync(project);
+    authoring.projectViews(project);
+    assert.deepEqual(commands.get('attack'),{power:5,critical:0.1});
+    assert.deepEqual(commands.get('health'),{hp:20,maxHp:20,armor:3});
+    assert.deepEqual(commands.get('inventory'),{bag:{tonic:2},capacity:12});
+});
