@@ -67,8 +67,27 @@ export function initializeRuntimeEntities(world, records) {
                 world.set(id,type,structuredClone(value));
             }
         }
+        if (!world.has(id,Component.metadata)) {
+            world.set(id,Component.metadata,structuredClone(components.event ?? {}));
+        }
         if (!world.has(id,Component.interaction)) {
             world.set(id,Component.interaction,interactionData(components.event ?? {}));
         }
     }
+}
+
+export function eventView(world,id) {
+    const position = world.get(id,Component.position);
+    if (!position || !world.has(id,Component.interaction)) {
+        return undefined;
+    }
+    const {x,y} = position;
+    const event = {...world.get(id,Component.metadata),...world.get(id,Component.interaction),entityId:id,x,y};
+    for (const [type,field] of [[Component.sprite,'sprite'],[Component.dialogue,'nodes'],[Component.wander,'wander']]) {
+        const value = world.get(id,type);
+        if (value !== undefined) {
+            event[field] = type === Component.sprite ? value.id : value;
+        }
+    }
+    return structuredClone(event);
 }
