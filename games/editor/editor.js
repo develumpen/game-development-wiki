@@ -1,4 +1,4 @@
-import {createCartridgeStore} from '../engine/cartridge-store.js';
+import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {decodeProject} from '../engine/project-ecs.js';
 import {encodeProject} from '../engine/project-ecs.js';
 import {createAuthoringWorld} from './authoring-world.js';
@@ -82,6 +82,22 @@ button(bar,'Load cartridge',()=>{
     change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
     versionName.value=version;
     status.textContent='Loaded cartridge '+version;
+});
+button(bar,'Delete cartridge',()=>{
+    if(!cartridgeSelect.value)return;
+    const [id,version]=JSON.parse(cartridgeSelect.value);
+    if(!confirm('Delete cartridge '+version+'?'))return;
+    cartridges.remove(id,version);
+    refreshCartridges();
+    status.textContent='Deleted cartridge; editor draft retained.';
+});
+window.addEventListener('storage',event=>{
+    if(event.key!==cartridgeKey&&event.key!==null)return;
+    const selected=cartridgeSelect.value;
+    try{
+        refreshCartridges();
+        if([...cartridgeSelect.options].some(option=>option.value===selected))cartridgeSelect.value=selected;
+    }catch(error){status.textContent=error.message;}
 });
 try{refreshCartridges();}catch(error){status.textContent=error.message;}
 const navButtons={};for(const name of ['Maps','Tilesets','Player','Items','Characters','Objects','Enemies','Quests','Presentation','Animations','Full project'])navButtons[name]=button(nav,name,()=>{section=name;render();});
