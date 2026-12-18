@@ -10,7 +10,7 @@
 .cw-shell {
     filter: grayscale(1);
 }
-.cw-shell:focus-within {
+.cw-shell.is-active {
     filter: none;
 }
 /* Override the wiki's generic green focus ring on the game surface. */
