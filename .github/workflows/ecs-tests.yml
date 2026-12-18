@@ -19,7 +19,8 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 'latest'
-      - run: node --experimental-default-type=module --test games/engine/ecs.test.mjs games/engine/project-ecs.test.mjs games/editor/authoring-world.test.mjs
-      - run: node --experimental-default-type=module --check games/willowbrook/game.js
-      - run: node --experimental-default-type=module --check games/editor/editor.js
+          node-version: '26.x'
+          check-latest: true
+      - run: node --test games/engine/ecs.test.mjs games/engine/project-ecs.test.mjs games/editor/authoring-world.test.mjs
+      - run: node --check games/willowbrook/game.js
+      - run: node --check games/editor/editor.js
