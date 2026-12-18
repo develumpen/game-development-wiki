@@ -1,0 +1,66 @@
+name: Wiki game smoke tests
+on:
+  push:
+    paths:
+      - 'games/**'
+      - 'examples/**'
+      - 'topics/**'
+      - '_layouts/**'
+      - '_includes/**'
+      - '.github/workflows/wiki-games.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.x'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import { readdir, readFile } from 'node:fs/promises';
+          import { spawn } from 'node:child_process';
+          const server = spawn('python3',['-m','http.server','8765']);
+          const browser = await chromium.launch();
+          try {
+            const files = await readdir('topics');
+            const modules = new Set();
+            for (const file of files.filter(name=>name.endsWith('.md'))) {
+              const source = await readFile('topics/'+file,'utf8');
+              for (const match of source.matchAll(/console-demo\.html\s+[^%]*?src=["']([^"']+)["']/g)) modules.add(match[1]);
+            }
+            if (!modules.size) throw Error('No game modules discovered');
+            const failures = [];
+            for (const module of modules) {
+              const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+              try {
+                await page.goto('http://localhost:8765/');
+                await page.evaluate(async path=>{
+                  document.body.replaceChildren();
+                  const script = document.createElement('script');
+                  script.src='/examples/console-wrapper/console-wrapper.js';
+                  await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script);});
+                  const host=document.createElement('div');
+                  document.body.append(host);
+                  const game=await import(path);
+                  await game.mount(host);
+                },module.startsWith('/')?module:'/'+module);
+                console.log('PASS '+module);
+              } catch(error) {
+                failures.push(module+': '+error.message);
+              } finally {
+                await page.close();
+              }
+            }
+            if (failures.length) throw Error(failures.join('\n'));
+          } finally {
+            await browser.close();
+            server.kill();
+          }
+          JS
