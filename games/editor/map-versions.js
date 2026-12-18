@@ -2,7 +2,7 @@ import {applyMapVersion,encodeMapVersion} from '../engine/map-ecs.js';
 import {decodeProject} from '../engine/project-ecs.js';
 import {mapFormat} from '../../examples/study-maps.js';
 import {studyDescriptor} from '../../examples/tilemap-study.js';
-import {compileProject} from '../engine/project.js';
+import {compileNativeProject} from '../engine/project.js';
 export function mapVersions(parent,m,{p,mapId,original,study,versions,baselines,signature,dirty,el,button,checkpoint,change,render,status,replaceMap,snapshot}){
  const store=globalThis.ConsoleWrapper?.mapVersions;
  if(!store){el('p','Map version storage unavailable.',parent);return;}
@@ -12,10 +12,10 @@ export function mapVersions(parent,m,{p,mapId,original,study,versions,baselines,
  for(const record of store.list(p.id,mapId))if(record.format===mapFormat)el('option',record.version,sel).value=record.version;
  sel.value=versions.get(mapId)||'';
  const name=el('input',undefined,row);name.placeholder='New version name';name.maxLength=64;name.setAttribute('aria-label','New version name');
- const validate=candidate=>{const checked=decodeProject(applyMapVersion(snapshot(),mapId,candidate));compileProject(checked);if(study&&studyDescriptor(original).validate(checked.world.maps[mapId])===false)throw Error('Incompatible study map');};
+ const validate=candidate=>{const native=applyMapVersion(snapshot(),mapId,candidate);compileNativeProject(native);const checked=decodeProject(native);if(study&&studyDescriptor(original).validate(checked.world.maps[mapId])===false)throw Error('Incompatible study map');};
  const load=()=>{const previous=versions.get(mapId)||'';try{if(dirty(mapId)&&!confirm('Discard unsaved map changes?')){sel.value=previous;return;}const record=sel.value?store.get(p.id,mapId,sel.value):null;if(sel.value&&record?.format!==mapFormat)throw Error('Version unavailable');const candidate=structuredClone(record?.data??original.world.maps[mapId]);if(!candidate)throw Error('No original map');validate(candidate);checkpoint();replaceMap(candidate);versions.set(mapId,sel.value);baselines.set(mapId,signature(decodeProject(applyMapVersion(snapshot(),mapId,candidate)).world.maps[mapId]));render();status.textContent='Map loaded';}catch(e){sel.value=previous;status.textContent=e.message;}};
  sel.onchange=load;
- function save(value,replace){validate(m);const record=store.save(p.id,mapId,value,mapFormat,study?m:encodeMapVersion(snapshot(),mapId),{replace});versions.set(mapId,record.version);baselines.set(mapId,signature(m));render();status.textContent='Saved '+record.version+'. Select it in the matching game console settings.';}
+ function save(value,replace){const candidate=study?m:encodeMapVersion(snapshot(),mapId);validate(candidate);const record=store.save(p.id,mapId,value,mapFormat,candidate,{replace});versions.set(mapId,record.version);baselines.set(mapId,signature(m));render();status.textContent='Saved '+record.version+'. Select it in the matching game console settings.';}
  button(row,'Save as new',()=>save(name.value,false));
  button(row,'Update selected',()=>{if(sel.value&&confirm('Overwrite '+sel.value+'?'))save(sel.value,true);}).disabled=!sel.value;
  button(row,'Delete selected',()=>{if(sel.value&&confirm('Delete '+sel.value+'?')){store.remove(p.id,mapId,sel.value);versions.delete(mapId);baselines.delete(mapId);render();status.textContent='Deleted version; draft retained.';}}).disabled=!sel.value;
