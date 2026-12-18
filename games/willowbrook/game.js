@@ -1,3 +1,4 @@
+import {decodeProject} from '../engine/project-ecs.js';
 import {createEcsInspector} from '../engine/ecs-inspector.js';
 import {drawHud, HUD_HEIGHT} from '../engine/hud-view.js';
 import {drawDebugOverlay} from '../engine/debug-overlay.js';
@@ -30,7 +31,7 @@ const response = await fetch(new URL('./project.json', import.meta.url), {
     cache: 'no-cache'
 });
 if (!response.ok) throw Error('Cannot load project');
-const defaultProject = await response.json();
+const defaultProject = decodeProject(await response.json());
 import {
     drawAnimatedSprite
 }from'../engine/animation.js';
@@ -67,6 +68,7 @@ export function mount(container) {
     };
 }
 export function mountProject(container, original, options = {}) {
+    original = decodeProject(original);
     const debugMaps = Object.fromEntries(Object.entries(original.world.maps).map(([id, map]) => [id, {
         name: map.name,
         format: 'willowbrook-map-v1',
