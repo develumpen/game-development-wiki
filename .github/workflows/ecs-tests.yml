@@ -1,0 +1,25 @@
+name: ECS regression tests
+on:
+  push:
+    paths:
+      - 'games/engine/**'
+      - 'games/editor/**'
+      - 'games/willowbrook/**'
+      - '.github/workflows/ecs-tests.yml'
+  pull_request:
+    paths:
+      - 'games/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ecs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test games/engine/ecs.test.mjs games/engine/project-ecs.test.mjs games/editor/authoring-world.test.mjs
+      - run: node --experimental-default-type=module --check games/willowbrook/game.js
+      - run: node --experimental-default-type=module --check games/editor/editor.js
