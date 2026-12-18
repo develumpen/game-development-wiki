@@ -1,10 +1,10 @@
-import {newEntityId} from '../engine/entity-ids.js';
+import {mapEntityCommands} from './map-entity-commands.js';
 import {createElement as make,createButton as button} from './ui.js';
 import {blockedTile} from '../engine/world.js';
 import {layerValue,writeCell} from './map-model.js';
 const TILE_NAMES={'.':'Floor','#':'Wall','~':'Water',H:'House',T:'Tree'};
-const clone=structuredClone;
-export function createCellInspector({editor,canvas,m,p,checkpoint,draw}) {
+export function createCellInspector({editor,canvas,m,p,world,checkpoint,draw}) {
+  const entities=mapEntityCommands(p,m,world);
   function quick(x,y){
     const d=make('dialog',editor,undefined,'map-quick');
     const header=make('div',d,undefined,'map-canvas-header');
@@ -22,22 +22,22 @@ export function createCellInspector({editor,canvas,m,p,checkpoint,draw}) {
       const box=make('details',d);box.open=true;make('summary',box,event.pass?'Exit':event.sprite||'Event');
       make('p',box,event.pass?'Destination: '+event.to?.map+' · '+event.to?.x+', '+event.to?.y:'Edit appearance and dialogue in Characters or Objects.');
       const actions=make('div',box,undefined,'editor-bar');
-      button(actions,'Delete event',()=>{checkpoint();m.events.splice(m.events.indexOf(event),1);d.close();quick(x,y);});
-      button(actions,'Duplicate event',()=>{checkpoint();m.events.push({...clone(event),entityId:newEntityId()});d.close();quick(x,y);});
+      button(actions,'Delete event',()=>{checkpoint();entities.remove(event);d.close();quick(x,y);});
+      button(actions,'Duplicate event',()=>{checkpoint();entities.create(event);d.close();quick(x,y);});
     }
     const actions=make('div',d,undefined,'editor-bar');
     for(const [kind,sprite,label] of [['character','npc','Add character'],['object','Chest','Add object']]){
-      button(actions,label,()=>{checkpoint();m.events.push({entityId:newEntityId(),x,y,kind,sprite,nodes:[{lines:['Hello.'],effects:[]}]});d.close();quick(x,y);});
+      button(actions,label,()=>{checkpoint();entities.create({x,y,kind,sprite,nodes:[{lines:['Hello.'],effects:[]}]});d.close();quick(x,y);});
     }
     button(actions,'Add exit',()=>{
       const target=Object.entries(p.world.maps).find(([id,map])=>id!==Object.keys(p.world.maps).find(k=>p.world.maps[k]===m))||Object.entries(p.world.maps)[0];
       let dest;for(let yy=0;yy<target[1].tiles.length&&!dest;yy++)for(let xx=0;xx<target[1].tiles[yy].length;xx++)if(!blockedTile(target[1],p.tilesets,xx,yy)){dest={map:target[0],x:xx,y:yy};break;}
       if(!dest){error.textContent='No walkable destination in target map.';return;}
-      checkpoint();m.events.push({entityId:newEntityId(),x,y,pass:true,to:dest});d.close();quick(x,y);
+      checkpoint();entities.create({x,y,pass:true,to:dest});d.close();quick(x,y);
     });
     button(actions,'Set player spawn',()=>{
       if(blockedTile(m,p.tilesets,x,y)){error.textContent='Spawn must be on a walkable tile.';return;}
-      checkpoint();p.scenario.spawn={map:Object.keys(p.world.maps).find(k=>p.world.maps[k]===m),x,y};d.close();
+      checkpoint();entities.spawn(x,y);d.close();
     });
     d.showModal();
   }
