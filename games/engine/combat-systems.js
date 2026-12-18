@@ -1,3 +1,4 @@
+import {recordVictory} from './progress-system.js';
 import {damage, createOpponent, opponentView} from './combat-components.js';
 
 export function attackEntity(world, attacker, target) {
@@ -43,8 +44,7 @@ export function fightSystem(id, effects) {
 function finishVictory(game) {
     const id = game.enemyId;
     const name = game.enemy.name;
-    const progress = game.world.get(game.playerEntity, 'progress');
-    progress.defeated[id] = (progress.defeated[id] || 0) + 1;
+    recordVictory(game.world,game.playerEntity,id);
     game.bus.emit({type: 'victory', id});
     game.say(['Victory!', name + ' retreats.'], () => {
         if (game.battleJournal) {
