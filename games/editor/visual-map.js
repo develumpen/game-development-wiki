@@ -1,3 +1,5 @@
+import {createElement,createButton,decorateButton} from './ui.js';
+import {protectedPositions,canMoveCollision,moveCollision} from './collision-model.js';
 import {depthSort} from '../engine/rendering.js';
 import {drawAnimatedSprite} from '../engine/animation.js';
 import {studies, studyHasActor} from '../../examples/study-maps.js';
@@ -15,15 +17,11 @@ const LAYERS = [
 const TILE_NAMES = {'.':'Floor','#':'Wall','~':'Water',H:'House',T:'Tree'};
 const clone = value => JSON.parse(JSON.stringify(value));
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
-const make = (tag,parent,text,cls) => {
-  const n=document.createElement(tag);
-  if(text!==undefined)n.textContent=text;
-  if(cls)n.className=cls;
-  parent.append(n);return n;
-};
-const button = (parent,text,fn,title) => {
-  const b=make('button',parent,text);b.type='button';b.onclick=fn;
-  if(title)b.title=title;return b;
+const make = createElement;
+const button = (parent,label,action,title) => {
+    const result = createButton(parent,label,action);
+    if (title) result.title = title;
+    return result;
 };
 const press = (b,on) => b.setAttribute('aria-pressed',String(on));
 const isField = target => target.closest('input,textarea,select,button,[contenteditable],dialog');
@@ -50,7 +48,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
   const gridButton=button(toolbar,'Grid',()=>{showGrid=!showGrid;sync();draw();});
   const expand=button(toolbar,'Expand',()=>{
     const on=editor.classList.toggle('map-expanded');view.expanded=on;
-    expand.textContent=on?'Exit expanded view':'Expand';press(expand,on);
+    decorateButton(expand,on?'Exit expanded view':'Expand');press(expand,on);
     document.body.classList.toggle('rpg-map-expanded',on);
     if(on)canvas.focus();
   });
@@ -286,7 +284,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     zoomLabel.textContent=zoom+'×';view.zoom=zoom;
   }
   function fit(){
-    const scale=Math.max(.1,Math.min(8,(viewport.clientWidth-16)/(w*size)));zoom=scale;canvas.style.width=w*size*scale+'px';canvas.style.height=h*size*scale+'px';zoomLabel.textContent='Fit';view.zoom=scale;
+    setZoom(Math.max(1,Math.floor((viewport.clientWidth-16)/(w*size))));
   }
   function draw(){
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#283039';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -353,18 +351,18 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     if(layer==='collision')return collision;
     return brush?{image:brush.image,rect:[...brush.rect]}:undefined;
   }
-  function protectedCell(x, y) {
-    const mapId = Object.keys(p.world.maps).find(id => p.world.maps[id] === m);
-    const spawn = p.scenario.spawn;
-    return (spawn?.map === mapId && spawn.x === x && spawn.y === y) ||
-        m.events.some(event => event.pass && event.x === x && event.y === y) ||
-        Object.values(p.world.maps).some(map => map.events.some(event =>
-            event.to?.map === mapId && event.to.x === x && event.to.y === y));
+  function protectedCells(){
+    const id=Object.keys(p.world.maps).find(id=>p.world.maps[id]===m);
+    return protectedPositions(p,id);
+  }
+  function protectedCell(x,y){
+    return protectedCells().has(x+','+y);
   }
   function applyCells(cells){
     const value=currentValue();if(value===undefined)return;
+    const protectedSet=protectedCells();
     const changed=cells.filter(([x,y])=>!same(layerValue(m,layer,x,y),value) &&
-      !(protectedCell(x,y) && ((layer==='collision' && (value===true || (value===null && p.tilesets.tiles[m.tiles[y][x]]?.solid))) ||
+      !(protectedSet.has(x+','+y) && ((layer==='collision' && (value===true || (value===null && p.tilesets.tiles[m.tiles[y][x]]?.solid))) ||
       (layer==='terrain' && m.layers?.collision?.[y]?.[x] !== false && p.tilesets.tiles[value]?.solid))));
     if(!changed.length)return;
     if(!stroke.saved){checkpoint();stroke.saved=true;}
@@ -393,10 +391,9 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
         collisionSource = pos;
         status.textContent = 'Choose a walkable destination.';
       } else {
-        if (blockedTile(m,p.tilesets,x,y) || protectedCell(x,y)) { status.textContent = 'Destination is blocked or protected.'; return; }
+        if (!canMoveCollision(m,p.tilesets,collisionSource,pos,protectedCells(),blockedTile)) { status.textContent = 'Destination is blocked or protected.'; return; }
         checkpoint();
-        writeCell(m,'collision',...collisionSource,false);
-        writeCell(m,'collision',x,y,true);
+        moveCollision(m,collisionSource,pos);
         collisionSource = null;
         status.textContent = 'Collision moved; artwork unchanged.';
       }
@@ -519,6 +516,6 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
   }
   const savedZoom=view.zoom,savedLeft=view.left||0,savedTop=view.top||0;
   updateSources();showPalette(true);setZoom(savedZoom||2);draw();
-  if(view.expanded) {editor.classList.add('map-expanded');document.body.classList.add('rpg-map-expanded');expand.textContent='Exit expanded view';press(expand,true);}
+  if(view.expanded) {editor.classList.add('map-expanded');document.body.classList.add('rpg-map-expanded');decorateButton(expand,'Exit expanded view');press(expand,true);}
   requestAnimationFrame(()=>{if(editor.isConnected){if(!savedZoom)fit();viewport.scrollLeft=savedLeft;viewport.scrollTop=savedTop;}});
 }
