@@ -142,3 +142,13 @@ export function createChunkCache({
 
     return { draw, clear, stats };
 }
+
+// Center the player's tile, even at map edges. Keep the camera on integer pixels.
+export function centeredTileView(position, tileSize, width, height) {
+    return {
+        x: Math.round((position.x + 0.5) * tileSize - width / 2),
+        y: Math.round((position.y + 0.5) * tileSize - height / 2),
+        w: width,
+        h: height,
+    };
+}
