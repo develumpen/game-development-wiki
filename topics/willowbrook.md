@@ -18,3 +18,7 @@ Use the D-pad or arrow keys to move, A (X) to interact, B (Z) for inventory, Sel
 The shared engine handles movement, collision, quests, inventory, combat and saves. JSON defines the maps, dialogue, terrain and animation clips. Animation frames are selected by elapsed time rather than display refresh rate. Only uploaded artwork is used. Characters and scenery without an integrated uploaded sprite are temporarily invisible.
 
 [Engine]({{ '/games/engine/rpg.js' | relative_url }}) · [Animation module]({{ '/games/engine/animation.js' | relative_url }}) · [RPG Game Editor]({{ '/topics/rpg-editor/' | relative_url }})
+
+## Rendering performance
+
+Open Rendering diagnostics below the embedded game to inspect culling and chunk-cache statistics. See [Camera & rendering]({{ '/topics/camera-rendering/' | relative_url }}) for the reusable implementation and references.

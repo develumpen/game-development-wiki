@@ -1,3 +1,4 @@
+import {createChunkCache,intersects,spriteBounds,depthSort,tileBounds} from '../engine/rendering.js';
 import {wanderEvents} from '../engine/wander.js';
 import '../engine/rpg.js';
 import '../engine/save.js';
@@ -17,6 +18,7 @@ const d=compileProject(project),ui=project.presentation,tileImages=loadTileImage
 let mapOpen=false,bagCursor=0;
 let journalPage='home',journalCursor=0,journalQuest=null,journalReplay=null,journalLine=0;
 let menu='title',menuCursor=0,menuNote='',slot=store.read(g),confirmAction=null;let ctx,art,input,frame,last=0,walk=0,toolPose=null,battlePose=null;
+const terrainCache=createChunkCache(),debug=document.createElement('details'),metrics=document.createElement('pre'),summary=document.createElement('summary');summary.textContent='Rendering diagnostics';debug.append(summary,metrics);container.append(debug);let fps=0;
 const W=240,H=160,T=d.tileset.tileSize; const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function text(s,x,y,c=0){ctx.fillStyle=art.p[c];art.font(s,x,y,c);}
 function box(x,y,w,h){art.rect(x,y,w,h,0);art.rect(x+1,y+1,w-2,h-2,12);art.rect(x+3,y+3,w-6,h-6,3);}
@@ -152,12 +154,19 @@ function render(){if(Object.values(tileImages).some(i=>!i.complete||!i.naturalWi
 const cx=clamp(Math.round((s.x+.5)*T-W/2),0,Math.max(0,m.tiles[0].length*T-W));
 const cy=clamp(Math.round((s.y+.5)*T-65),0,Math.max(0,m.tiles.length*T-130));
 ctx.save();ctx.beginPath();ctx.rect(0,12,W,130);ctx.clip();
-drawTerrain(ctx,m,d.tileset,tileImages,cx,cy,12);
+const view={x:cx,y:cy,w:W,h:130},queue=[];
+const stats=terrainCache.draw(ctx,m,T,view,12,(target,v)=>drawTerrain(target,m,d.tileset,tileImages,v.x,v.y,0,{objects:false,foreground:false},v));
+drawTerrain(ctx,m,d.tileset,tileImages,cx,cy,12,{background:false,foreground:false},view,queue);
 const direction=heroDirection(),watering=g.mode==='world'&&toolPose&&last-toolPose.start<400;
 const walking=walk>0&&ui.animations?.[direction+'Walk'];
 const heroId=watering?toolPose.id:walking?direction+'Walk':direction;
-const entities=[...g.events().map(e=>({...e,...g.motion.get(e)})),{x:s.x,y:s.y,sprite:heroId,player:true}].sort((a,b)=>a.y-b.y);
-for(const o of entities){const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.sprite==='door'){ctx.fillStyle='#f4d58b';ctx.fillRect(x-4,y-8,8,2);ctx.fillRect(x-2,y-6,4,2);ctx.fillRect(x-1,y-4,2,2);continue;}at(o.sprite,x,y,1,o.player?(watering?(last-toolPose.start)/1000:walking?walk:last/1000):last/1000);}
+const entities=[...g.events().map(e=>({...e,...g.motion.get(e)})),{x:s.x,y:s.y,sprite:heroId,player:true}];
+let visibleEntities=0;
+for(const o of entities){const wx=Math.round((o.x+.5)*T),wy=Math.round((o.y+1)*T);if(!intersects(spriteBounds(ui.animations?.[o.sprite],wx,wy),view))continue;visibleEntities++;queue.push({depth:wy,draw:()=>{const x=Math.round((o.x+.5)*T-cx),y=Math.round((o.y+1)*T+12-cy);if(o.sprite==='door'){ctx.fillStyle='#f4d58b';ctx.fillRect(x-4,y-8,8,2);ctx.fillRect(x-2,y-6,4,2);ctx.fillRect(x-1,y-4,2,2);return;}at(o.sprite,x,y,1,o.player?(watering?(last-toolPose.start)/1000:walking?walk:last/1000):last/1000);}});}
+for(const item of depthSort(queue))item.draw();
+drawTerrain(ctx,m,d.tileset,tileImages,cx,cy,12,{background:false,objects:false},view);
+if(debug.open){const b=tileBounds(view,T,m.tiles[0].length,m.tiles.length),n=(b.x1-b.x0)*(b.y1-b.y0);metrics.textContent='FPS (smoothed): '+Math.round(fps)+'\nVisible tiles: '+n+' / '+m.tiles.length*m.tiles[0].length+'\nEntities: '+visibleEntities+' / '+entities.length+'\nChunk draws: '+stats.draws+' | hits: '+stats.hits+' | builds: '+stats.misses+'\nPrefetched: '+stats.prefetched+' | cached: '+stats.chunks;
+ctx.strokeStyle='#ffcc00';ctx.lineWidth=1;for(let j=b.y0;j<b.y1;j++)for(let i=b.x0;i<b.x1;i++)if(d.tileset.tiles[m.tiles[j][i]]?.solid)ctx.strokeRect(i*T-cx+.5,j*T+12-cy+.5,T-1,T-1);}
 ctx.restore();
 if(g.mode==='world'&&!menu)drawMinimap(g,art,W);
 art.rect(0,142,W,18,0);text(g.mode==='world'&&g.nearbyEvent()?'A INTERACT B BAG START MENU':'A TALK B BAG START MENU',3,148,3);
@@ -176,8 +185,8 @@ if(g.mode==='choice'){box(5,15,230,140);text('CHOOSE',10,22);g.options().forEach
 if(mapOpen)drawWorldMap(g,art,box,text,W);
 if(g.mode==='end'||g.mode==='defeat'){box(5,35,230,90);text(g.mode==='end'?ui.ending:ui.defeat,14,48);text(g.mode==='end'?ui.endingText:ui.defeatText,14,65);text('Start: load or new game',14,100);}
 if(menu)drawMenu();}
-function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;last=t;
+function loop(t){const dt=last?Math.min((t-last)/1000,0.05):0;if(last&&t>last)fps=fps?fps*.9+1000/(t-last)*.1:1000/(t-last);last=t;
 const dx=Number(input.isDown('right'))-Number(input.isDown('left')),dy=Number(input.isDown('down'))-Number(input.isDown('up'));
 const x=g.state.x,y=g.state.y,map=g.state.map;if(!menu){g.updateMovement(dx,dy,dt);if(g.mode==='world')wanderEvents(g,dt);}if(map===g.state.map&&Math.hypot(x-g.state.x,y-g.state.y)>0.001){walk+=dt;toolPose=null;}else{walk=0;if(map!==g.state.map)toolPose=null;}render();frame=requestAnimationFrame(loop);}
-return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx,ui);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);}},{container});
+return ConsoleWrapper.mount({title:d.title,width:W,height:H,displayWidth:544,start({canvas,input:i}){ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;input=i;art=createArt(ctx,ui);frame=requestAnimationFrame(loop);},onButtonDown(a){handleButton(a);},stop(){cancelAnimationFrame(frame);terrainCache.clear();debug.remove();}},{container});
 }
