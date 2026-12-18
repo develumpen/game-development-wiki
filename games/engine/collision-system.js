@@ -1,4 +1,4 @@
-import {Component,interactionOf} from './scene-ecs.js';
+import {Component,interactionOf,interactionEntities} from './scene-ecs.js';
 
 export function positionOf(world, entity) {
     return world.get(entity, 'motion') || world.get(entity, Component.position);
@@ -6,7 +6,7 @@ export function positionOf(world, entity) {
 
 export function occupiedCells(world, active, excluded = null) {
     const obstacles = new Set();
-    for (const id of world.query(Component.position, Component.event)) {
+    for (const id of interactionEntities(world)) {
         if (id === excluded || !active.has(id) || interactionOf(world,id).pass) {
             continue;
         }
