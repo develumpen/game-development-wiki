@@ -5,7 +5,7 @@ import {addEvent,Component} from './scene-ecs.js';
 import {createMotionStore,createRuntimeState} from './runtime-state.js';
 import {fightSystem,combatSystem} from './combat-systems.js';
 import {updateMovementSystem} from './movement-systems.js';
-import {eligibleSystem,effectsSystem,nearbyEventSystem,interactSystem} from './interaction-systems.js';
+import {activeEvents,eligibleSystem,effectsSystem,nearbyEventSystem,interactSystem} from './interaction-systems.js';
 import {countSystem,giveSystem,useSystem} from './inventory-systems.js';
 /* Data-driven, single-character tile RPG. No DOM or setting dependencies. */
 (function(){
@@ -96,7 +96,7 @@ class RPG {
  eligible(c={}){return eligibleSystem.call(this,...arguments);}
  effects(list=[]){return effectsSystem.call(this,...arguments);}
  map(){return this.data.maps[this.state.map];}
- events(){return [...this.world.query(Component.position,Component.event)].filter(id=>this.world.get(id,Component.position).mapId===this.state.map&&this.eligible(this.world.get(id,Component.event).event.when)).map(id=>this.world.get(id,Component.event).event);}
+ events(){return activeEvents(this.world,this.playerEntity).map(id=>this.world.get(id,Component.event).event);}
  say(lines,after){this.lines=lines.slice();this.after=after;this.mode='dialog';}
  advance(){this.lines.shift();if(!this.lines.length){this.mode='world';const fn=this.after;this.after=null;fn?.();}}
  updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
