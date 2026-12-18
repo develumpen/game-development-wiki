@@ -171,3 +171,22 @@ test('native world projects entity membership and component values into map view
     assert.deepEqual(project.world.maps.town.events.map(e=>e.entityId),['replacement']);
     assert.equal(project.world.maps.town.events[0].sprite,'Chest');
 });
+
+test('map version replacement preserves entities and custom components outside selected map',()=>{
+    const project = {
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{
+            town:{events:[{entityId:'old',x:1,y:1}]},
+            farm:{events:[{entityId:'farmer',x:2,y:2}]}
+        }}
+    };
+    const authoring = createAuthoringWorld();
+    authoring.sync(project);
+    authoring.world.set('farmer','custom',{value:42});
+    const next = authoring.replaceMap(project,'town',{events:[{entityId:'new',x:3,y:3}]});
+    assert.equal(authoring.world.has('old','position'),false);
+    assert.equal(authoring.world.has('new','position'),true);
+    assert.deepEqual(authoring.world.get('farmer','custom'),{value:42});
+    assert.equal(next.world.maps.town.events[0].entityId,'new');
+    assert.equal(next.scenario.spawn.map,'town');
+});
