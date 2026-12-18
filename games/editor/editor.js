@@ -21,7 +21,8 @@ import {compileProject,readProject} from '../engine/project.js?v=ecs-project-2';
 const root=document.querySelector('#rpg-editor'),base=new URL('../willowbrook/',import.meta.url);
 const response=await fetch(new URL('project.json',base));
 if(!response.ok)throw Error('Cannot load Willowbrook project');
-const willowbrook=decodeProject(await response.json());
+const nativeWillowbrook=await response.json();
+const willowbrook=decodeProject(nativeWillowbrook);
 const requested=new URL(location.href).searchParams.get('game');
 const study=Object.hasOwn(studies,requested);
 let original=study?createStudyProject(willowbrook,requested):willowbrook;
@@ -29,6 +30,7 @@ ensureEntityIds(original.world.maps);
 let p=structuredClone(original),section='Maps',mapId=p.scenario.spawn.map;
 const history=new History();
 const authoring=createAuthoringWorld();
+if(!study) p=authoring.restore(nativeWillowbrook);
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
 let savedProjectSignature=signature(p);
@@ -39,15 +41,14 @@ const resourceSelections=new Map();
 const el=(tag,txt,parent=root)=>createElement(tag,parent,txt);
 const bar=el('div'),status=el('p','Ready'),nav=el('div'),body=el('div');bar.className='editor-bar editor-project-bar';nav.className='editor-bar editor-navigation';status.setAttribute('role','status');
 function button(parent,label,fn){return createButton(parent,label,fn,error=>{status.textContent=error.message;});}
-function checkpoint(){history.checkpoint(p);}
-function undoEdit(){const previous=history.undo(p);if(!previous){status.textContent='Nothing to undo';return;}p=previous;render();status.textContent='Undone';}
-function redoEdit(){const next=history.redo(p);if(!next){status.textContent='Nothing to redo';return;}p=next;render();status.textContent='Redone';}
+function checkpoint(){history.checkpoint(authoring.snapshot(p));}
+function undoEdit(){const previous=history.undo(authoring.snapshot(p));if(!previous){status.textContent='Nothing to undo';return;}p=authoring.restore(previous);render();status.textContent='Undone';}
+function redoEdit(){const next=history.redo(authoring.snapshot(p));if(!next){status.textContent='Nothing to redo';return;}p=authoring.restore(next);render();status.textContent='Redone';}
 function change(fn){checkpoint();fn();render();}
 function cartridgeProject(){
-    authoring.sync(p);
-    return encodeProject(p,authoring.world);
+    return authoring.snapshot(p);
 }
-button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(encodeProject(exported,authoring.sync(p)),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
+button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify({...authoring.snapshot(p),id:exported.id},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
 button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
 const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);ensureEntityIds(next.world.maps);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
@@ -84,9 +85,9 @@ button(bar,'Update cartridge',()=>{
 button(bar,'Load cartridge',()=>{
     if(!cartridgeSelect.value)return;
     const [id,version]=JSON.parse(cartridgeSelect.value);
-    const next=cartridges.load(id,version);
+    const next=cartridges.loadNative(id,version);
     if(!confirm('Replace current editor draft?'))return;
-    change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
+    change(()=>{p=authoring.restore(next);original=structuredClone(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
     savedProjectSignature=signature(p);
     versionName.value=version;
     status.textContent='Loaded cartridge '+version;
