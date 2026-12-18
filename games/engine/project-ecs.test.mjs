@@ -79,3 +79,18 @@ test('direct authoring serialization uses world membership and custom components
     assert.deepEqual(native.entities.find(e=>e.id==='native-only').components.custom,{value:42});
     assert.ok(decodeProject(native).world.maps[mapId].events.some(e=>e.entityId==='native-only'));
 });
+
+import {compileNativeProject} from './project.js';
+import {encodeMapVersion,applyMapVersion} from './map-ecs.js';
+test('native compilation and map versions retain terrain-only maps',async()=>{
+    const native = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    const definition = compileNativeProject(native);
+    assert.ok(Object.values(definition.maps).every(map=>!Object.hasOwn(map,'events')));
+    const mapId = Object.keys(native.world.maps)[0];
+    const version = encodeMapVersion(native,mapId);
+    const entity = version.entities[0];
+    entity.components.custom = {value:42};
+    const next = applyMapVersion(native,mapId,version);
+    assert.deepEqual(next.entities.find(record=>record.id===entity.id).components.custom,{value:42});
+    assert.doesNotThrow(()=>compileNativeProject(next));
+});
