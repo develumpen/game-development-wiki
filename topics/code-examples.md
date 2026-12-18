@@ -1,717 +1,102 @@
 ---
 title: "Code examples"
-description: "Five runnable JavaScript studies from Mozilla’s Canvas tilemap tutorials."
+description: "Five runnable tilemap studies using Willowbrook artwork, rendering and editable maps."
 section: "Experiments"
 nav_order: 15
 permalink: /topics/code-examples/
 ---
-Play the examples directly below. Use the on-screen D-pad on a phone or tablet, or click inside the preview and use the arrow keys on a keyboard. The first two examples are visual studies; the other three respond to directional input. All five share the same [Console Wrapper]({{ '/topics/console-wrapper/' | relative_url }}). A, B, Select and Start are available for future examples but have no game action in these studies.
+A tilemap separates logical cells from the artwork drawn for each cell. These studies use the same 16-pixel tiles, terrain renderer, sprite animations and Console Wrapper as [Willowbrook]({{ '/topics/willowbrook/' | relative_url }}). Each has its own stable game ID and independent map versions.
 
-The JavaScript listings below are unchanged from [Mozilla Developer Relations’ tilemap collection](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add). Each example uses the same [loader, keyboard handler and game loop](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/common.js). The notes summarize the linked implementations and [MDN’s tilemap guide](https://developer.mozilla.org/en-US/docs/Games/Techniques/Tilemaps). The wiki embeds each game directly in the article, using the shared Console Wrapper and inline adaptations that isolate each example's state and resolve assets relative to its module.
-
-[Mozilla Public License 2.0]({{ '/examples/LICENSE.txt' | relative_url }}) covers the source. [Kenney’s artwork is CC0](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/README.md).
+Use the D-pad or arrow keys to move the character or camera where appropriate. A toggles collision outlines, B resets the position, Select toggles the grid, and Start pauses movement. Under each console, **Console settings** can select a saved map version and restart the study with that map. The [Collision Lab]({{ '/topics/collision-lab/' | relative_url }}) provides touch-friendly visual editing; the console also supports editing map JSON.
 
 ## Drawing a tile atlas
 
-An 8 × 8 grid uses numeric IDs. Follow one cell through getTile and drawImage to see how its atlas rectangle becomes a screen rectangle. Zero skips the draw.
-
-[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/no-scroll.js)
+A tile ID selects an image and a source rectangle. The shared renderer draws this image at the corresponding grid position, using nearest-neighbor sampling. This 10 × 10 map shows paths, farmland, water and bridges at their native 16-pixel resolution.
 
 {% include console-demo.html title="Drawing a tile atlas" src="/examples/square/no-scroll.inline.js" %}
-<details class="lab"><summary>Read the JavaScript</summary>
-<pre><code>var map = {
-    cols: 8,
-    rows: 8,
-    tsize: 64,
-    tiles: [
-        1, 3, 3, 3, 1, 1, 3, 1,
-        1, 1, 1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 2, 1, 1,
-        1, 1, 1, 1, 1, 1, 1, 1,
-        1, 1, 1, 2, 1, 1, 1, 1,
-        1, 1, 1, 1, 2, 1, 1, 1,
-        1, 1, 1, 1, 2, 1, 1, 1,
-        1, 1, 1, 1, 2, 1, 1, 1
-    ],
-    getTile: function (col, row) {
-        return this.tiles[row * map.cols + col];
-    }
-};
 
-Game.load = function () {
-    return [
-        Loader.loadImage('tiles', '../assets/tiles.png')
-    ];
-};
+[Edit this map]({{ '/topics/collision-lab/' | relative_url }}?game=example-square-no-scroll)
 
-Game.init = function () {
-    this.tileAtlas = Loader.getImage('tiles');
-};
+The renderer resolves the image ID and rectangle from the tileset rather than hard-coding an atlas filename in each example. A tile may have connected edges or a separate decoration. The draw call maps source pixels to world pixels minus the camera position.
 
-Game.update = function (delta) {
-};
-
-Game.render = function () {
-    for (var c = 0; c &lt; map.cols; c++) {
-        for (var r = 0; r &lt; map.rows; r++) {
-            var tile = map.getTile(c, r);
-            if (tile !== 0) { // 0 =&gt; empty tile
-                this.ctx.drawImage(
-                    this.tileAtlas, // image
-                    (tile - 1) * map.tsize, // source x
-                    0, // source y
-                    map.tsize, // source width
-                    map.tsize, // source height
-                    c * map.tsize,  // target x
-                    r * map.tsize, // target y
-                    map.tsize, // target width
-                    map.tsize // target height
-                );
-            }
-        }
-    }
-};
-</code></pre>
-</details>
+```js
+context.drawImage(image, ...tileSpec.rect,
+    column * tileSize - cameraX,
+    row * tileSize - cameraY,
+    tileSize, tileSize);
+```
 
 ## Layers and sprite depth
 
-The renderer draws the background, then the character, then the upper layer. Inspect Game.render to see why part of the character can disappear behind scenery.
-
-[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/layers.js)
+Walk around the trees with the D-pad. Ground is drawn first, trees and the player are sorted by their ground-contact depth, and foreground tiles are drawn last. Walking above a tree places the player behind it; walking below places the player in front. Collision is intentionally disabled here so occlusion can be explored independently.
 
 {% include console-demo.html title="Layers and sprite depth" src="/examples/square/layers.inline.js" %}
-<details class="lab"><summary>Read the JavaScript</summary>
-<pre><code>var map = {
-    cols: 8,
-    rows: 8,
-    tsize: 64,
-    layers: [[
-        3, 3, 3, 3, 3, 3, 3, 3,
-        3, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 2, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 2, 1, 1, 1, 3,
-        3, 1, 1, 1, 2, 1, 1, 3,
-        3, 1, 1, 1, 2, 1, 1, 3,
-        3, 3, 3, 1, 2, 3, 3, 3
-    ], [
-        4, 3, 3, 3, 3, 3, 3, 4,
-        4, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 5, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 4,
-        4, 4, 4, 0, 5, 4, 4, 4,
-        0, 3, 3, 0, 0, 3, 3, 3
-    ]],
-    getTile: function (layer, col, row) {
-        return this.layers[layer][row * map.cols + col];
-    }
-};
 
-Game.load = function () {
-    return [
-        Loader.loadImage('tiles', '../assets/tiles.png'),
-        Loader.loadImage('character', '../assets/character.png')
-    ];
-};
+[Edit this map]({{ '/topics/collision-lab/' | relative_url }}?game=example-square-layers)
 
-Game.init = function () {
-    this.tileAtlas = Loader.getImage('tiles');
-    this.hero = {x: 128, y: 384, image: Loader.getImage('character')};
-};
-
-Game._drawLayer = function (layer) {
-    for (var c = 0; c &lt; map.cols; c++) {
-        for (var r = 0; r &lt; map.rows; r++) {
-            var tile = map.getTile(layer, c, r);
-            if (tile !== 0) { // 0 =&gt; empty tile
-                this.ctx.drawImage(
-                    this.tileAtlas, // image
-                    (tile - 1) * map.tsize, // source x
-                    0, // source y
-                    map.tsize, // source width
-                    map.tsize, // source height
-                    c * map.tsize,  // target x
-                    r * map.tsize, // target y
-                    map.tsize, // target width
-                    map.tsize // target height
-                );
-            }
-        }
-    }
-};
-
-Game.render = function () {
-    // draw map background layer
-    this._drawLayer(0);
-    // draw game sprites
-    this.ctx.drawImage(this.hero.image, this.hero.x, this.hero.y);
-    // draw map top layer
-    this._drawLayer(1);
-};
-</code></pre>
-</details>
+```js
+for (const item of depthSort(queue)) {
+    item.draw();
+}
+```
 
 ## Scrolling a viewport
 
-Move with the D-pad or arrow keys. Compare the first visible column with the pixel offset inside that column. The camera can move smoothly while the source cells stay on a grid.
-
-[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/scroll.js)
+Use the D-pad to pan across a copy of Sunny Farm. The 240 × 160 viewport covers only part of the 384 × 288 map. Camera coordinates are maintained in fractional world pixels, then rounded for crisp rendering. The renderer calculates the visible cell range and culls offscreen tiles and decorations.
 
 {% include console-demo.html title="Scrolling a viewport" src="/examples/square/scroll.inline.js" %}
-<details class="lab"><summary>Read the JavaScript</summary>
-<pre><code>var map = {
-    cols: 12,
-    rows: 12,
-    tsize: 64,
-    layers: [[
-        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 3,
-        3, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3,
-        3, 3, 3, 1, 1, 2, 3, 3, 3, 3, 3, 3
-    ], [
-        4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 4, 4, 0, 5, 4, 4, 4, 4, 4, 4, 4,
-        4, 4, 4, 0, 0, 3, 3, 3, 3, 3, 3, 3
-    ]],
-    getTile: function (layer, col, row) {
-        return this.layers[layer][row * map.cols + col];
-    }
+
+[Edit this map]({{ '/topics/collision-lab/' | relative_url }}?game=example-square-scroll)
+
+```js
+const view = {
+    x: Math.round(camera.x),
+    y: Math.round(camera.y),
+    w: width,
+    h: height
 };
-
-function Camera(map, width, height) {
-    this.x = 0;
-    this.y = 0;
-    this.width = width;
-    this.height = height;
-    this.maxX = map.cols * map.tsize - width;
-    this.maxY = map.rows * map.tsize - height;
-}
-
-Camera.SPEED = 256; // pixels per second
-
-Camera.prototype.move = function (delta, dirx, diry) {
-    // move camera
-    this.x += dirx * Camera.SPEED * delta;
-    this.y += diry * Camera.SPEED * delta;
-    // clamp values
-    this.x = Math.max(0, Math.min(this.x, this.maxX));
-    this.y = Math.max(0, Math.min(this.y, this.maxY));
-};
-
-Game.load = function () {
-    return [
-        Loader.loadImage('tiles', '../assets/tiles.png'),
-    ];
-};
-
-Game.init = function () {
-    Keyboard.listenForEvents(
-        [Keyboard.LEFT, Keyboard.RIGHT, Keyboard.UP, Keyboard.DOWN]);
-    this.tileAtlas = Loader.getImage('tiles');
-    this.camera = new Camera(map, 512, 512);
-};
-
-Game.update = function (delta) {
-    // handle camera movement with arrow keys
-    var dirx = 0;
-    var diry = 0;
-    if (Keyboard.isDown(Keyboard.LEFT)) { dirx = -1; }
-    if (Keyboard.isDown(Keyboard.RIGHT)) { dirx = 1; }
-    if (Keyboard.isDown(Keyboard.UP)) { diry = -1; }
-    if (Keyboard.isDown(Keyboard.DOWN)) { diry = 1; }
-
-    this.camera.move(delta, dirx, diry);
-};
-
-Game._drawLayer = function (layer) {
-    var startCol = Math.floor(this.camera.x / map.tsize);
-    var endCol = startCol + (this.camera.width / map.tsize);
-    var startRow = Math.floor(this.camera.y / map.tsize);
-    var endRow = startRow + (this.camera.height / map.tsize);
-    var offsetX = -this.camera.x + startCol * map.tsize;
-    var offsetY = -this.camera.y + startRow * map.tsize;
-
-    for (var c = startCol; c &lt;= endCol; c++) {
-        for (var r = startRow; r &lt;= endRow; r++) {
-            var tile = map.getTile(layer, c, r);
-            var x = (c - startCol) * map.tsize + offsetX;
-            var y = (r - startRow) * map.tsize + offsetY;
-            if (tile !== 0) { // 0 =&gt; empty tile
-                this.ctx.drawImage(
-                    this.tileAtlas, // image
-                    (tile - 1) * map.tsize, // source x
-                    0, // source y
-                    map.tsize, // source width
-                    map.tsize, // source height
-                    Math.round(x),  // target x
-                    Math.round(y), // target y
-                    map.tsize, // target width
-                    map.tsize // target height
-                );
-            }
-        }
-    }
-};
-
-Game.render = function () {
-    // draw map background layer
-    this._drawLayer(0);
-    // draw map top layer
-    this._drawLayer(1);
-};
-</code></pre>
-</details>
+drawTerrain(context, map, tileset, images,
+    view.x, view.y, 0, {}, view);
+```
 
 ## Character collision and camera follow
 
-Move with the D-pad or arrow keys. Look at Hero._collide for the four corner tests, then Camera.update for the follow behavior. The input chain selects one direction per update.
-
-[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/square/logic-grid.js)
+Explore a copy of Fernwood with the Willowbrook player sprite. Try walking into trees or water, then cross the bridge. Four samples around the player's small ground footprint query the shared collision grid. Horizontal and vertical movement are checked separately so the player can slide along obstacles. The camera follows the player but stops at the map bounds. Press A to inspect the blocked tiles.
 
 {% include console-demo.html title="Character collision and camera follow" src="/examples/square/logic-grid.inline.js" %}
-<details class="lab"><summary>Read the JavaScript</summary>
-<pre><code>var map = {
-    cols: 12,
-    rows: 12,
-    tsize: 64,
-    layers: [[
-        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 3,
-        3, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3,
-        3, 3, 3, 1, 1, 2, 3, 3, 3, 3, 3, 3
-    ], [
-        4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 4, 4, 0, 5, 4, 4, 4, 4, 4, 4, 4,
-        4, 4, 4, 0, 0, 3, 3, 3, 3, 3, 3, 3
-    ]],
-    getTile: function (layer, col, row) {
-        return this.layers[layer][row * map.cols + col];
-    },
-    isSolidTileAtXY: function (x, y) {
-        var col = Math.floor(x / this.tsize);
-        var row = Math.floor(y / this.tsize);
 
-        // tiles 3 and 5 are solid -- the rest are walkable
-        // loop through all layers and return TRUE if any tile is solid
-        return this.layers.reduce(function (res, layer, index) {
-            var tile = this.getTile(index, col, row);
-            var isSolid = tile === 3 || tile === 5;
-            return res || isSolid;
-        }.bind(this), false);
-    },
-    getCol: function (x) {
-        return Math.floor(x / this.tsize);
-    },
-    getRow: function (y) {
-        return Math.floor(y / this.tsize);
-    },
-    getX: function (col) {
-        return col * this.tsize;
-    },
-    getY: function (row) {
-        return row * this.tsize;
-    }
-};
+[Edit this map]({{ '/topics/collision-lab/' | relative_url }}?game=example-square-logic-grid)
 
-function Camera(map, width, height) {
-    this.x = 0;
-    this.y = 0;
-    this.width = width;
-    this.height = height;
-    this.maxX = map.cols * map.tsize - width;
-    this.maxY = map.rows * map.tsize - height;
+```js
+if (canOccupy(map, tileset, nextX, hero.y)) {
+    hero.x = nextX;
 }
-
-Camera.prototype.follow = function (sprite) {
-    this.following = sprite;
-    sprite.screenX = 0;
-    sprite.screenY = 0;
-};
-
-Camera.prototype.update = function () {
-    // assume followed sprite should be placed at the center of the screen
-    // whenever possible
-    this.following.screenX = this.width / 2;
-    this.following.screenY = this.height / 2;
-
-    // make the camera follow the sprite
-    this.x = this.following.x - this.width / 2;
-    this.y = this.following.y - this.height / 2;
-    // clamp values
-    this.x = Math.max(0, Math.min(this.x, this.maxX));
-    this.y = Math.max(0, Math.min(this.y, this.maxY));
-
-    // in map corners, the sprite cannot be placed in the center of the screen
-    // and we have to change its screen coordinates
-
-    // left and right sides
-    if (this.following.x &lt; this.width / 2 ||
-        this.following.x &gt; this.maxX + this.width / 2) {
-        this.following.screenX = this.following.x - this.x;
-    }
-    // top and bottom sides
-    if (this.following.y &lt; this.height / 2 ||
-        this.following.y &gt; this.maxY + this.height / 2) {
-        this.following.screenY = this.following.y - this.y;
-    }
-};
-
-function Hero(map, x, y) {
-    this.map = map;
-    this.x = x;
-    this.y = y;
-    this.width = map.tsize;
-    this.height = map.tsize;
-
-    this.image = Loader.getImage('hero');
+if (canOccupy(map, tileset, hero.x, nextY)) {
+    hero.y = nextY;
 }
-
-Hero.SPEED = 256; // pixels per second
-
-Hero.prototype.move = function (delta, dirx, diry) {
-    // move hero
-    this.x += dirx * Hero.SPEED * delta;
-    this.y += diry * Hero.SPEED * delta;
-
-    // check if we walked into a non-walkable tile
-    this._collide(dirx, diry);
-
-    // clamp values
-    var maxX = this.map.cols * this.map.tsize;
-    var maxY = this.map.rows * this.map.tsize;
-    this.x = Math.max(0, Math.min(this.x, maxX));
-    this.y = Math.max(0, Math.min(this.y, maxY));
-};
-
-Hero.prototype._collide = function (dirx, diry) {
-    var row, col;
-    // -1 in right and bottom is because image ranges from 0..63
-    // and not up to 64
-    var left = this.x - this.width / 2;
-    var right = this.x + this.width / 2 - 1;
-    var top = this.y - this.height / 2;
-    var bottom = this.y + this.height / 2 - 1;
-
-    // check for collisions on sprite sides
-    var collision =
-        this.map.isSolidTileAtXY(left, top) ||
-        this.map.isSolidTileAtXY(right, top) ||
-        this.map.isSolidTileAtXY(right, bottom) ||
-        this.map.isSolidTileAtXY(left, bottom);
-    if (!collision) { return; }
-
-    if (diry &gt; 0) {
-        row = this.map.getRow(bottom);
-        this.y = -this.height / 2 + this.map.getY(row);
-    }
-    else if (diry &lt; 0) {
-        row = this.map.getRow(top);
-        this.y = this.height / 2 + this.map.getY(row + 1);
-    }
-    else if (dirx &gt; 0) {
-        col = this.map.getCol(right);
-        this.x = -this.width / 2 + this.map.getX(col);
-    }
-    else if (dirx &lt; 0) {
-        col = this.map.getCol(left);
-        this.x = this.width / 2 + this.map.getX(col + 1);
-    }
-};
-
-Game.load = function () {
-    return [
-        Loader.loadImage('tiles', '../assets/tiles.png'),
-        Loader.loadImage('hero', '../assets/character.png')
-    ];
-};
-
-Game.init = function () {
-    Keyboard.listenForEvents(
-        [Keyboard.LEFT, Keyboard.RIGHT, Keyboard.UP, Keyboard.DOWN]);
-    this.tileAtlas = Loader.getImage('tiles');
-
-    this.hero = new Hero(map, 160, 160);
-    this.camera = new Camera(map, 512, 512);
-    this.camera.follow(this.hero);
-};
-
-Game.update = function (delta) {
-    // handle hero movement with arrow keys
-    var dirx = 0;
-    var diry = 0;
-    if (Keyboard.isDown(Keyboard.LEFT)) { dirx = -1; }
-    else if (Keyboard.isDown(Keyboard.RIGHT)) { dirx = 1; }
-    else if (Keyboard.isDown(Keyboard.UP)) { diry = -1; }
-    else if (Keyboard.isDown(Keyboard.DOWN)) { diry = 1; }
-
-    this.hero.move(delta, dirx, diry);
-    this.camera.update();
-};
-
-Game._drawLayer = function (layer) {
-    var startCol = Math.floor(this.camera.x / map.tsize);
-    var endCol = startCol + (this.camera.width / map.tsize);
-    var startRow = Math.floor(this.camera.y / map.tsize);
-    var endRow = startRow + (this.camera.height / map.tsize);
-    var offsetX = -this.camera.x + startCol * map.tsize;
-    var offsetY = -this.camera.y + startRow * map.tsize;
-
-    for (var c = startCol; c &lt;= endCol; c++) {
-        for (var r = startRow; r &lt;= endRow; r++) {
-            var tile = map.getTile(layer, c, r);
-            var x = (c - startCol) * map.tsize + offsetX;
-            var y = (r - startRow) * map.tsize + offsetY;
-            if (tile !== 0) { // 0 =&gt; empty tile
-                this.ctx.drawImage(
-                    this.tileAtlas, // image
-                    (tile - 1) * map.tsize, // source x
-                    0, // source y
-                    map.tsize, // source width
-                    map.tsize, // source height
-                    Math.round(x),  // target x
-                    Math.round(y), // target y
-                    map.tsize, // target width
-                    map.tsize // target height
-                );
-            }
-        }
-    }
-};
-
-Game._drawGrid = function () {
-        var width = map.cols * map.tsize;
-    var height = map.rows * map.tsize;
-    var x, y;
-    for (var r = 0; r &lt; map.rows; r++) {
-        x = - this.camera.x;
-        y = r * map.tsize - this.camera.y;
-        this.ctx.beginPath();
-        this.ctx.moveTo(x, y);
-        this.ctx.lineTo(width, y);
-        this.ctx.stroke();
-    }
-    for (var c = 0; c &lt; map.cols; c++) {
-        x = c * map.tsize - this.camera.x;
-        y = - this.camera.y;
-        this.ctx.beginPath();
-        this.ctx.moveTo(x, y);
-        this.ctx.lineTo(x, height);
-        this.ctx.stroke();
-    }
-};
-
-Game.render = function () {
-    // draw map background layer
-    this._drawLayer(0);
-
-    // draw main character
-    this.ctx.drawImage(
-        this.hero.image,
-        this.hero.screenX - this.hero.width / 2,
-        this.hero.screenY - this.hero.height / 2);
-
-    // draw map top layer
-    this._drawLayer(1);
-
-    this._drawGrid();
-};
-</code></pre>
-</details>
+```
 
 ## Caching layers offscreen
 
-Move with the D-pad or arrow keys, then stop. Game.render redraws the layer canvases after scrolling and reuses them while stationary. Compare this with the scrolling example.
-
-[Original JavaScript](https://github.com/mozdevs/gamedev-js-tiles/blob/6e25f5a891641cbe4d60bfbbaa11df01ff594add/performance/offcanvas.js)
+This study starts with the same Sunny Farm map as the scrolling study but caches the rendered viewport into an offscreen canvas. When the rounded camera position changes, the cache is rebuilt; otherwise the previous pixels are reused. The counters below the console show rebuilds and reuses. This is a viewport cache, not the chunk cache used by the RPG.
 
 {% include console-demo.html title="Caching layers offscreen" src="/examples/performance/offcanvas.inline.js" %}
-<details class="lab"><summary>Read the JavaScript</summary>
-<pre><code>var map = {
-    cols: 12,
-    rows: 12,
-    tsize: 64,
-    layers: [[
-        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 3,
-        3, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3,
-        3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3,
-        3, 3, 3, 1, 1, 2, 3, 3, 3, 3, 3, 3
-    ], [
-        4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4,
-        4, 4, 4, 0, 5, 4, 4, 4, 4, 4, 4, 4,
-        4, 4, 4, 0, 0, 3, 3, 3, 3, 3, 3, 3
-    ]],
-    getTile: function (layer, col, row) {
-        return this.layers[layer][row * map.cols + col];
-    }
-};
 
-function Camera(map, width, height) {
-    this.x = 0;
-    this.y = 0;
-    this.width = width;
-    this.height = height;
-    this.maxX = map.cols * map.tsize - width;
-    this.maxY = map.rows * map.tsize - height;
+[Edit this map]({{ '/topics/collision-lab/' | relative_url }}?game=example-performance-offcanvas)
+
+```js
+const key = view.x + ',' + view.y;
+if (cachedView !== key) {
+    paintScene(surfaceContext, map, tileset, images, view, null);
+    cachedView = key;
 }
+context.drawImage(surface, 0, 0);
+```
 
-Camera.SPEED = 256; // pixels per second
+## Implementation and further reading
 
-Camera.prototype.move = function (delta, dirx, diry) {
-    // move camera
-    this.x += dirx * Camera.SPEED * delta;
-    this.y += diry * Camera.SPEED * delta;
-    // clamp values
-    this.x = Math.max(0, Math.min(this.x, this.maxX));
-    this.y = Math.max(0, Math.min(this.y, this.maxY));
-};
+[Study map definitions]({{ '/examples/study-maps.js' | relative_url }}) · [Shared study runtime]({{ '/examples/tilemap-study.js' | relative_url }}) · [Terrain renderer]({{ '/games/engine/world.js' | relative_url }}) · [Console Wrapper]({{ '/topics/console-wrapper/' | relative_url }})
 
-Game.load = function () {
-    return [
-        Loader.loadImage('tiles', '../assets/tiles.png'),
-    ];
-};
+These studies were inspired by [Mozilla Developer Relations’ Canvas tilemap tutorials](https://github.com/mozdevs/gamedev-js-tiles/tree/6e25f5a891641cbe4d60bfbbaa11df01ff594add) and [MDN’s tilemap guide](https://developer.mozilla.org/en-US/docs/Games/Techniques/Tilemaps). The runnable code above now uses Willowbrook data and the shared engine instead of the historical numeric atlas examples. The original Mozilla source and [MPL-2.0 license]({{ '/examples/LICENSE.txt' | relative_url }}) remain in the repository; the original Kenney artwork is CC0 and is no longer loaded by these rewritten demos. Willowbrook artwork is reused from its existing asset registry.
 
-Game.init = function () {
-    Keyboard.listenForEvents(
-        [Keyboard.LEFT, Keyboard.RIGHT, Keyboard.UP, Keyboard.DOWN]);
-    this.tileAtlas = Loader.getImage('tiles');
-    this.camera = new Camera(map, 512, 512);
-
-    // create a canvas for each layer
-    this.layerCanvas = map.layers.map(function () {
-        var c = document.createElement('canvas');
-        c.width = 512;
-        c.height = 512;
-        return c;
-    });
-
-    // initial draw of the map
-    this._drawMap();
-};
-
-Game.update = function (delta) {
-    this.hasScrolled = false;
-    // handle camera movement with arrow keys
-    var dirx = 0;
-    var diry = 0;
-    if (Keyboard.isDown(Keyboard.LEFT)) { dirx = -1; }
-    if (Keyboard.isDown(Keyboard.RIGHT)) { dirx = 1; }
-    if (Keyboard.isDown(Keyboard.UP)) { diry = -1; }
-    if (Keyboard.isDown(Keyboard.DOWN)) { diry = 1; }
-
-    if (dirx !== 0 || diry !== 0) {
-        this.camera.move(delta, dirx, diry);
-        this.hasScrolled = true;
-    }
-};
-
-Game._drawMap = function () {
-    map.layers.forEach(function (layer, index) {
-        this._drawLayer(index);
-    }.bind(this));
-};
-
-Game._drawLayer = function (layer) {
-    var context = this.layerCanvas[layer].getContext('2d');
-    context.clearRect(0, 0, 512, 512);
-
-    var startCol = Math.floor(this.camera.x / map.tsize);
-    var endCol = startCol + (this.camera.width / map.tsize);
-    var startRow = Math.floor(this.camera.y / map.tsize);
-    var endRow = startRow + (this.camera.height / map.tsize);
-    var offsetX = -this.camera.x + startCol * map.tsize;
-    var offsetY = -this.camera.y + startRow * map.tsize;
-
-    for (var c = startCol; c &lt;= endCol; c++) {
-        for (var r = startRow; r &lt;= endRow; r++) {
-            var tile = map.getTile(layer, c, r);
-            var x = (c - startCol) * map.tsize + offsetX;
-            var y = (r - startRow) * map.tsize + offsetY;
-            if (tile !== 0) { // 0 =&gt; empty tile
-                context.drawImage(
-                    this.tileAtlas, // image
-                    (tile - 1) * map.tsize, // source x
-                    0, // source y
-                    map.tsize, // source width
-                    map.tsize, // source height
-                    Math.round(x),  // target x
-                    Math.round(y), // target y
-                    map.tsize, // target width
-                    map.tsize // target height
-                );
-            }
-        }
-    }
-};
-
-Game.render = function () {
-    // re-draw map if there has been scroll
-    if (this.hasScrolled) {
-        this._drawMap();
-    }
-
-    // draw the map layers into game context
-    this.ctx.drawImage(this.layerCanvas[0], 0, 0);
-    this.ctx.drawImage(this.layerCanvas[1], 0, 0);
-};
-</code></pre>
-</details>
-
-
-## Complete game example
-
-[The Bells of Willowbrook]({{ '/topics/willowbrook/' | relative_url }}) combines tile exploration, dialogue, inventory, quests and turn-based combat in a reusable JRPG engine.
+[Camera & rendering]({{ '/topics/camera-rendering/' | relative_url }}) explains culling and caching in more depth. [Willowbrook]({{ '/topics/willowbrook/' | relative_url }}) combines these concepts into a complete playable RPG.

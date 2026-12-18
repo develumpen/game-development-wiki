@@ -1,13 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Console Wrapper input demo</title>
-<link rel="stylesheet" href="console-wrapper.css">
-<style>body{margin:0}</style>
-<script src="console-wrapper.js" defer></script>
-<script type="module">import { mount } from "./demo.js"; mount(document.getElementById("console"));</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Console Wrapper input demo</title>
+    <link rel="stylesheet" href="./console-wrapper.css">
+    <style>body { margin: 0; }</style>
+    <script src="./console-wrapper.js"></script>
 </head>
-<body><div id="console"></div></body>
+<body>
+    <div id="console"></div>
+    <script type="module">
+        import { mount } from './demo.js';
+        await mount(document.getElementById('console'));
+    </script>
+</body>
 </html>

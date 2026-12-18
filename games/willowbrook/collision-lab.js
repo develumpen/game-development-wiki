@@ -3,6 +3,8 @@ import { depthSort } from '../engine/rendering.js';
 import { drawAnimatedSprite } from '../engine/animation.js';
 import { compileProject } from '../engine/project.js';
 import '../engine/rpg.js';
+import { createStudyProject, studies, studyHasActor } from '../../examples/study-maps.js';
+import { studyDescriptor } from '../../examples/tilemap-study.js';
 
 export function moveCollision(map, tileset, source, target, protectedCells, isBlocked) {
     if (!source || !target || !map.tiles[source.y]?.[source.x] ||
@@ -124,7 +126,30 @@ async function mount(root) {
     if (!response.ok) {
         throw Error('Cannot load Willowbrook project.');
     }
-    const original = await response.json();
+    const willowbrook = await response.json();
+    const gameSelect = root.querySelector('[data-game]');
+    const requestedId = new URL(window.location.href).searchParams.get('game');
+    const study = Object.hasOwn(studies, requestedId) ? studies[requestedId] : null;
+    const original = study ? createStudyProject(willowbrook, requestedId) : willowbrook;
+    for (const [id, name] of [
+        [willowbrook.id, willowbrook.scenario.title],
+        ...Object.entries(studies).map(([id, entry]) => [id, entry.name]),
+    ]) {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = name;
+        gameSelect.append(option);
+    }
+    gameSelect.value = original.id;
+    gameSelect.addEventListener('change', () => {
+        const url = new URL(window.location.href);
+        if (gameSelect.value === willowbrook.id) {
+            url.searchParams.delete('game');
+        } else {
+            url.searchParams.set('game', gameSelect.value);
+        }
+        window.location.assign(url.href);
+    });
     const project = structuredClone(original);
     const definition = compileProject(project);
     const game = new globalThis.TileRPG(definition);
@@ -266,6 +291,9 @@ async function mount(root) {
         const checked = structuredClone(project);
         checked.world.maps[mapId] = structuredClone(candidate);
         compileProject(checked);
+        if (study && studyDescriptor(original).validate(candidate) === false) {
+            throw Error('This map is incompatible with the selected example.');
+        }
     }
 
     function showMap() {
@@ -279,7 +307,7 @@ async function mount(root) {
         // Use initial eligible events, with no running simulation or player HUD.
         game.state.map = mapId;
         const events = game.events();
-        if (project.scenario.spawn.map === mapId) {
+        if (project.scenario.spawn.map === mapId && (!study || studyHasActor(study))) {
             events.push({ ...project.scenario.spawn, sprite: 'back' });
         }
         paintMap(backdropContext, map, tileset, images, project.presentation, events);
@@ -495,6 +523,7 @@ async function mount(root) {
         control.disabled = false;
     }
     updateVersion.disabled = deleteVersion.disabled = !versionSelect.value;
+    download.hidden = Boolean(study);
 }
 
 const root = document.querySelector('[data-collision-lab]');

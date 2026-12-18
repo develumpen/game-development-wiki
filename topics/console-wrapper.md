@@ -11,6 +11,8 @@ The Console Wrapper owns the canvas, handheld shell, D-pad, A/B and Select/Start
 
 {% include console-demo.html title="Console Wrapper input demo" src="/examples/console-wrapper/demo.js" %}
 
+[Edit the input playground map]({{ '/topics/collision-lab/' | relative_url }}?game=example-input-playground)
+
 ## Game interface
 
 A game exposes its drawing dimensions and a `start({ canvas, input })` method. The wrapper supplies both objects when it starts the game. No canvas markup or manual touch wiring is needed.
@@ -102,7 +104,7 @@ The module must export a `mount(container)` function that calls `ConsoleWrapper.
 
 ## Existing Mozilla examples
 
-The [adapter]({{ '/examples/console-wrapper/mozilla-adapter.js' | relative_url }}) adds the console interface to the original Mozilla Game object, routes its numeric keyboard queries to the injected input, and starts it on the generated canvas. The original tilemap scripts and assets are untouched. A/B/Select/Start have no gameplay actions in the five existing tilemap studies, but all eight are demonstrated in the input example above.
+The five [tilemap studies]({{ '/topics/code-examples/' | relative_url }}) and this input playground now use a shared Willowbrook study runtime. The historical Mozilla scripts, assets and adapter remain in the repository for reference. A toggles collision outlines, B resets position, Select toggles the grid and Start pauses movement. The input playground also displays the most recent logical button press.
 
 Pointer capture preserves a held button until release or cancellation, and focus loss clears held actions. The console changes only the canvas display size, not its drawing resolution. The game remains responsible for its loop, including cleanup when stopped.
 
@@ -133,4 +135,4 @@ const game = {
 
 Console settings selects one version per registered map and restarts the game. Debug is off by default; absent, incompatible or invalid versions fall back to the original with a diagnostic. Games that compile their maps before mounting can call `ConsoleWrapper.resolveMaps(id, descriptors)` and pass its result as the wrapper's `debugSession` option. Willowbrook uses that path and keeps normal gameplay saves separate from debug play. Map versions are local to the current browser and site origin.
 
-The tilemap examples support editable JSON for their existing tile arrays. [Willowbrook Collision Lab]({{ '/topics/collision-lab/' | relative_url }}) provides a visual editor for RPG collision maps.
+The tilemap examples and Willowbrook share the same map format. Use the console's JSON editor or the [Collision Lab]({{ '/topics/collision-lab/' | relative_url }}) to edit each example's map. Earlier numeric Mozilla map versions remain in browser storage but are incompatible with the new Willowbrook format and are not offered in the new selector.

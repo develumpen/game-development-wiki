@@ -1,1 +1,18 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Layers and sprite depth · Mozilla Developer Relations</title><style>body{margin:0}</style><link rel="stylesheet" href="../console-wrapper/console-wrapper.css"><script src="../common.js"></script><script src="layers.js"></script><script src="../console-wrapper/console-wrapper.js" defer></script><script src="../console-wrapper/mozilla-adapter.js" defer></script><div id="console"></div></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Layers and sprite depth</title>
+    <link rel="stylesheet" href="../console-wrapper/console-wrapper.css">
+    <style>body { margin: 0; }</style>
+    <script src="../console-wrapper/console-wrapper.js"></script>
+</head>
+<body>
+    <div id="console"></div>
+    <script type="module">
+        import { mount } from './layers.inline.js';
+        await mount(document.getElementById('console'));
+    </script>
+</body>
+</html>
