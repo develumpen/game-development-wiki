@@ -1,5 +1,5 @@
 import {World} from '../engine/ecs.js';
-import {Component, addEvent} from '../engine/scene-ecs.js';
+import {Component, addEvent, interactionData} from '../engine/scene-ecs.js';
 import {ensureEntityIds} from '../engine/entity-ids.js';
 import {eventKind} from './event-kind.js';
 
@@ -31,6 +31,7 @@ export function createAuthoringWorld() {
                 }
                 world.set(id,Component.position,{mapId,x:event.x,y:event.y});
                 world.set(id,Component.event,{event,index});
+                world.set(id,Component.interaction,interactionData(event));
                 world.set(id,Component.category,{kind:eventKind(event)});
                 for (const [type,value] of [
                     [Component.sprite,event.sprite ? {id:event.sprite} : undefined],
