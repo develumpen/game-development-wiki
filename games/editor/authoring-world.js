@@ -1,3 +1,4 @@
+import {applyMapVersion} from '../engine/map-ecs.js';
 import {encodeAuthoringWorld,decodeProject} from '../engine/project-ecs.js';
 import {World} from '../engine/ecs.js';
 import {Component, addEvent, interactionData} from '../engine/scene-ecs.js';
@@ -70,20 +71,7 @@ export function createAuthoringWorld() {
     }
 
     function replaceMap(project,mapId,map) {
-        if (!Object.hasOwn(project.world.maps,mapId)) {
-            throw Error('Unknown map: '+mapId);
-        }
-        const candidate = structuredClone(project);
-        candidate.world.maps[mapId] = structuredClone(map);
-        ensureEntityIds(candidate.world.maps);
-        const native = encodeAuthoringWorld(project,world);
-        const temporary = createAuthoringWorld();
-        temporary.sync(candidate);
-        const encoded = encodeAuthoringWorld(candidate,temporary.world);
-        native.world.maps[mapId] = encoded.world.maps[mapId];
-        native.entities = native.entities.filter(record=>record.components.position?.mapId !== mapId);
-        native.entities.push(...encoded.entities.filter(record=>record.components.position?.mapId === mapId));
-        return restore(native);
+        return restore(applyMapVersion(snapshot(project),mapId,map));
     }
 
     function restore(native) {
