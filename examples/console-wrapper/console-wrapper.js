@@ -418,6 +418,7 @@
         function reset() {
             const actions = new Set(held.values());
             held.clear();
+            directionPointers.clear();
             redraw();
             actions.forEach(action => game.onButtonUp?.(action));
         }
@@ -471,12 +472,14 @@
                 ? action.toUpperCase() : action[0].toUpperCase() + action.slice(1));
             buttons[action] = button;
             parent.append(button);
-            listen(button, 'pointerdown', event => {
-                if (event.button !== 0) return;
-                event.preventDefault();
-                button.setPointerCapture(event.pointerId);
-                press('pointer:' + event.pointerId, action);
-            });
+            if (parent !== dpad) {
+                listen(button, 'pointerdown', event => {
+                    if (event.button !== 0) return;
+                    event.preventDefault();
+                    button.setPointerCapture(event.pointerId);
+                    press('pointer:' + event.pointerId, action);
+                });
+            }
             ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
                 listen(button, type, event => release('pointer:' + event.pointerId));
             });
@@ -507,6 +510,39 @@
 
         ['up', 'left', 'right', 'down'].forEach(action => addButton(action, dpad));
         dpad.append(element('span', 'cw-center'));
+
+        // Capture on the whole D-pad, but hit-test the current finger position.
+        // The center and spaces outside the cross are neutral.
+        const directionPointers = new Set();
+        function updateDirection(event) {
+            const source = 'pointer:' + event.pointerId;
+            const target = document.elementFromPoint(event.clientX, event.clientY);
+            const action = ['up', 'left', 'right', 'down'].find(direction =>
+                buttons[direction].contains(target));
+            if (action) {
+                press(source, action);
+            } else {
+                release(source);
+            }
+        }
+        listen(dpad, 'pointerdown', event => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            directionPointers.add(event.pointerId);
+            dpad.setPointerCapture(event.pointerId);
+            updateDirection(event);
+        });
+        listen(dpad, 'pointermove', event => {
+            if (directionPointers.has(event.pointerId)) {
+                updateDirection(event);
+            }
+        });
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            listen(dpad, type, event => {
+                directionPointers.delete(event.pointerId);
+                release('pointer:' + event.pointerId);
+            });
+        }
         ['b', 'a'].forEach(action => addButton(action, face));
         ['select', 'start'].forEach(action => addButton(action, system));
 
