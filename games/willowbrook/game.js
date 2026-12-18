@@ -10,8 +10,8 @@ import {
     tileBounds
 }from'../engine/rendering.js?v=bounded-camera-2';
 import {updateExploration} from '../engine/exploration-systems.js';
-import'../engine/rpg.js';
-import'../engine/save.js?v=slots-1';
+import'../engine/rpg.js?v=ecs-3';
+import'../engine/save.js?v=ecs-3';
 import {
     drawWorldMap,
     drawMinimap
