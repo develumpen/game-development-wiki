@@ -25,7 +25,7 @@ import {
 import {
     compileProject,
     readProject
-}from'../engine/project.js';
+}from'../engine/project.js?v=ecs-project-2';
 const response = await fetch(new URL('./project.json', import.meta.url), {
     cache: 'no-cache'
 });
