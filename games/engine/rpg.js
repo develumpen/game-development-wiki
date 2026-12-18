@@ -3,7 +3,7 @@ import {decodeSave} from './ecs-save.js';
 import {ensureEntityIds} from './entity-ids.js';
 import {questDetails,enemyRecords,journalEntry,recordQuestDialogue} from './progress-system.js';
 import {combatActions} from './combat-systems.js';
-import {addEvent,Component} from './scene-ecs.js';
+import {addEvent,Component,initializeRuntimeEntities} from './scene-ecs.js';
 import {createMotionStore,createRuntimeState} from './runtime-state.js';
 import {fightSystem,combatSystem} from './combat-systems.js';
 import {updateMovementSystem} from './movement-systems.js';
@@ -22,7 +22,7 @@ class Events {
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  get state(){return this.runtime.state;}
- set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;this.world.set(this.playerEntity,'attack',{power:this.data.attack});this.world.set(this.playerEntity,'locomotion',{speed:this.data.moveSpeed??4,facing:[0,-1],gateLock:false});this.authoredEvents=new Map();for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events){this.authoredEvents.set(event.entityId,event);addEvent(this.world,event.entityId,event,{mapId,retainSource:false});}}
+ set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;this.world.set(this.playerEntity,'attack',{power:this.data.attack});this.world.set(this.playerEntity,'locomotion',{speed:this.data.moveSpeed??4,facing:[0,-1],gateLock:false});this.authoredEvents=new Map();for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events){this.authoredEvents.set(event.entityId,event);if(!this.entityRecords)addEvent(this.world,event.entityId,event,{mapId,retainSource:false});}if(this.entityRecords)initializeRuntimeEntities(this.world,this.entityRecords);}
  get mode(){return this.world.get(this.playerEntity,'session').mode;}
  set mode(value){this.world.get(this.playerEntity,'session').mode=value;}
  get cursor(){return this.world.get(this.playerEntity,'session').cursor;}
@@ -45,7 +45,7 @@ class RPG {
  set facing(value){this.world.get(this.playerEntity,'locomotion').facing=value;}
  get gateLock(){return this.world.get(this.playerEntity,'locomotion').gateLock;}
  set gateLock(value){this.world.get(this.playerEntity,'locomotion').gateLock=value;}
- constructor(data){ensureEntityIds(data.maps);this.data=data;this.bus=new Events();this.reset();}
+ constructor(data,entityRecords=null){ensureEntityIds(data.maps);this.entityRecords=entityRecords;this.data=data;this.bus=new Events();this.reset();}
  reset(){this.opponentEntity=null;this.enemy=null;this.enemyId=null;const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=createMotionStore(this.world);this.after=null;this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
  snapshot(){
