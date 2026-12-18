@@ -12,6 +12,7 @@ export function createCartridgeStore(storage = globalThis.localStorage) {
         return records;
     }
     function save(project,version,{replace=false}={}) {
+        project = decodeProject(project);
         version = version.trim();
         if (!version || version.length > 64) {
             throw Error('Enter a version name (1–64 characters)');
@@ -40,5 +41,13 @@ export function createCartridgeStore(storage = globalThis.localStorage) {
         compileProject(project);
         return project;
     }
-    return {list,save,load};
+    function remove(id,version) {
+        const records = list();
+        const remaining = records.filter(record=>record.id!==id || record.version!==version);
+        if (remaining.length === records.length) {
+            throw Error('Cartridge version unavailable');
+        }
+        storage.setItem(cartridgeKey,JSON.stringify(remaining));
+    }
+    return {list,save,load,remove};
 }
