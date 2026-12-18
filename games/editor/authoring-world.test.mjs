@@ -347,3 +347,18 @@ test('native lifecycle commands leave legacy collections untouched until project
     assert.deepEqual(map.events.map(event=>event.entityId),[created.entityId]);
     assert.equal(project.scenario.spawn.x,3);
 });
+
+test('native metadata is authoritative over compatibility event fields',()=>{
+    const authoring = createAuthoringWorld({nativeOnly:true});
+    const project = authoring.restore({
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc',kind:'character'}]}}}
+    });
+    const world = authoring.world;
+    world.set('npc','metadata',{kind:'character',label:'Merchant'});
+    project.world.maps.town.events[0].label='Stale';
+    const snapshot=authoring.snapshot(project);
+    assert.equal(snapshot.entities.find(entity=>entity.id==='npc').components.event.label,'Merchant');
+    authoring.projectViews(project);
+    assert.equal(project.world.maps.town.events[0].label,'Merchant');
+});
