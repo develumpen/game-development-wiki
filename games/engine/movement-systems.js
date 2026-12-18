@@ -39,7 +39,7 @@ export function updateMovementSystem(dx, dy, dt) {
         active, dx, dy, dt,
     });
     if (gate !== null && !this.gateLock) {
-        this.interact(this.world.get(gate, 'event').event);
+        this.interactEntity(gate);
         this.gateLock = true;
     } else if (gate === null) {
         this.gateLock = false;
