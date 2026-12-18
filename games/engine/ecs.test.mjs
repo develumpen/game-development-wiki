@@ -52,3 +52,31 @@ test('runtime uses authored IDs across movement, dialogue and restore',()=>{
     assert.equal(game.motion.get(event),undefined);
     assert.ok(serializeWorld(game.world).some(e=>e.id==='npc:one'));
 });
+
+import {wanderSystem} from './wander.js';
+import {runSystems} from './ecs.js';
+test('systems run in declared order',()=>{
+    const world=new World();
+    const order=[];
+    runSystems(world,[(w,c)=>c.push('movement'),(w,c)=>c.push('wander')],order);
+    assert.deepEqual(order,['movement','wander']);
+});
+test('wandering respects collision overrides and active entity IDs',()=>{
+    const world=new World();
+    world.create('player');
+    world.set('player','position',{x:0,y:0});
+    world.create('npc');
+    world.set('npc','position',{x:2,y:2});
+    world.set('npc','event',{event:{}});
+    world.set('npc','wander',{radius:2,speed:1});
+    world.set('npc','motion',{x:2,y:2,wait:0});
+    const map={tiles:['.....','.....','.....','.....'],layers:{collision:[[],[],[null,null,null,true]]}};
+    const context={map,solid:[],active:new Set(['npc']),player:'player',dt:.1,random:()=>0};
+    wanderSystem(world,context);
+    assert.equal(world.get('npc','motion').x,2);
+    assert.equal(world.get('npc','motion').tx,undefined);
+    map.layers.collision[2][3]=false;
+    world.get('npc','motion').wait=0;
+    wanderSystem(world,context);
+    assert.equal(world.get('npc','motion').x,2.1);
+});
