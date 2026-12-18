@@ -54,3 +54,12 @@ test('project encoding reads edited components from authoring world',async()=>{
     const record = encodeProject(project,world).entities.find(entity=>entity.id===id);
     assert.equal(Object.hasOwn(record.components,'sprite'),false);
 });
+
+test('native cartridge storage preserves additional components',async()=>{
+    const project = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    project.entities[0].components.custom = {value:42};
+    const values = new Map();
+    const store = createCartridgeStore({getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)});
+    store.save(project,'native');
+    assert.deepEqual(store.loadNative(project.id,'native'),project);
+});
