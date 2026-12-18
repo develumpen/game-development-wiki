@@ -1,3 +1,4 @@
+import {drawHud, HUD_HEIGHT} from '../engine/hud-view.js';
 import {drawDebugOverlay} from '../engine/debug-overlay.js';
 import {Component} from '../engine/scene-ecs.js';
 import {queueSceneSprites} from '../engine/scene-render-system.js';
@@ -487,9 +488,8 @@ export function mountProject(container, original, options = {}) {
         }
         const s = game.state, m = game.map();
         art.rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 3);
-        text(m.name, 3, 2);
-        text('HP ' + s.hp + '/' + s.maxHp, 180, 2);
-        const worldTop = 12;
+        drawHud(art, {width: SCREEN_WIDTH, location: m.name, hp: s.hp, maxHp: s.maxHp});
+        const worldTop = HUD_HEIGHT;
         const view = boundedTileView(s, TILE_SIZE, SCREEN_WIDTH, SCREEN_HEIGHT - worldTop, m.tiles[0].length, m.tiles.length);
         const cameraX = view.x;
         const cameraY = view.y;
@@ -546,10 +546,10 @@ export function mountProject(container, original, options = {}) {
                 ' | Entities: '+visibleEntities+'/'+active.size+' | Chunk draws: '+stats.draws;
         }
         context.restore();
-        if (game.mode === 'world' && !menu) drawMinimap(game, art, SCREEN_WIDTH);
+        if (game.mode === 'world' && !menu) drawMinimap(game, art, SCREEN_WIDTH, HUD_HEIGHT + 5);
         const attacking = battlePose && battlePose.enemy === game.enemyId && previousFrameTime - battlePose.start < 400;
         if (game.mode === 'combat' || (game.mode === 'dialog' && attacking && game.enemy?.hp <= 0)) {
-            art.rect(0, 12, SCREEN_WIDTH, 132, 1);
+            art.rect(0, HUD_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT - HUD_HEIGHT, 1);
             for (let i = 0; i < 20; i++) art.rect(i * 12, 85 + (i % 3) * 2, 12, 2, 2);
             if (presentation.animations?.right) at(attacking ? 'rightAttack': 'right', 58, 86, 2, attacking ? (previousFrameTime - battlePose.start) / 1000: previousFrameTime / 1000);
             at(game.enemyId, 171, 86, 3);
