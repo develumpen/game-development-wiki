@@ -240,3 +240,24 @@ test('interaction components isolate runtime behavior from authored event data',
     assert.equal(interactionOf(world,id).pass,true);
     assert.equal(interactionOf(world,id).to.x,1);
 });
+
+test('entity ID interactions support dialogue and map transitions',()=>{
+    const game = new globalThis.TileRPG({
+        spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
+        maps:{
+            town:{tiles:['....','....','....'],events:[
+                {entityId:'npc',x:2,y:1,nodes:[{lines:['Hello']}]},
+                {entityId:'gate',x:1,y:2,pass:true,to:{map:'farm',x:1,y:1}}
+            ]},
+            farm:{tiles:['....','....','....'],events:[]}
+        },solid:[]
+    });
+    game.facing = [1,0];
+    assert.equal(game.nearbyEntity(),'npc');
+    game.button('a');
+    assert.equal(game.lines[0],'Hello');
+    game.advance();
+    game.interactEntity('gate');
+    assert.equal(game.world.get(game.playerEntity,'position').map,'farm');
+    assert.equal(game.nearbyEntity(),null);
+});
