@@ -43,7 +43,11 @@ function checkpoint(){history.checkpoint(p);}
 function undoEdit(){const previous=history.undo(p);if(!previous){status.textContent='Nothing to undo';return;}p=previous;render();status.textContent='Undone';}
 function redoEdit(){const next=history.redo(p);if(!next){status.textContent='Nothing to redo';return;}p=next;render();status.textContent='Redone';}
 function change(fn){checkpoint();fn();render();}
-button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(encodeProject(exported),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
+function cartridgeProject(){
+    authoring.sync(p);
+    return encodeProject(p,authoring.world);
+}
+button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(encodeProject(exported,authoring.sync(p)),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
 button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
 const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);ensureEntityIds(next.world.maps);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
@@ -61,7 +65,7 @@ function refreshCartridges(){
     }
 }
 button(bar,'Save cartridge',()=>{
-    const record=cartridges.save(p,versionName.value);
+    const record=cartridges.save(cartridgeProject(),versionName.value);
     refreshCartridges();
     cartridgeSelect.value=JSON.stringify([record.id,record.version]);
     savedProjectSignature=signature(p);
@@ -72,7 +76,7 @@ button(bar,'Update cartridge',()=>{
     const [id,version]=JSON.parse(cartridgeSelect.value);
     if(id!==p.id)throw Error('Select a version of the current project');
     if(confirm('Overwrite cartridge '+version+'?')){
-        cartridges.save(p,version,{replace:true});
+        cartridges.save(cartridgeProject(),version,{replace:true});
         savedProjectSignature=signature(p);
         status.textContent='Updated cartridge '+version;
     }
