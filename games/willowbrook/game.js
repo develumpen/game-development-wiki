@@ -75,6 +75,7 @@ export function mount(container) {
         }
     }
     let loaded = '';
+    let loadedSnapshot = null;
     function loadSelected() {
         try {
             const value = select.value;
@@ -83,6 +84,7 @@ export function mount(container) {
             cartridgeVersion = value;
             restart();
             loaded = value;
+            loadedSnapshot = value ? JSON.stringify(project) : null;
             status.textContent = 'Loaded '+project.scenario.title;
         } catch (error) {
             select.value = loaded;
@@ -98,7 +100,15 @@ export function mount(container) {
     const onStorage = event=>{
         if(event.key!==cartridgeKey&&event.key!==null)return;
         refresh();
-        if(loaded)status.textContent='Cartridge library changed. Reload to apply saved edits.';
+        if (!loaded) return;
+        try {
+            const current = cartridges.load(...JSON.parse(loaded));
+            if (JSON.stringify(current) !== loadedSnapshot) {
+                status.textContent = 'Cartridge updated. Reload to apply saved edits.';
+            }
+        } catch (error) {
+            status.textContent = 'Loaded cartridge is no longer available in storage. Current game retained.';
+        }
     };
     window.addEventListener('storage',onStorage);
     select.addEventListener('focus',refresh);
