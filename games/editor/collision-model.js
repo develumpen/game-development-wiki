@@ -1,7 +1,18 @@
 import {writeCell} from './map-model.js';
-export function protectedPositions(project,mapId) {
+export function protectedPositions(project,mapId,world) {
     const cells = new Set();
     const add = (x,y) => cells.add(x+','+y);
+    if (world) {
+        const spawn = world.get('player','position');
+        if (spawn?.map === mapId) add(spawn.x,spawn.y);
+        for (const id of world.query('position','interaction')) {
+            const position = world.get(id,'position');
+            const interaction = world.get(id,'interaction');
+            if (position.mapId === mapId && interaction.pass) add(position.x,position.y);
+            if (interaction.to?.map === mapId) add(interaction.to.x,interaction.to.y);
+        }
+        return cells;
+    }
     const spawn = project.scenario.spawn;
     if (spawn?.map === mapId) add(spawn.x,spawn.y);
     for (const [id,map] of Object.entries(project.world.maps)) {
