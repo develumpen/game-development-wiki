@@ -13,7 +13,7 @@ export function createCartridgeStore(storage) {
         return records;
     }
     function save(project,version,{replace=false}={}) {
-        project = decodeProject(project);
+        project = project.version === 2 ? structuredClone(project) : encodeProject(project);
         version = version.trim();
         if (!version || version.length > 64) {
             throw Error('Enter a version name (1–64 characters)');
@@ -24,7 +24,7 @@ export function createCartridgeStore(storage) {
         if (index !== -1 && !replace) {
             throw Error('Version already exists');
         }
-        const record = {id:project.id,version,title:project.scenario.title,project:encodeProject(project)};
+        const record = {id:project.id,version,title:project.scenario.title,project};
         if (index === -1) {
             records.push(record);
         } else {
@@ -33,14 +33,17 @@ export function createCartridgeStore(storage) {
         backend().setItem(cartridgeKey,JSON.stringify(records));
         return record;
     }
-    function load(id,version) {
+    function loadNative(id,version) {
         const record = list().find(entry=>entry.id===id && entry.version===version);
         if (!record) {
             throw Error('Cartridge version unavailable');
         }
-        const project = decodeProject(record.project);
+        const project = record.project.version === 2 ? record.project : encodeProject(record.project);
         compileProject(project);
         return project;
+    }
+    function load(id,version) {
+        return decodeProject(loadNative(id,version));
     }
     function remove(id,version) {
         const records = list();
@@ -50,5 +53,5 @@ export function createCartridgeStore(storage) {
         }
         backend().setItem(cartridgeKey,JSON.stringify(remaining));
     }
-    return {list,save,load,remove};
+    return {list,save,load,loadNative,remove};
 }
