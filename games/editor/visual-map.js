@@ -156,9 +156,9 @@ export function visualMap({body,p,m,world,base,checkpoint,status,undoEdit,redoEd
   function fit(){
     setZoom(Math.max(1,Math.floor((viewport.clientWidth-16)/(w*size))));
   }
-  function draw(){renderMap({ctx,canvas,m,p,images,visible,size,w,h,collisionDrag,collisionSource,showGrid,hover,tool,rectangle,brush,layer,protectedCell});}
+  function draw(){renderMap({ctx,canvas,m,p,world,images,visible,size,w,h,collisionDrag,collisionSource,showGrid,hover,tool,rectangle,brush,layer,protectedCell});}
   const quick=createCellInspector({editor,canvas,m,p,world,checkpoint,draw});
-  const {protectedCell,applyCells,activate,endStroke}=createMapTools({p,m,state,checkpoint,status,draw,setTool,showPalette,sync,quick});
+  const {protectedCell,applyCells,activate,endStroke}=createMapTools({p,m,world,state,checkpoint,status,draw,setTool,showPalette,sync,quick});
   bindMapInput({canvas,viewport,editor,expand,coordLabel,w,h,size,state,m,p,draw,activate,applyCells,endStroke,quick,setTool,undoEdit,redoEdit});
   for(const [id,path] of Object.entries(p.tilesets.images)){
     const img=new Image();images[id]=img;
