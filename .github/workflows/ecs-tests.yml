@@ -16,10 +16,10 @@ jobs:
   ecs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: 'latest'
       - run: node --experimental-default-type=module --test games/engine/ecs.test.mjs games/engine/project-ecs.test.mjs games/editor/authoring-world.test.mjs
       - run: node --experimental-default-type=module --check games/willowbrook/game.js
       - run: node --experimental-default-type=module --check games/editor/editor.js
