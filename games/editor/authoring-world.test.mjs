@@ -152,3 +152,22 @@ test('unchanged legacy fields do not overwrite native component edits',()=>{
     authoring.sync(project);
     assert.equal(authoring.world.get('player','health').maxHp,30);
 });
+
+test('native world projects entity membership and component values into map views',()=>{
+    const project = {
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc'}]}}}
+    };
+    const authoring = createAuthoringWorld();
+    const world = authoring.sync(project);
+    world.destroy('npc');
+    world.create('replacement');
+    world.set('replacement','position',{mapId:'town',x:2,y:3});
+    world.set('replacement','sprite',{id:'Chest'});
+    world.set('player','health',{hp:25,maxHp:25});
+    // A native entity may exist before its compatibility source is attached.
+    authoring.projectViews(project);
+    assert.equal(project.scenario.hp,25);
+    assert.deepEqual(project.world.maps.town.events.map(e=>e.entityId),['replacement']);
+    assert.equal(project.world.maps.town.events[0].sprite,'Chest');
+});
