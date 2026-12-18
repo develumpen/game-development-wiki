@@ -7,7 +7,7 @@ import {addEvent,Component} from './scene-ecs.js';
 import {createMotionStore,createRuntimeState} from './runtime-state.js';
 import {fightSystem,combatSystem} from './combat-systems.js';
 import {updateMovementSystem} from './movement-systems.js';
-import {activeEvents,eligibleSystem,effectsSystem,nearbyEventSystem,interactSystem} from './interaction-systems.js';
+import {activeEvents,eligibleSystem,effectsSystem,nearbyEventSystem,interactSystem,nearbyEntitySystem,interactEntitySystem} from './interaction-systems.js';
 import {countSystem,giveSystem,useSystem} from './inventory-systems.js';
 /* Data-driven, single-character tile RPG. No DOM or setting dependencies. */
 (function(){
@@ -113,13 +113,15 @@ class RPG {
  say(lines,after){beginDialogue(this.world,this.playerEntity,lines);this.after=after;}
  advance(){if(advanceDialogue(this.world,this.playerEntity)){const fn=this.after;this.after=null;fn?.();}}
  updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
+ nearbyEntity(){return nearbyEntitySystem.call(this);}
+ interactEntity(id){return interactEntitySystem.call(this,id);}
  nearbyEvent(){return nearbyEventSystem.call(this,...arguments);}
  interact(e){return interactSystem.call(this,...arguments);}
  fight(id,effects){return fightSystem.call(this,...arguments);}
  use(id){return useSystem.call(this,...arguments);}
  combat(action){return combatSystem.call(this,...arguments);}
  options(){if(this.mode==='combat')return combatActions;if(this.mode==='choice')return this.choices.map(c=>c.label);if(this.mode==='bag')return Object.keys(this.state.bag).filter(k=>this.count(k)>0);return [];}
- button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interact(this.nearbyEvent());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){applyDialogueChoice(this);}}
+ button(a){if(this.mode==='end'||this.mode==='defeat'){if(a==='start')this.reset();return;}if(this.mode==='dialog'){if(a==='a')this.advance();return;}if(this.mode==='journal'){if(a==='b'||a==='select')this.mode='world';return;}if(this.mode==='world'){if(dirs[a])return;else if(a==='a'){this.interactEntity(this.nearbyEntity());}else if(a==='b'){this.mode='bag';this.cursor=0;}else if(a==='select'||a==='start')this.mode='journal';return;}const opts=this.options();if(a==='up'||a==='down')this.cursor=(this.cursor+(a==='up'?-1:1)+opts.length)%Math.max(1,opts.length);if(a==='b'&&this.mode==='bag')this.mode='world';if(a!=='a'||!opts.length)return;if(this.mode==='combat')this.combat(opts[this.cursor]);else if(this.mode==='bag'){this.use(opts[this.cursor]);this.cursor=0;}else if(this.mode==='choice'){applyDialogueChoice(this);}}
 }
 globalThis.TileRPG=RPG;
 })();
