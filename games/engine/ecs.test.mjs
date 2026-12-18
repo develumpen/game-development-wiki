@@ -269,7 +269,8 @@ test('runtime initializes serialized scene components and restores them on reset
     const records = [{id:'npc',components:{
         position:{mapId:'town',x:2,y:1},
         interaction:{pass:false},
-        dialogue:[{lines:['Serialized']}]
+        dialogue:[{lines:['Serialized']}],
+        custom:{value:42}
     }}];
     const game = new globalThis.TileRPG({
         spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
@@ -278,6 +279,7 @@ test('runtime initializes serialized scene components and restores them on reset
     game.facing = [1,0];
     game.button('a');
     assert.equal(game.lines[0],'Serialized');
+    assert.deepEqual(game.world.get('npc','custom'),{value:42});
     game.world.get('npc','dialogue')[0].lines[0]='Changed';
     game.reset();
     assert.equal(game.world.get('npc','dialogue')[0].lines[0],'Serialized');
