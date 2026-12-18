@@ -5,7 +5,7 @@ import {blockedTile} from '../engine/world.js';
 import {layerValue,writeCell} from './map-model.js';
 const TILE_NAMES={'.':'Floor','#':'Wall','~':'Water',H:'House',T:'Tree'};
 export function createCellInspector({editor,canvas,m,p,world,checkpoint,draw}) {
-  const entities=mapEntityCommands(p,m,world);
+  const entities=mapEntityCommands(p,m,world,{projectLegacy:false});
   function quick(x,y){
     const d=make('dialog',editor,undefined,'map-quick');
     const header=make('div',d,undefined,'map-canvas-header');
@@ -20,13 +20,12 @@ export function createCellInspector({editor,canvas,m,p,world,checkpoint,draw}) {
       if(value!==null)button(line,'Clear',()=>{if(id==='collision' && p.tilesets.tiles[m.tiles[y][x]]?.solid && protectedPositions(p,Object.keys(p.world.maps).find(key=>p.world.maps[key]===m),world).has(x+','+y)){error.textContent='Cannot block a protected cell.';return;}checkpoint();writeCell(m,id,x,y,null);d.close();quick(x,y);});
     }
     for(const id of entities.at(x,y)){
-      const event=world.get(id,'event')?.event;
       const interaction=world.get(id,'interaction')||{};
       const sprite=world.get(id,'sprite')?.id;
       const box=make('details',d);box.open=true;make('summary',box,interaction.pass?'Exit':sprite||'Event');
       make('p',box,interaction.pass?'Destination: '+interaction.to?.map+' · '+interaction.to?.x+', '+interaction.to?.y:'Edit appearance and dialogue in Characters or Objects.');
       const actions=make('div',box,undefined,'editor-bar');
-      button(actions,'Delete event',()=>{checkpoint();entities.remove(event);d.close();quick(x,y);});
+      button(actions,'Delete event',()=>{checkpoint();entities.remove(id);d.close();quick(x,y);});
       button(actions,'Duplicate event',()=>{checkpoint();entities.duplicate(id);d.close();quick(x,y);});
     }
     const actions=make('div',d,undefined,'editor-bar');
