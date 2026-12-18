@@ -1,8 +1,8 @@
-import {applyMapVersion} from '../engine/map-ecs.js';
+import {applyMapVersion,encodeMapVersion} from '../engine/map-ecs.js';
 import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {occupiedCells} from '../engine/collision-system.js';
 import {activeEvents} from '../engine/interaction-systems.js';
-import {decodeProject,encodeProject} from '../engine/project-ecs.js';
+import {encodeProject} from '../engine/project-ecs.js';
 import {createEcsInspector} from '../engine/ecs-inspector.js';
 import {drawHud, HUD_HEIGHT} from '../engine/hud-view.js';
 import {drawDebugOverlay} from '../engine/debug-overlay.js';
@@ -124,39 +124,35 @@ export function mount(container) {
 }
 export function mountProject(container, original, options = {}) {
     const native = original.version === 2 ? original : encodeProject(original);
-    original = decodeProject(native);
-    const debugMaps = Object.fromEntries(Object.entries(original.world.maps).map(([id, map]) => [id, {
+    const debugMaps = Object.fromEntries(Object.entries(native.world.maps).map(([id, map]) => [id, {
         name: map.name,
         format: 'willowbrook-map-v1',
-        data: map,
+        data: encodeMapVersion(native,id),
         validate(data) {
             compileNativeProject(applyMapVersion(native,id,data));
             return true;
         },
     }]));
-    const debugSession = ConsoleWrapper.resolveMaps(original.id, debugMaps);
-    let project = structuredClone(original);
+    const debugSession = ConsoleWrapper.resolveMaps(native.id, debugMaps);
     let selectedNative = native;
     let definition;
     try {
         for (const id of Object.keys(debugSession.versions ?? {})) {
             selectedNative = applyMapVersion(selectedNative,id,debugSession.maps[id]);
         }
-        project = decodeProject(selectedNative);
         definition = compileNativeProject(selectedNative);
     } catch (error) {
         selectedNative = native;
-        project = structuredClone(original);
         definition = compileNativeProject(selectedNative);
-        debugSession.maps = structuredClone(original.world.maps);
+        debugSession.maps = Object.fromEntries(Object.keys(native.world.maps).map(id=>[id,encodeMapVersion(native,id)]));
         debugSession.versions = {};
         debugSession.warnings.push('Combined map versions are invalid; using original maps.');
     }
-    const presentation = project.presentation;
+    const presentation = selectedNative.presentation;
     const tileImages = loadTileImages(definition.tileset, import.meta.url);
     const records = selectedNative.entities;
     const game = new TileRPG(definition,records);
-    const saveId = options.cartridgeVersion ? 'cartridge:'+options.cartridgeVersion : project.id === 'willowbrook' ? 'willowbrook' : 'project-' + project.id;
+    const saveId = options.cartridgeVersion ? 'cartridge:'+options.cartridgeVersion : native.id === 'willowbrook' ? 'willowbrook' : 'project-' + native.id;
     // Experimental runs never read or overwrite normal story saves.
     const temporary = new Map();
     const debugStorage = {
@@ -671,7 +667,7 @@ export function mountProject(container, original, options = {}) {
         frame = requestAnimationFrame(loop);
     }
     return ConsoleWrapper.mount({
-        id: original.id,
+        id: native.id,
         debugMaps,
         debugOptions:{grid:{label:'Show grid'},collision:{label:'Show collision tiles'},metrics:{label:'Rendering diagnostics'},ecs:{label:'ECS inspector'}},
         title: definition.title,
