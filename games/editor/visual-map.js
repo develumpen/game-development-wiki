@@ -1,3 +1,6 @@
+import {depthSort} from '../engine/rendering.js';
+import {drawAnimatedSprite} from '../engine/animation.js';
+import {studies, studyHasActor} from '../../examples/study-maps.js';
 import { drawTerrain, blockedTile } from '../engine/world.js';
 import { cellLine, floodCells, layerValue, writeCell } from './map-model.js';
 
@@ -27,7 +30,7 @@ const isField = target => target.closest('input,textarea,select,button,[contente
 
 export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,view={}}){
   const size=p.tilesets.tileSize,w=m.tiles[0].length,h=m.tiles.length;
-  let collisionSource = null;
+  let collisionSource = null, collisionDrag = null;
   let layer=view.layer||'background',tool=view.tool||'brush',setId=Object.hasOwn(p.tilesets.sets,view.setId)?view.setId:m.tileset,sheetId=null,source=view.source||'all';
   let brush=view.brush&&Object.hasOwn(p.tilesets.images,view.brush.image)?view.brush:null,terrainBrush=Object.hasOwn(p.tilesets.tiles,view.terrainBrush)?view.terrainBrush:Object.hasOwn(p.tilesets.tiles,'.')?'.':Object.keys(p.tilesets.tiles)[0];
   let collision=view.collision??true,zoom=view.zoom||2,showGrid=view.showGrid??true,hover=null,stroke=null,rectangle=null;
@@ -283,11 +286,21 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     zoomLabel.textContent=zoom+'×';view.zoom=zoom;
   }
   function fit(){
-    setZoom(Math.max(1,Math.floor(Math.min((viewport.clientWidth-16)/(w*size),(viewport.clientHeight-16)/(h*size)))));
+    const scale=Math.max(.1,Math.min(8,(viewport.clientWidth-16)/(w*size)));zoom=scale;canvas.style.width=w*size*scale+'px';canvas.style.height=h*size*scale+'px';zoomLabel.textContent='Fit';view.zoom=scale;
   }
   function draw(){
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#283039';ctx.fillRect(0,0,canvas.width,canvas.height);
-    drawTerrain(ctx,m,p.tilesets,images,0,0,0,visible);
+    drawTerrain(ctx,m,p.tilesets,images,0,0,0,{...visible,objects:false,foreground:false});
+    const queue=[];
+    drawTerrain(ctx,m,p.tilesets,images,0,0,0,{...visible,background:false,foreground:false},null,queue);
+    if(visible.events){
+      const actors=m.events.filter(e=>e.sprite).slice();
+      const spawn=p.scenario.spawn;
+      if(p.world.maps[spawn?.map]===m&&(!studies[p.id]||studyHasActor(studies[p.id])))actors.push({...spawn,sprite:'back'});
+      for(const actor of actors)queue.push({depth:(actor.y+1)*size,draw:()=>drawAnimatedSprite(ctx,p.presentation.animations?.[actor.sprite],images,(actor.x+.5)*size,(actor.y+1)*size,0)});
+    }
+    for(const item of depthSort(queue))item.draw();
+    drawTerrain(ctx,m,p.tilesets,images,0,0,0,{...visible,background:false,objects:false});
     if(visible.collision)for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const override=m.layers?.collision?.[y]?.[x];
       if(blockedTile(m,p.tilesets,x,y)||override===false){
@@ -303,6 +316,11 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
       };
       for(const e of m.events)marker(e.x,e.y,e.pass?'G':'E',e.pass?'#73d6af':'#f1c56b');
       const spawn=p.scenario.spawn;if(p.world.maps[spawn?.map]===m)marker(spawn.x,spawn.y,'S','#a3c9ff');
+    }
+    if (collisionDrag?.target) {
+      const [x,y]=collisionDrag.target;
+      ctx.fillStyle=blockedTile(m,p.tilesets,x,y)||protectedCell(x,y)?'#ff202070':'#31d9a080';
+      ctx.fillRect(x*size,y*size,size,size);
     }
     if (collisionSource) {
       ctx.strokeStyle = '#ffdf66';
@@ -409,19 +427,32 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     if(e.button!==0&&e.button!==1)return;
     e.preventDefault();canvas.focus({preventScroll:true});
     if(tool==='pan'||e.button===1){stroke={pan:true,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};canvas.setPointerCapture(e.pointerId);return;}
-    updateHover(point(e));activate(hover);
+    updateHover(point(e));
+    if(tool==='moveCollision'&&hover&&!collisionSource&&blockedTile(m,p.tilesets,...hover)){
+      collisionSource=hover;collisionDrag={source:hover,target:hover,id:e.pointerId};canvas.setPointerCapture(e.pointerId);draw();return;
+    }
+    activate(hover);
     if(stroke)canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove=e=>{
+    if(collisionDrag?.id===e.pointerId){collisionDrag.target=point(e);draw();return;}
     if(stroke?.pan){viewport.scrollLeft=stroke.left+stroke.x-e.clientX;viewport.scrollTop=stroke.top+stroke.y-e.clientY;return;}
     const pos=point(e);
     if(!pos){if(stroke&&!rectangle)stroke.last=null;return;}
     updateHover(pos);
     if(stroke&&!rectangle){applyCells(stroke.last?cellLine(stroke.last,pos):[pos]);stroke.last=pos;}
   };
-  canvas.onpointerup=endStroke;
-  canvas.onpointercancel=()=>{stroke=null;rectangle=null;draw();};
-  canvas.onlostpointercapture=()=>{stroke=null;rectangle=null;draw();};
+  canvas.onpointerup=e=>{
+    if(collisionDrag?.id===e.pointerId){
+      const {source}=collisionDrag,target=point(e);collisionDrag=null;
+      if(target&&!same(source,target)){activate(target);collisionSource=null;}
+      else if(!target)collisionSource=null;
+      draw();return;
+    }
+    endStroke();
+  };
+  canvas.onpointercancel=()=>{stroke=null;rectangle=null;collisionDrag=null;collisionSource=null;draw();};
+  canvas.onlostpointercapture=()=>{stroke=null;rectangle=null;if(collisionDrag){collisionDrag=null;collisionSource=null;}draw();};
   canvas.onpointerleave=()=>{if(!stroke)updateHover(null);};
   canvas.oncontextmenu=e=>{e.preventDefault();const pos=point(e);if(pos)quick(...pos);};
   canvas.onkeydown=e=>{
