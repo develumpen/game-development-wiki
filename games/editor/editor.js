@@ -1,3 +1,4 @@
+import {ensureEntityIds} from '../engine/entity-ids.js';
 import {characterCommands} from './character-commands.js';
 import {presentationEditor} from './presentation-editor.js';
 import {collectionCommands} from './resource-commands.js';
@@ -20,6 +21,7 @@ const willowbrook=await response.json();
 const requested=new URL(location.href).searchParams.get('game');
 const study=Object.hasOwn(studies,requested);
 let original=study?createStudyProject(willowbrook,requested):willowbrook;
+ensureEntityIds(original.world.maps);
 let p=structuredClone(original),section='Maps',mapId=p.scenario.spawn.map;
 const history=new History();
 const versions=new Map(), baselines=new Map();
@@ -38,7 +40,7 @@ function change(fn){checkpoint();fn();render();}
 button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
 button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
-const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
+const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);ensureEntityIds(next.world.maps);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
 const navButtons={};for(const name of ['Maps','Tilesets','Player & settings','Items','Characters','Objects','Enemies','Quests','Presentation','Animations','Full project'])navButtons[name]=button(nav,name,()=>{section=name;render();});
 const {field,inspect,json,asset}=createPropertyEditor({el,button,checkpoint,change});
 const gameLabel=el('label','Game / example',bar),gameSelect=el('select',undefined,gameLabel);
