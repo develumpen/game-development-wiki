@@ -105,7 +105,13 @@ export function createAuthoringWorld() {
     function projectViews(project) {
         const projection = decodeProject(encodeAuthoringWorld(project,world));
         Object.assign(project.scenario,projection.scenario);
+        for (const [mapId,map] of Object.entries(project.world.maps)) {
+            map.events = projection.world.maps[mapId].events;
+        }
         sync(project,true);
+        for (const id of previous.keys()) {
+            if (![...world.query()].includes(id)) previous.delete(id);
+        }
         return project;
     }
 
