@@ -132,3 +132,23 @@ test('native editor history preserves custom entity components',()=>{
     authoring.restore(history.redo(authoring.snapshot(restored)));
     assert.equal(authoring.world.get('npc','custom').value,99);
 });
+
+test('unchanged legacy fields do not overwrite native component edits',()=>{
+    const project = {
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc'}]}}}
+    };
+    const authoring = createAuthoringWorld();
+    authoring.sync(project);
+    authoring.world.set('player','health',{hp:20,maxHp:20});
+    authoring.world.remove('npc','sprite');
+    authoring.sync(project);
+    assert.equal(authoring.world.get('player','health').maxHp,20);
+    assert.equal(authoring.world.has('npc','sprite'),false);
+    const native = authoring.snapshot(project);
+    assert.equal(native.entities.find(e=>e.id==='player').components.health.maxHp,20);
+    assert.equal(Object.hasOwn(native.entities.find(e=>e.id==='npc').components,'sprite'),false);
+    project.scenario.hp=30;
+    authoring.sync(project);
+    assert.equal(authoring.world.get('player','health').maxHp,30);
+});
