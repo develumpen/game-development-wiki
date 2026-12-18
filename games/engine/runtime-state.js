@@ -24,3 +24,33 @@ export function createMotionStore(world){
         set(event,value){world.set(event.entityId,'motion',value);return this;}
     };
 }
+
+export function initialPlayerState(data,records) {
+    const components = records?.find(record=>record.id==='player')?.components;
+    const spawn = components?.position ?? data.spawn;
+    const maxHp = components?.health?.maxHp ?? data.hp;
+    return {
+        ...structuredClone(spawn),
+        hp:maxHp,
+        maxHp,
+        bag:structuredClone(components?.inventory?.bag ?? data.bag),
+        flags:{},quests:{},questLog:{},defeated:{}
+    };
+}
+
+export function initializePlayerComponents(world,player,data,records) {
+    const components = records?.find(record=>record.id==='player')?.components ?? {};
+    const reserved = new Set([...Object.keys(fields),'session','conversation','battle','attack','locomotion']);
+    for (const [type,value] of Object.entries(components)) {
+        if (!reserved.has(type)) {
+            world.set(player,type,structuredClone(value));
+        }
+    }
+    world.set(player,'player',{});
+    world.set(player,'attack',{...structuredClone(components.attack),power:components.attack?.power ?? data.attack});
+    world.set(player,'locomotion',{
+        ...structuredClone(components.locomotion),
+        speed:components.locomotion?.speed ?? data.moveSpeed ?? 4,
+        facing:[0,-1],gateLock:false
+    });
+}
