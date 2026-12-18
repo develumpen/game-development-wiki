@@ -1,39 +1,36 @@
 ---
 title: Tile Map Editor
-description: Explore reactive tile editing with native Web Components and Canvas.
+description: Edit layered maps, uploaded sprite sheets, entities and collision data.
 section: Experiments
 permalink: /topics/tile-editor/
 ---
-A tile map represents a level as a rectangular grid of references to images in a tileset. A tileset is an atlas containing reusable square graphics. Editing the references rather than copying pixels keeps the map independent of its visual presentation.
+A tile map represents a level as a grid of reusable artwork references. Visual layers determine what is drawn; collision determines where actors can move. Keeping these independent allows a tree canopy to overlap a character without blocking every cell beneath it.
 
 ## Interactive editor
 
-Choose a tile size, tap a complete tile in the atlas, then tap a cell in the map. The selected tile preview displays the source region at twice its native size. Scroll the atlas or map to reach cells outside the visible area. Changing tile size clears existing placements after confirmation because the source coordinates acquire a different meaning.
+Choose a map from the Maps section, or create a new one. The palette uses the uploaded Willowbrook artwork, including terrain, buildings, trees, animals and character sprite sheets. Select an atlas and a source cell, then paint the map. The atlas cell size is independent of the map's logical tile size.
 
-<div id="tile-editor-demo"></div>
-<script type="module">
-    import { mount } from "{{ '/examples/tile-editor/editor.mjs' | relative_url }}";
-    mount(document.getElementById("tile-editor-demo"));
-</script>
+<div id="rpg-editor"></div>
+<link rel="stylesheet" href="{{ '/games/editor/editor.css' | relative_url }}?v=3">
+<script type="module" src="{{ '/games/editor/editor.js' | relative_url }}?v=3"></script>
 
-## Architecture
+## Layers and collision
 
-The editor uses a reducer and an observable Store to implement unidirectional data flow. A pointer interaction dispatches an action, the reducer validates it and returns a new immutable snapshot, and subscribed Web Components render that snapshot. Hover is transient local state. The image resource is owned by the application rather than stored in the model.
+- Base terrain defines default terrain and movement rules.
+- Background adds ground artwork without changing collision.
+- Objects adds decorative props.
+- Foreground adds artwork above the ground and objects.
+- Events contains NPCs, interactive objects, exits and the player spawn. Inspect a cell to edit these records.
+- Collision overrides the underlying movement rules. Blocked and Walkable brushes set explicit values; Erase restores the terrain default.
 
-The three custom elements separate the atlas, selection preview and map. Each owns a Shadow DOM and a canvas. Subscriptions are removed when elements disconnect, and animation-frame scheduling coalesces redraws. Canvas dimensions change only when necessary.
+Select **Move collision**, tap a blocked source cell, then tap a walkable destination. The source becomes walkable and the destination becomes blocked without moving artwork. Player spawn and gate destinations are protected. Use Undo to reverse edits, Pan to navigate on a phone, and layer checkboxes to inspect individual layers.
 
-Map cells use row-major indexing: the index is the row multiplied by the column count plus the column. Empty cells contain null. Tile references contain integer atlas coordinates. Incomplete edge tiles cannot be selected.
+## Testing and persistence
 
-## Implementation and verification
+Validate the project and export JSON to preserve changes. Import the exported project into the [RPG player]({{ '/topics/willowbrook/' | relative_url }}) using its project import controls where available. The [Collision Lab]({{ '/topics/collision-lab/' | relative_url }}) remains available for its existing browser-local debug map versions and tilemap studies; those versions are not automatically synchronized with this editor.
 
-This is a refactor of the [original CodePen tile editor](https://codepen.io/develumpen/pen/VYpXVZY). The original is unchanged. The wiki version uses the repository's existing example tileset instead of depending on a remote image. See the [example asset license]({{ '/examples/LICENSE.txt' | relative_url }}).
+## Implementation
 
-- [State model](https://github.com/develumpen/game-development-wiki/blob/main/examples/tile-editor/store.mjs)
-- [Components and application](https://github.com/develumpen/game-development-wiki/blob/main/examples/tile-editor/editor.mjs)
-- [Regression tests](https://github.com/develumpen/game-development-wiki/blob/main/examples/tile-editor/store.test.mjs)
+The original [CodePen experiment](https://codepen.io/develumpen/pen/VYpXVZY) introduced the tile selection and map editing workflow. This expanded wiki edition uses the shared RPG map studio and engine map format rather than maintaining a second incompatible map format. The earlier Web Component prototype remains in the repository history. The shared implementation uses the project's uploaded artwork, map renderer and JSON schema.
 
-Run the model tests from the repository root with `node --test examples/tile-editor/store.test.mjs`. Browser interaction, mobile rendering and deployment still require verification; the existence of tests is not evidence that they have passed.
-
-## Further reading
-
-See [RPG Game Editor]({{ '/topics/rpg-editor/' | relative_url }}) for a larger data-driven editor and [Design patterns]({{ '/topics/patterns/' | relative_url }}) for reusable architectural concepts.
+See [RPG Game Editor]({{ '/topics/rpg-editor/' | relative_url }}) for project configuration and [Maps and events]({{ '/topics/maps-events/' | relative_url }}) for map concepts.
