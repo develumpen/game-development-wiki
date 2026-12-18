@@ -14,3 +14,10 @@ export function createRuntimeState(value){
     }
     return {world,player,state};
 }
+
+export function createMotionStore(world){
+    return {
+        get(event){return world.get(event,'motion');},
+        set(event,value){world.set(event,'motion',value);return this;}
+    };
+}
