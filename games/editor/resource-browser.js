@@ -1,9 +1,10 @@
-import {createElement as el} from './ui.js';
+import {createElement as el,createButton as button} from './ui.js';
 // Generic master/detail view; resource adapters supply all domain knowledge.
-export function resourceBrowser({parent,records,selection,preview,inspect,json,field,change}) {
+export function resourceBrowser({parent,records,selection,preview,edit,commands,onError}) {
     const layout = el('section',parent,undefined,'resource-workspace');
     const browser = el('div',layout,undefined,'resource-browser');
     const inspector = el('aside',layout,undefined,'resource-inspector');
+    if(commands) button(browser,'New resource',commands.create,onError);
     const search = el('input',browser);
     search.type = 'search';
     search.placeholder = 'Search resources…';
@@ -23,13 +24,12 @@ export function resourceBrowser({parent,records,selection,preview,inspect,json,f
         el('h3',title,record.title);
         el('p',title,record.description,'map-muted');
         el('code',title,record.id);
-        el('h4',inspector,'Properties');
-        if (record.value && typeof record.value === 'object') {
-            inspect(inspector,record.value,0,record.keys);
-        } else {
-            field(inspector,'Value',record.value,next=>record.assign(next));
+        if(commands){
+            const actions=el('div',inspector,undefined,'editor-bar');
+            button(actions,'Duplicate',()=>commands.duplicate(record),onError);
+            button(actions,'Delete',()=>{if(confirm('Delete '+record.title+'?'))commands.remove(record);},onError);
         }
-        json(inspector,record.value,record.assign);
+        edit(inspector,record);
     }
     function render() {
         grid.replaceChildren();
