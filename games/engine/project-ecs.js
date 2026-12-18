@@ -2,18 +2,19 @@ import {World} from './ecs.js';
 import {serializeWorld,deserializeWorld} from './ecs-serialization.js';
 import {ensureEntityIds} from './entity-ids.js';
 
-export function encodeProject(project) {
+export function encodeProject(project, authoringWorld) {
     const result = structuredClone(project);
     ensureEntityIds(result.world.maps);
     const world = new World();
+    const authored = authoringWorld;
     const scenario = result.scenario;
     const player = world.create('player');
     world.set(player,'player',{});
-    world.set(player,'position',scenario.spawn);
-    world.set(player,'health',{maxHp:scenario.hp});
-    world.set(player,'attack',{power:scenario.attack});
-    world.set(player,'locomotion',{speed:scenario.moveSpeed});
-    world.set(player,'inventory',{bag:scenario.bag});
+    world.set(player,'position',authored?.get(player,'position') ?? scenario.spawn);
+    world.set(player,'health',{maxHp:authored?.get(player,'health')?.maxHp ?? scenario.hp});
+    world.set(player,'attack',{power:authored?.get(player,'attack')?.power ?? scenario.attack});
+    world.set(player,'locomotion',{speed:authored?.get(player,'locomotion')?.speed ?? scenario.moveSpeed});
+    world.set(player,'inventory',{bag:authored?.get(player,'inventory')?.bag ?? scenario.bag});
     for (const key of ['spawn','hp','attack','moveSpeed','bag']) {
         delete scenario[key];
     }
@@ -21,11 +22,14 @@ export function encodeProject(project) {
         for (const event of map.events) {
             const {entityId,x,y,sprite,nodes,wander,...metadata} = event;
             world.create(entityId);
-            world.set(entityId,'position',{mapId,x,y});
+            world.set(entityId,'position',authored?.get(entityId,'position') ?? {mapId,x,y});
             world.set(entityId,'event',metadata);
-            if (sprite !== undefined) world.set(entityId,'sprite',{id:sprite});
-            if (nodes !== undefined) world.set(entityId,'dialogue',nodes);
-            if (wander !== undefined) world.set(entityId,'wander',wander);
+            for (const [type,value] of [['sprite',sprite === undefined ? undefined : {id:sprite}],['dialogue',nodes],['wander',wander]]) {
+                const component = authored ? authored.get(entityId,type) : value;
+                if (component !== undefined) {
+                    world.set(entityId,type,component);
+                }
+            }
         }
         delete map.events;
     }
