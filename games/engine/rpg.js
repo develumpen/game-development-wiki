@@ -22,7 +22,7 @@ class Events {
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  get state(){return this.runtime.state;}
- set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;this.world.set(this.playerEntity,'attack',{power:this.data.attack});this.world.set(this.playerEntity,'locomotion',{speed:this.data.moveSpeed??4,facing:[0,-1],gateLock:false});for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events)addEvent(this.world,event.entityId,event,{mapId});}
+ set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;this.world.set(this.playerEntity,'attack',{power:this.data.attack});this.world.set(this.playerEntity,'locomotion',{speed:this.data.moveSpeed??4,facing:[0,-1],gateLock:false});this.authoredEvents=new Map();for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events){this.authoredEvents.set(event.entityId,event);addEvent(this.world,event.entityId,event,{mapId,retainSource:false});}}
  get mode(){return this.world.get(this.playerEntity,'session').mode;}
  set mode(value){this.world.get(this.playerEntity,'session').mode=value;}
  get cursor(){return this.world.get(this.playerEntity,'session').cursor;}
@@ -109,7 +109,7 @@ class RPG {
  eligible(c={}){return eligibleSystem.call(this,...arguments);}
  effects(list=[]){return effectsSystem.call(this,...arguments);}
  map(){return this.data.maps[this.state.map];}
- events(){return activeEvents(this.world,this.playerEntity).map(id=>this.world.get(id,Component.event).event);}
+ events(){return activeEvents(this.world,this.playerEntity).map(id=>this.authoredEvents.get(id));}
  say(lines,after){beginDialogue(this.world,this.playerEntity,lines);this.after=after;}
  advance(){if(advanceDialogue(this.world,this.playerEntity)){const fn=this.after;this.after=null;fn?.();}}
  updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
