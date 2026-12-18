@@ -6,7 +6,7 @@ import {ensureEntityIds} from '../engine/entity-ids.js';
 import {eventKind} from './event-kind.js';
 
 // Keep one world per editor session; reconcile legacy project edits at render boundaries.
-export function createAuthoringWorld() {
+export function createAuthoringWorld({nativeOnly=false}={}) {
     const world = new World();
     const previous = new Map();
 
@@ -126,7 +126,9 @@ export function createAuthoringWorld() {
     }
 
     function snapshot(project) {
-        sync(project);
+        if (!nativeOnly) {
+            sync(project);
+        }
         return encodeAuthoringWorld(project,world);
     }
 
