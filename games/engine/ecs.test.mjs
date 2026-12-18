@@ -227,3 +227,16 @@ test('ECS occupancy uses active moving entities and excludes gates',()=>{
     assert.deepEqual([...occupiedCells(world,active)],['2:3']);
     assert.equal(occupiedCells(world,active,'npc').size,0);
 });
+
+import {interactionData,interactionOf} from './scene-ecs.js';
+test('interaction components isolate runtime behavior from authored event data',()=>{
+    const world = new World();
+    const id = world.create('gate');
+    const event = {pass:true,when:{flag:'open'},to:{map:'town',x:1,y:2}};
+    world.set(id,'event',{event});
+    world.set(id,'interaction',interactionData(event));
+    event.pass = false;
+    event.to.x = 9;
+    assert.equal(interactionOf(world,id).pass,true);
+    assert.equal(interactionOf(world,id).to.x,1);
+});
