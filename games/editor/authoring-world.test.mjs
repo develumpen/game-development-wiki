@@ -327,3 +327,23 @@ test('native property commands do not write compatibility fields',()=>{
     assert.equal(project.world.maps.town.events[0].x,3);
     assert.equal(project.world.maps.town.events[0].sprite,'Chest');
 });
+
+test('native lifecycle commands leave legacy collections untouched until projection',()=>{
+    const authoring = createAuthoringWorld({nativeOnly:true});
+    const project = authoring.restore({
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc'}]}}}
+    });
+    const world = authoring.world;
+    const map = project.world.maps.town;
+    const commands = mapEntityCommands(project,map,world,{projectLegacy:false});
+    const created = commands.create({x:2,y:2,sprite:'Chest'});
+    commands.remove('npc');
+    commands.spawn(3,3);
+    assert.deepEqual(map.events.map(event=>event.entityId),['npc']);
+    assert.equal(project.scenario.spawn.x,0);
+    assert.deepEqual(commands.at(2,2),[created.entityId]);
+    authoring.projectViews(project);
+    assert.deepEqual(map.events.map(event=>event.entityId),[created.entityId]);
+    assert.equal(project.scenario.spawn.x,3);
+});
