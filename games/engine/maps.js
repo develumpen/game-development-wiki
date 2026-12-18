@@ -26,9 +26,20 @@ export function drawMinimap(g,art,W){
 export function drawWorldMap(g,art,box,text,W=240){
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  box(2,12,236,146);text('WORLD MAP',8,18);text('N',222,18);
- const {nodes,routes}=worldMap(g),byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+ const {nodes:layout,routes}=worldMap(g);
+ if(!layout.length)return;
+ const minX=Math.min(...layout.map(n=>n.x)),maxX=Math.max(...layout.map(n=>n.x));
+ const minY=Math.min(...layout.map(n=>n.y)),maxY=Math.max(...layout.map(n=>n.y));
+ const nodes=layout.map(n=>({...n,
+     x:Math.round(minX===maxX?W/2:42+(n.x-minX)* (W-84)/(maxX-minX)),
+     y:Math.round(minY===maxY?78:42+(n.y-minY)*68/(maxY-minY)),
+     label:String(n.label||n.name||n.id).slice(0,14)
+ }));
+ const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
  for(const route of routes){
- const a=byId[route.from],b=byId[route.to],x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
+ const a=byId[route.from],b=byId[route.to];
+ if(!a||!b)continue;
+ const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
  // Orthogonal schematic routes, dotted when locked.
  for(let i=0;i<=dx;i+=3)if(route.open||i%6===0)art.rect(x+i,a.y,3,2,route.open?10:6);
  for(let i=0;i<=dy;i+=3)if(route.open||i%6===0)art.rect(b.x,y+i,2,3,route.open?10:6);
