@@ -119,7 +119,8 @@
               "x": 22,
               "y": 9
             },
-            "sprite": "door"
+            "sprite": "door",
+            "entityId": "town:0"
           },
           {
             "x": 23,
@@ -130,7 +131,8 @@
               "x": 1,
               "y": 9
             },
-            "sprite": "door"
+            "sprite": "door",
+            "entityId": "town:1"
           },
           {
             "x": 11,
@@ -236,7 +238,8 @@
             "wander": {
               "radius": 1,
               "speed": 0.8
-            }
+            },
+            "entityId": "town:2"
           },
           {
             "x": 5,
@@ -261,7 +264,8 @@
             ],
             "when": {
               "not": "chestOpened"
-            }
+            },
+            "entityId": "town:3"
           }
         ],
         "layers": {
@@ -1292,7 +1296,8 @@
               "x": 1,
               "y": 9
             },
-            "sprite": "door"
+            "sprite": "door",
+            "entityId": "farm:0"
           },
           {
             "x": 11,
@@ -1360,7 +1365,8 @@
             "wander": {
               "radius": 1,
               "speed": 0.8
-            }
+            },
+            "entityId": "farm:1"
           },
           {
             "x": 6,
@@ -1378,7 +1384,8 @@
             "wander": {
               "radius": 2,
               "speed": 1
-            }
+            },
+            "entityId": "farm:2"
           },
           {
             "x": 8,
@@ -1396,7 +1403,8 @@
             "wander": {
               "radius": 2,
               "speed": 1
-            }
+            },
+            "entityId": "farm:3"
           },
           {
             "x": 15,
@@ -1414,7 +1422,8 @@
             "wander": {
               "radius": 2,
               "speed": 1
-            }
+            },
+            "entityId": "farm:4"
           },
           {
             "x": 18,
@@ -1432,7 +1441,8 @@
             "wander": {
               "radius": 2,
               "speed": 1
-            }
+            },
+            "entityId": "farm:5"
           }
         ],
         "layers": {
@@ -2471,7 +2481,8 @@
               "x": 22,
               "y": 9
             },
-            "sprite": "door"
+            "sprite": "door",
+            "entityId": "woods:0"
           },
           {
             "x": 11,
@@ -2482,7 +2493,8 @@
               "x": 11,
               "y": 16
             },
-            "sprite": "door"
+            "sprite": "door",
+            "entityId": "woods:1"
           },
           {
             "x": 13,
@@ -2516,7 +2528,8 @@
             "wander": {
               "radius": 2,
               "speed": 1
-            }
+            },
+            "entityId": "woods:2"
           },
           {
             "x": 16,
@@ -2554,7 +2567,8 @@
             ],
             "when": {
               "not": "slimeDown"
-            }
+            },
+            "entityId": "woods:3"
           },
           {
             "x": 7,
@@ -2580,7 +2594,8 @@
             ],
             "when": {
               "not": "wildDown"
-            }
+            },
+            "entityId": "woods:4"
           }
         ],
         "layers": {
@@ -3619,7 +3634,8 @@
               "x": 11,
               "y": 1
             },
-            "sprite": "door"
+            "sprite": "door",
+            "entityId": "ruins:0"
           },
           {
             "x": 11,
@@ -3657,7 +3673,8 @@
             ],
             "when": {
               "not": "skeletonDown"
-            }
+            },
+            "entityId": "ruins:1"
           }
         ],
         "layers": {
