@@ -72,7 +72,7 @@ export function decodeProject(project) {
         if (!Object.hasOwn(result.world.maps,mapId)) {
             throw Error('Unknown entity map: '+mapId);
         }
-        const event = {...required(id,'event'),...world.get(id,'interaction'),entityId:id,x,y};
+        const event = {...(world.get(id,'metadata') ?? world.get(id,'event') ?? {}),...world.get(id,'interaction'),entityId:id,x,y};
         if (world.has(id,'sprite')) event.sprite = world.get(id,'sprite').id;
         if (world.has(id,'dialogue')) event.nodes = world.get(id,'dialogue');
         if (world.has(id,'wander')) event.wander = world.get(id,'wander');
@@ -100,7 +100,8 @@ export function encodeAuthoringWorld(project,world) {
         delete components.category;
         if (id !== 'player') {
             const {entityId,x,y,sprite,nodes,wander,pass,when,to,...metadata} = source ?? {};
-            components.event = metadata;
+            components.event = components.metadata ?? metadata;
+            delete components.metadata;
             if (components.interaction) {
                 components.interaction = Object.fromEntries(Object.entries(components.interaction)
                     .filter(([key,value])=>value !== undefined &&
