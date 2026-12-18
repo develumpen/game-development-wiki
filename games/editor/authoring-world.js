@@ -44,7 +44,7 @@ export function createAuthoringWorld() {
             map.events.forEach((event,index) => {
                 const id = event.entityId;
                 retained.add(id);
-                if (!world.has(id, Component.event)) {
+                if (!world.has(id, Component.position)) {
                     addEvent(world,id,event,{mapId,index,kind:eventKind(event)});
                 }
                 reconcile(id,Component.position,{mapId,x:event.x,y:event.y});
