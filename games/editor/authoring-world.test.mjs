@@ -205,3 +205,20 @@ test('native restore preserves additional fields in known components',()=>{
     assert.equal(authoring.world.get('player','attack').critical,0.1);
     assert.equal(authoring.snapshot(restored).entities.find(e=>e.id==='npc').components.sprite.tint,'blue');
 });
+
+test('render reconciliation preserves native membership and extended component fields',()=>{
+    const project = {
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'old',x:1,y:1}]}}}
+    };
+    const authoring = createAuthoringWorld();
+    const world = authoring.sync(project);
+    world.destroy('old');
+    world.create('new');
+    world.set('new','position',{mapId:'town',x:2,y:2});
+    world.set('new','sprite',{id:'Chest',tint:'blue'});
+    authoring.sync(project);
+    authoring.projectViews(project);
+    assert.deepEqual(project.world.maps.town.events.map(e=>e.entityId),['new']);
+    assert.equal(authoring.snapshot(project).entities.find(e=>e.id==='new').components.sprite.tint,'blue');
+});
