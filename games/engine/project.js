@@ -1,4 +1,4 @@
-import {decodeProject} from './project-ecs.js';
+import {decodeProject,encodeProject} from './project-ecs.js';
 import {compileWorld,blockedTile} from './world.js';
 import {deserializeWorld} from './ecs-serialization.js';
 
@@ -85,4 +85,14 @@ export function compileNativeProject(project) {
         bag:entities.get('player','inventory').bag
     };
     return validateDefinition(definition,project.presentation,false);
+}
+
+export async function readNativeProject(file) {
+    if (!file || file.size > 20*1024*1024) {
+        throw Error('Select a project under 20 MB');
+    }
+    const source = JSON.parse(await file.text());
+    const native = source.version === 2 ? source : encodeProject(source);
+    compileNativeProject(native);
+    return native;
 }
