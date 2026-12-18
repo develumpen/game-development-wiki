@@ -54,15 +54,15 @@ export function* interactionEntities(world) {
 }
 
 export function initializeRuntimeEntities(world, records) {
-    const supported = [Component.position,Component.sprite,Component.dialogue,Component.wander,Component.interaction];
+    const excluded = new Set([Component.event,Component.player]);
     for (const {id,components} of records) {
         if (id === 'player') {
             continue;
         }
         world.create(id);
-        for (const type of supported) {
-            if (Object.hasOwn(components,type)) {
-                world.set(id,type,structuredClone(components[type]));
+        for (const [type,value] of Object.entries(components)) {
+            if (!excluded.has(type)) {
+                world.set(id,type,structuredClone(value));
             }
         }
         if (!world.has(id,Component.interaction)) {
