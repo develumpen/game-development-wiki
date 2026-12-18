@@ -1,21 +1,45 @@
-import {canOccupy,moveEntity} from './collision-system.js';
-export function updateMovementSystem(dx,dy,dt) {
-    if (this.mode !== 'world' || (!dx && !dy)) return;
-    const p = this.world.get(this.playerEntity, 'position');
-    const length = Math.hypot(dx,dy);
-    const speed = this.data.moveSpeed ?? 4;
-    this.facing = Math.abs(dx)>Math.abs(dy) ? [Math.sign(dx),0] : dy ? [0,Math.sign(dy)] : [Math.sign(dx),0];
-    const distance = speed * Math.min(Math.max(dt,0),0.05);
-    const events = this.events();
-    const active = new Set(events.map(event=>event.entityId));
-    const map = this.map();
-    moveEntity(this.world,this.playerEntity,dx/length*distance,dy/length*distance,
-        (x,y)=>canOccupy(this.world,{map,solid:this.data.solid,active,entity:this.playerEntity,x,y}));
-    const gate = events.find(e=>e.pass&&Math.abs(e.x-p.x)<0.35&&Math.abs(e.y-p.y)<0.35);
-    if (gate && !this.gateLock) {
-        this.interact(gate);
-        this.gateLock=true;
-    } else if (!gate) {
-        this.gateLock=false;
+import {canOccupy, moveEntity} from './collision-system.js';
+
+export function movePlayer(world, {player, map, solid, active, dx, dy, dt}) {
+    if (!dx && !dy) {
+        return null;
+    }
+    const position = world.get(player, 'position');
+    const locomotion = world.get(player, 'locomotion');
+    const length = Math.hypot(dx, dy);
+    locomotion.facing = Math.abs(dx) > Math.abs(dy)
+        ? [Math.sign(dx), 0]
+        : dy ? [0, Math.sign(dy)] : [Math.sign(dx), 0];
+    const distance = locomotion.speed * Math.min(Math.max(dt, 0), 0.05);
+    moveEntity(world, player, dx / length * distance, dy / length * distance,
+        (x, y) => canOccupy(world, {map, solid, active, entity: player, x, y}));
+    for (const id of world.query('position', 'event')) {
+        if (!active.has(id)) {
+            continue;
+        }
+        const event = world.get(id, 'event').event;
+        const target = world.get(id, 'position');
+        if (event.pass && Math.abs(target.x - position.x) < 0.35 &&
+            Math.abs(target.y - position.y) < 0.35) {
+            return id;
+        }
+    }
+    return null;
+}
+
+export function updateMovementSystem(dx, dy, dt) {
+    if (this.mode !== 'world' || (!dx && !dy)) {
+        return;
+    }
+    const active = new Set(this.events().map(event => event.entityId));
+    const gate = movePlayer(this.world, {
+        player: this.playerEntity, map: this.map(), solid: this.data.solid,
+        active, dx, dy, dt,
+    });
+    if (gate !== null && !this.gateLock) {
+        this.interact(this.world.get(gate, 'event').event);
+        this.gateLock = true;
+    } else if (gate === null) {
+        this.gateLock = false;
     }
 }
