@@ -4,6 +4,23 @@ import {eventKind} from './event-kind.js';
 
 export function mapEntityCommands(project,map,world) {
     const mapId = Object.keys(project.world.maps).find(id=>project.world.maps[id]===map);
+    function at(x,y) {
+        return [...world.query(Component.position)].filter(id=>{
+            const position = world.get(id,Component.position);
+            return position.mapId === mapId && position.x === x && position.y === y;
+        });
+    }
+    function duplicate(id) {
+        const source = world.get(id,Component.event)?.event;
+        if (!source) throw Error('Unknown map entity');
+        const copy = create(source);
+        for (const type of world.componentTypes(id)) {
+            if (type !== Component.event) {
+                world.set(copy.entityId,type,structuredClone(world.get(id,type)));
+            }
+        }
+        return copy;
+    }
     function create(template) {
         const event = {...structuredClone(template),entityId:newEntityId()};
         addEvent(world,event.entityId,event,{mapId,index:map.events.length,kind:eventKind(event)});
@@ -27,5 +44,5 @@ export function mapEntityCommands(project,map,world) {
         world.set('player',Component.position,position);
         project.scenario.spawn = {...position};
     }
-    return {create,remove,spawn};
+    return {create,remove,spawn,at,duplicate};
 }
