@@ -31,3 +31,24 @@ test('inventory removes empty stacks and healing is capped',()=>{
     restoreHealth(world,'hero',5);
     assert.equal(world.get('hero','health').hp,10);
 });
+
+import './rpg.js';
+test('runtime uses authored IDs across movement, dialogue and restore',()=>{
+    const event={entityId:'npc:one',x:2,y:1,nodes:[{lines:['Hello']}]};
+    const game=new globalThis.TileRPG({
+        spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
+        maps:{town:{tiles:['....','....','....'],events:[event]}},solid:[]
+    });
+    assert.equal(game.world.get('npc:one','event').event,event);
+    game.motion.set(event,{x:2,y:1});
+    assert.equal(game.world.get('npc:one','motion').x,2);
+    game.updateMovement(1,0,0.05);
+    assert.equal(game.state.x,1.2);
+    const snapshot=game.snapshot();
+    game.interact(event);
+    assert.equal(game.lines[0],'Hello');
+    game.restore(snapshot);
+    assert.equal(game.world.has('npc:one','dialogue'),true);
+    assert.equal(game.motion.get(event),undefined);
+    assert.ok(serializeWorld(game.world).some(e=>e.id==='npc:one'));
+});
