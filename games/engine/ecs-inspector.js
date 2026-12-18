@@ -14,6 +14,7 @@ export function createEcsInspector(container) {
     container.append(panel);
     let previousWorld;
     let previousIds = '';
+    let previousEntities = [];
     let lastUpdate = -Infinity;
 
     function update(world, enabled, now) {
@@ -29,7 +30,7 @@ export function createEcsInspector(container) {
         const ids = [...world.query()];
         const signature = JSON.stringify(ids.map(String));
         if (world !== previousWorld || signature !== previousIds) {
-            const selected = select.value;
+            const selected = previousEntities[Number(select.value)];
             select.replaceChildren();
             ids.forEach((id,index) => {
                 const option = document.createElement('option');
@@ -37,9 +38,10 @@ export function createEcsInspector(container) {
                 option.textContent = String(id);
                 select.append(option);
             });
-            if (ids.some(id => String(id) === selected)) {
-                select.value = String(ids.findIndex(id => String(id) === selected));
+            if (ids.includes(selected)) {
+                select.value = String(ids.indexOf(selected));
             }
+            previousEntities = ids;
             previousWorld = world;
             previousIds = signature;
         }
