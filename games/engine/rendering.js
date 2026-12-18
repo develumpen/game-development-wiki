@@ -152,3 +152,19 @@ export function centeredTileView(position, tileSize, width, height) {
         h: height,
     };
 }
+
+// Follow the target without exposing space beyond maps larger than the viewport.
+export function boundedTileView(position, tileSize, width, height, columns, rows) {
+    const view = centeredTileView(position, tileSize, width, height);
+    const bound = (offset, extent, viewport) => {
+        if (extent < viewport) {
+            return Math.round((extent - viewport) / 2);
+        }
+        return Math.max(0, Math.min(extent - viewport, offset));
+    };
+    return {
+        ...view,
+        x: bound(view.x, columns * tileSize, width),
+        y: bound(view.y, rows * tileSize, height),
+    };
+}
