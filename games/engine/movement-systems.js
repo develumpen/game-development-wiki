@@ -1,4 +1,4 @@
-import {interactionOf} from './scene-ecs.js';
+import {interactionOf,interactionEntities} from './scene-ecs.js';
 import {activeEvents} from './interaction-systems.js';
 import {canOccupy, moveEntity} from './collision-system.js';
 
@@ -15,7 +15,7 @@ export function movePlayer(world, {player, map, solid, active, dx, dy, dt}) {
     const distance = locomotion.speed * Math.min(Math.max(dt, 0), 0.05);
     moveEntity(world, player, dx / length * distance, dy / length * distance,
         (x, y) => canOccupy(world, {map, solid, active, entity: player, x, y}));
-    for (const id of world.query('position', 'event')) {
+    for (const id of interactionEntities(world)) {
         if (!active.has(id)) {
             continue;
         }
