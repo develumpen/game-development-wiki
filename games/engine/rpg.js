@@ -21,12 +21,30 @@ const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  get state(){return this.runtime.state;}
  set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;this.world.set(this.playerEntity,'attack',{power:this.data.attack});this.world.set(this.playerEntity,'locomotion',{speed:this.data.moveSpeed??4,facing:[0,-1],gateLock:false});for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events)addEvent(this.world,event.entityId,event,{mapId});}
+ get mode(){return this.world.get(this.playerEntity,'session').mode;}
+ set mode(value){this.world.get(this.playerEntity,'session').mode=value;}
+ get cursor(){return this.world.get(this.playerEntity,'session').cursor;}
+ set cursor(value){this.world.get(this.playerEntity,'session').cursor=value;}
+ get lines(){return this.world.get(this.playerEntity,'conversation').lines;}
+ set lines(value){this.world.get(this.playerEntity,'conversation').lines=value;}
+ get choices(){return this.world.get(this.playerEntity,'conversation').choices;}
+ set choices(value){this.world.get(this.playerEntity,'conversation').choices=value;}
+ get choiceJournal(){return this.world.get(this.playerEntity,'conversation').choiceJournal;}
+ set choiceJournal(value){this.world.get(this.playerEntity,'conversation').choiceJournal=value;}
+ get turn(){return this.world.get(this.playerEntity,'battle').turn;}
+ set turn(value){this.world.get(this.playerEntity,'battle').turn=value;}
+ get message(){return this.world.get(this.playerEntity,'battle').message;}
+ set message(value){this.world.get(this.playerEntity,'battle').message=value;}
+ get reward(){return this.world.get(this.playerEntity,'battle').reward;}
+ set reward(value){this.world.get(this.playerEntity,'battle').reward=value;}
+ get battleJournal(){return this.world.get(this.playerEntity,'battle').battleJournal;}
+ set battleJournal(value){this.world.get(this.playerEntity,'battle').battleJournal=value;}
  get facing(){return this.world.get(this.playerEntity,'locomotion').facing;}
  set facing(value){this.world.get(this.playerEntity,'locomotion').facing=value;}
  get gateLock(){return this.world.get(this.playerEntity,'locomotion').gateLock;}
  set gateLock(value){this.world.get(this.playerEntity,'locomotion').gateLock=value;}
  constructor(data){ensureEntityIds(data.maps);this.data=data;this.bus=new Events();this.reset();}
- reset(){this.opponentEntity=null;this.enemy=null;this.enemyId=null;const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=createMotionStore(this.world);this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
+ reset(){this.opponentEntity=null;this.enemy=null;this.enemyId=null;const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=createMotionStore(this.world);this.after=null;this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
  snapshot(){
  if(this.mode!=='world')throw Error('Save during exploration only.');
