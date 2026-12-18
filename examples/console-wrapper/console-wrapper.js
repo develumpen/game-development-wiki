@@ -304,6 +304,52 @@
         return panel;
     }
 
+    function createDebugOptions(descriptors) {
+        const enabled = new Set();
+        const ids = Object.keys(descriptors);
+        return Object.freeze({
+            isEnabled(id) { return enabled.has(id); },
+            set(id, value) {
+                if (!Object.hasOwn(descriptors,id)) return;
+                if (value) enabled.add(id);
+                else enabled.delete(id);
+            },
+            ids: Object.freeze(ids)
+        });
+    }
+
+    function addDebugOptions(panel, descriptors, state) {
+        if (!state.ids.length) return;
+        const group = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        legend.textContent = 'Debug mode';
+        group.append(legend);
+        const controls = new Map();
+        for (const id of state.ids) {
+            const label = document.createElement('label');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = state.isEnabled(id);
+            checkbox.addEventListener('change',()=>state.set(id,checkbox.checked));
+            label.append(checkbox,' '+(descriptors[id].label || id));
+            group.append(label,document.createElement('br'));
+            controls.set(id,checkbox);
+        }
+        for (const [label,value] of [['Enable all',true],['Disable all',false]]) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.addEventListener('click',()=>{
+                for (const [id,checkbox] of controls) {
+                    state.set(id,value);
+                    checkbox.checked=value;
+                }
+            });
+            group.append(button);
+        }
+        panel.append(group);
+    }
+
     let activeShell = null;
     function mount(game, options = {}) {
         if (!game || typeof game.start !== 'function') {
@@ -315,6 +361,8 @@
         const debug = options.debugSession || (gameId ? resolveMaps(gameId, descriptors, mapVersions) : {
             enabled: false, maps: {}, versions: {}, warnings: [],
         });
+        const debugDescriptors = game.debugOptions || {};
+        const debugOptions = createDebugOptions(debugDescriptors);
         let settingsPanel;
         const width = options.width ?? game.width ?? 160;
         const height = options.height ?? game.height ?? 144;
@@ -514,12 +562,23 @@
             if (gameId) {
                 settingsPanel = addDebugSettings(container, gameId, descriptors, debug, options.onDebugApply, mapVersions);
             }
-            game.start({ canvas, input, debug });
+            if (debugOptions.ids.length) {
+                if (!settingsPanel) {
+                    settingsPanel = document.createElement('details');
+                    settingsPanel.className = 'cw-debug-settings';
+                    const summary = document.createElement('summary');
+                    summary.textContent = 'Console settings';
+                    settingsPanel.append(summary);
+                    container.append(settingsPanel);
+                }
+                addDebugOptions(settingsPanel,debugDescriptors,debugOptions);
+            }
+            game.start({ canvas, input, debug, debugOptions });
         } catch (error) {
             destroy();
             throw error;
         }
-        return { canvas, input, debug, reset, destroy };
+        return { canvas, input, debug, debugOptions, reset, destroy };
     }
     globalThis.ConsoleWrapper = {
         mount,
