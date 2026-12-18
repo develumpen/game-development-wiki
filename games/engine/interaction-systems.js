@@ -1,6 +1,117 @@
-import {restoreHealth} from './inventory-systems.js';
+import {restoreHealth, itemCount, changeInventory} from './inventory-systems.js';
 import {Component} from './scene-ecs.js';
-export function eligibleSystem(c={}){return (!c.flag||!!this.world.get(this.playerEntity,'progress').flags[c.flag])&&(!c.not||!this.world.get(this.playerEntity,'progress').flags[c.not])&&(!c.item||this.count(c.item)>0);}
-export function effectsSystem(list=[]){for(const e of list){if(e.item)this.give(e.item,e.n??1);if(e.flag)this.world.get(this.playerEntity,'progress').flags[e.flag]=true;if(e.quest){this.world.get(this.playerEntity,'progress').quests[e.quest]=e.status;this.bus.emit({type:'quest',id:e.quest,status:e.status});}if(e.heal)restoreHealth(this.world,this.playerEntity,e.heal);if(e.end)this.mode='end';}}
-export function nearbyEventSystem(){const s=this.state;return this.events().filter(e=>!e.pass).map(e=>({e,dx:(this.motion.get(e)?.x??e.x)-s.x,dy:(this.motion.get(e)?.y??e.y)-s.y})).filter(o=>Math.hypot(o.dx,o.dy)<1.65&&o.dx*this.facing[0]+o.dy*this.facing[1]>0.15).sort((a,b)=>Math.hypot(a.dx,a.dy)-Math.hypot(b.dx,b.dy))[0]?.e;}
-export function interactSystem(e){if(!e)return;if(e.to){Object.assign(this.state,e.to);return;}const node=this.world.get(e.entityId,Component.dialogue)?.find(n=>this.eligible(n.when));if(!node)return;this.say(node.lines,()=>{if(node.enemy){this.fight(node.enemy,node.effects);this.battleJournal={node,map:this.state.map};}else if(node.choices){this.choices=node.choices;this.choiceJournal={node,map:this.state.map};this.recordQuestDialogue(node,this.state.map,[]);this.cursor=0;this.mode='choice';}else{this.recordQuestDialogue(node,this.state.map);this.effects(node.effects);}});}
+import {positionOf} from './collision-system.js';
+
+export function matchesCondition(world, player, condition = {}) {
+    const {flags} = world.get(player, 'progress');
+    return (!condition.flag || !!flags[condition.flag]) &&
+        (!condition.not || !flags[condition.not]) &&
+        (!condition.item || itemCount(world, player, condition.item) > 0);
+}
+
+export function applyEffects(world, player, effects = [], notify = () => {}) {
+    const progress = world.get(player, 'progress');
+    let ended = false;
+    for (const effect of effects) {
+        if (effect.item) {
+            const {before, count} = changeInventory(world, player, effect.item, effect.n ?? 1);
+            if (before !== count) {
+                notify({type: 'inventory', id: effect.item, count});
+            }
+        }
+        if (effect.flag) {
+            progress.flags[effect.flag] = true;
+        }
+        if (effect.quest) {
+            progress.quests[effect.quest] = effect.status;
+            notify({type: 'quest', id: effect.quest, status: effect.status});
+        }
+        if (effect.heal) {
+            restoreHealth(world, player, effect.heal);
+        }
+        if (effect.end) {
+            ended = true;
+        }
+    }
+    return {ended};
+}
+
+export function activeEvents(world, player) {
+    const map = world.get(player, Component.position).map;
+    return [...world.query(Component.position, Component.event)].filter(id => {
+        const position = world.get(id, Component.position);
+        const {event} = world.get(id, Component.event);
+        return position.mapId === map && matchesCondition(world, player, event.when);
+    });
+}
+
+export function findInteraction(world, player, active) {
+    const position = positionOf(world, player);
+    const {facing} = world.get(player, 'locomotion');
+    let nearest = null;
+    let distance = 1.65;
+    for (const id of active) {
+        if (world.get(id, Component.event).event.pass) {
+            continue;
+        }
+        const target = positionOf(world, id);
+        const dx = target.x - position.x;
+        const dy = target.y - position.y;
+        const length = Math.hypot(dx, dy);
+        if (length < distance && dx * facing[0] + dy * facing[1] > 0.15) {
+            nearest = id;
+            distance = length;
+        }
+    }
+    return nearest;
+}
+
+export function selectDialogue(world, player, entity) {
+    return world.get(entity, Component.dialogue)?.find(node =>
+        matchesCondition(world, player, node.when));
+}
+
+export function eligibleSystem(condition = {}) {
+    return matchesCondition(this.world, this.playerEntity, condition);
+}
+
+export function effectsSystem(list = []) {
+    const result = applyEffects(this.world, this.playerEntity, list, event => this.bus.emit(event));
+    if (result.ended) {
+        this.mode = 'end';
+    }
+}
+
+export function nearbyEventSystem() {
+    const id = findInteraction(this.world, this.playerEntity, activeEvents(this.world, this.playerEntity));
+    return id === null ? undefined : this.world.get(id, Component.event).event;
+}
+
+export function interactSystem(event) {
+    if (!event) {
+        return;
+    }
+    if (event.to) {
+        Object.assign(this.state, event.to);
+        return;
+    }
+    const node = selectDialogue(this.world, this.playerEntity, event.entityId);
+    if (!node) {
+        return;
+    }
+    this.say(node.lines, () => {
+        if (node.enemy) {
+            this.fight(node.enemy, node.effects);
+            this.battleJournal = {node, map: this.state.map};
+        } else if (node.choices) {
+            this.choices = node.choices;
+            this.choiceJournal = {node, map: this.state.map};
+            this.recordQuestDialogue(node, this.state.map, []);
+            this.cursor = 0;
+            this.mode = 'choice';
+        } else {
+            this.recordQuestDialogue(node, this.state.map);
+            this.effects(node.effects);
+        }
+    });
+}
