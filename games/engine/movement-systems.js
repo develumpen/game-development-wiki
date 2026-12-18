@@ -1,3 +1,4 @@
+import {activeEvents} from './interaction-systems.js';
 import {canOccupy, moveEntity} from './collision-system.js';
 
 export function movePlayer(world, {player, map, solid, active, dx, dy, dt}) {
@@ -31,7 +32,7 @@ export function updateMovementSystem(dx, dy, dt) {
     if (this.mode !== 'world' || (!dx && !dy)) {
         return;
     }
-    const active = new Set(this.events().map(event => event.entityId));
+    const active = new Set(activeEvents(this.world,this.playerEntity));
     const gate = movePlayer(this.world, {
         player: this.playerEntity, map: this.map(), solid: this.data.solid,
         active, dx, dy, dt,
