@@ -1,3 +1,5 @@
+import {playerCommands} from './player-commands.js';
+import {createAuthoringWorld} from './authoring-world.js';
 import {componentCommands} from './component-commands.js';
 import {authoringScene,Component} from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
@@ -33,8 +35,9 @@ export function resourceCatalog(project, section, scene) {
         return records;
     }
     if (section === 'Player') {
+        const world = scene ?? createAuthoringWorld().sync(project);
         return [
-            {id:'player',title:'Player',value:scenario,preview:animation('hero'),
+            {id:'player',title:'Player',value:scenario,components:playerCommands(world,scenario),preview:animation('hero'),
                 description:'Health, movement, inventory and spawn',assign:next=>project.scenario=next,
                 keys:['hp','attack','moveSpeed','spawn','bag','title']}
         ];
