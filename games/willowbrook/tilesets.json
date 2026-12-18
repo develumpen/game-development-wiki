@@ -96,10 +96,10 @@
         "#": {
           "image": "Cliff_Tile",
           "rect": [
-            16,
-            16,
-            16,
-            16
+            0,
+            0,
+            48,
+            48
           ]
         },
         "~": {
@@ -141,8 +141,8 @@
         "X": {
           "image": "Fences",
           "rect": [
-            32,
             16,
+            0,
             16,
             16
           ]
@@ -215,9 +215,6 @@
         },
         "B": {
           "image": "Beach_Tile"
-        },
-        "#": {
-          "image": "Cliff_Tile"
         }
       },
       "floorDetails": [

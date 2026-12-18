@@ -475,7 +475,7 @@ export function mountProject(container, project) {
                         context.fillRect(x - 1, y - 4, 2, 2);
                         return;
                     }
-                    at(o.sprite, x, y, 1, o.player ? (watering ? (previousFrameTime - toolPose.start) / 1000: walking ? walk: previousFrameTime / 1000): previousFrameTime / 1000);
+                    at(o.sprite, x, y, 1, o.player ? (watering ? (previousFrameTime - toolPose.start) / 1000: walking ? walkTime: previousFrameTime / 1000): previousFrameTime / 1000);
                 }
             });
         }
