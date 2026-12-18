@@ -17,6 +17,12 @@ export class World {
     get(id, type) {
         return this.#components.get(type)?.get(id);
     }
+    has(id, type) {
+        return this.#components.get(type)?.has(id) || false;
+    }
+    componentTypes(id) {
+        return [...this.#components.keys()].filter(type => this.has(id, type));
+    }
     remove(id, type) {
         return this.#components.get(type)?.delete(id) || false;
     }
