@@ -40,7 +40,9 @@ test('runtime uses authored IDs across movement, dialogue and restore',()=>{
         maps:{town:{tiles:['....','....','....'],events:[event]}},solid:[]
     });
     assert.equal(game.world.has('npc:one','event'),false);
-    assert.equal(game.authoredEvents.get('npc:one'),event);
+    assert.equal(game.authoredEvents,undefined);
+    assert.equal(game.events()[0].entityId,event.entityId);
+    assert.deepEqual(game.events()[0].nodes,event.nodes);
     assert.notEqual(game.world.get('npc:one','dialogue'),event.nodes);
     game.motion.set(event,{x:2,y:1});
     assert.equal(game.world.get('npc:one','motion').x,2);
