@@ -51,3 +51,29 @@ test('component commands update ECS and compatible project records', () => {
     assert.equal(world.get('npc','category').kind,'character');
     assert.throws(()=>commands.remove('position'));
 });
+
+import {playerCommands} from './player-commands.js';
+
+test('player commands synchronize components and scenario settings', () => {
+    const project = {
+        scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,bag:{},items:{tonic:{}}},
+        world:{maps:{town:{events:[]}}}
+    };
+    const authoring = createAuthoringWorld();
+    const world = authoring.sync(project);
+    const commands = playerCommands(world,project.scenario);
+    commands.setHealth(20);
+    commands.setAttack(5);
+    commands.setSpeed(3.5);
+    commands.setItem('tonic',2);
+    assert.deepEqual(world.get('player','health'),{hp:20,maxHp:20});
+    assert.equal(project.scenario.attack,5);
+    assert.equal(project.scenario.moveSpeed,3.5);
+    assert.deepEqual(project.scenario.bag,{tonic:2});
+    authoring.sync(project);
+    assert.equal(commands.get('inventory').bag.tonic,2);
+    commands.setItem('tonic',0);
+    assert.deepEqual(project.scenario.bag,{});
+    assert.throws(()=>commands.setHealth(0));
+    assert.throws(()=>commands.setItem('missing',1));
+});
