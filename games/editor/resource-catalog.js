@@ -1,7 +1,7 @@
 import {playerCommands} from './player-commands.js';
 import {createAuthoringWorld} from './authoring-world.js';
 import {componentCommands} from './component-commands.js';
-import {authoringScene,Component} from '../engine/scene-ecs.js';
+import {authoringScene,Component,eventView} from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
 // Project-specific adapters; the browser does not know the RPG schema.
 export function resourceCatalog(project, section, scene) {
@@ -17,10 +17,12 @@ export function resourceCatalog(project, section, scene) {
     if (section === 'Characters' || section === 'Objects') {
         const world=scene ?? authoringScene(project.world.maps,eventKind);
         const records=[];
-        for(const id of world.query(Component.position,Component.event,Component.category)) {
+        for(const id of world.query(Component.position,Component.category)) {
             const category=world.get(id,Component.category);
             if(category.kind !== (section==='Characters'?'character':'object')) continue;
-            const {event,index}=world.get(id,Component.event);
+            const source=world.get(id,Component.event);
+            const event=scene ? eventView(world,id) : source.event;
+            const index=source?.index;
             const {mapId,x,y}=world.get(id,Component.position);
             const map=project.world.maps[mapId];
             const sprite=world.get(id,Component.sprite)?.id;
@@ -29,7 +31,7 @@ export function resourceCatalog(project, section, scene) {
                 id,title:sprite==='npc'&&title?title:(sprite||'Object'),
                 value:event,category:category.kind,components:componentCommands(world,id,{projectLegacy:!scene}),preview:animation(sprite),
                 description:(map.name||mapId)+' · '+x+', '+y,
-                assign:next=>map.events[index]=next
+                assign:scene ? undefined : next=>map.events[index]=next
             });
         }
         return records;
