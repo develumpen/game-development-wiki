@@ -263,3 +263,22 @@ test('collision protection and resource references read unprojected ECS changes'
     assert.ok(references(project,'Enemies','slime',world).length);
     assert.ok(references(project,'Quests','rescue',world).length);
 });
+
+test('native cell queries and duplication preserve custom components',()=>{
+    const map = {events:[]};
+    const project = {
+        scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,bag:{}},
+        world:{maps:{town:map}}
+    };
+    const world = createAuthoringWorld().sync(project);
+    const commands = mapEntityCommands(project,map,world);
+    const npc = commands.create({x:1,y:2,sprite:'npc'});
+    world.set(npc.entityId,'custom',{nested:{value:42}});
+    const copy = commands.duplicate(npc.entityId);
+    assert.notEqual(copy.entityId,npc.entityId);
+    assert.deepEqual(world.get(copy.entityId,'custom'),{nested:{value:42}});
+    world.get(copy.entityId,'custom').nested.value=10;
+    assert.equal(world.get(npc.entityId,'custom').nested.value,42);
+    assert.deepEqual(new Set(commands.at(1,2)),new Set([npc.entityId,copy.entityId]));
+    assert.equal(componentCommands(world,npc.entityId).occupied('town',0,0),true);
+});
