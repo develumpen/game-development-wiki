@@ -303,3 +303,21 @@ test('native player components take precedence over legacy defaults',()=>{
     runtime.world.get('player','custom').value=0;
     assert.equal(records[0].components.custom.value,42);
 });
+
+import {eventView as nativeEventView} from './scene-ecs.js';
+test('runtime event views reflect live components without cached records',()=>{
+    const world = new World();
+    world.create('npc');
+    world.set('npc','position',{mapId:'town',x:1,y:2});
+    world.set('npc','interaction',{pass:false});
+    world.set('npc','metadata',{kind:'character'});
+    world.set('npc','dialogue',[{lines:['Hello']}]);
+    const first = nativeEventView(world,'npc');
+    first.nodes[0].lines[0]='Changed outside ECS';
+    world.set('npc','position',{mapId:'town',x:3,y:4});
+    const next = nativeEventView(world,'npc');
+    assert.equal(next.x,3);
+    assert.equal(next.nodes[0].lines[0],'Hello');
+    world.destroy('npc');
+    assert.equal(nativeEventView(world,'npc'),undefined);
+});
