@@ -1,14 +1,10 @@
 import {tileBounds} from './rendering.js';
 import {blockedTile} from './world.js';
 
-export function drawDebugOverlay(context,{map,tileset,view,top=12,grid,collision,events=[],motion}) {
+export function drawDebugOverlay(context,{map,tileset,view,top=12,grid,collision,occupied=new Set()}) {
     if (!grid && !collision) return;
     const size=tileset.tileSize;
     const b=tileBounds(view,size,map.tiles[0].length,map.tiles.length);
-    const occupied=new Set(events.filter(e=>!e.pass).map(e=>{
-        const p=motion?.get(e)||e;
-        return Math.round(p.x)+':'+Math.round(p.y);
-    }));
     context.save();
     context.lineWidth=1;
     for(let y=b.y0;y<b.y1;y++){
