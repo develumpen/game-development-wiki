@@ -1,3 +1,4 @@
+import {encodeSave} from './ecs-save.js';
 /* Versioned multi-slot persistence. Storage is injectable for tests and other hosts. */
 (function(){
 class RPGSaveStore {
@@ -24,7 +25,7 @@ class RPGSaveStore {
  save(game,slot=1){
  try{
  const snapshot=game.validateSnapshot(game.snapshot());
- const entry={format:1,game:this.id,savedAt:Date.now(),snapshot};
+ const entry={format:1,game:this.id,savedAt:Date.now(),snapshot:encodeSave(snapshot)};
  this.backend().setItem(this.slotKey(slot),JSON.stringify(entry));
  return {status:'ready',savedAt:entry.savedAt,snapshot};
  }catch(error){return {status:'error',message:'Could not save. Previous save unchanged.'};}
