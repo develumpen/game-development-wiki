@@ -1,3 +1,4 @@
+import {encodeProject} from '../engine/project-ecs.js';
 import {createAuthoringWorld} from './authoring-world.js';
 import {ensureEntityIds} from '../engine/entity-ids.js';
 import {characterCommands} from './character-commands.js';
@@ -14,7 +15,7 @@ import {mapVersions} from './map-versions.js';
 import {createPropertyEditor} from './property-editor.js';
 import {animationEditor} from './animation-editor.js';
 import {visualMap} from './visual-map.js';
-import {compileProject,readProject} from '../engine/project.js';
+import {compileProject,readProject} from '../engine/project.js?v=ecs-project-2';
 const root=document.querySelector('#rpg-editor'),base=new URL('../willowbrook/',import.meta.url);
 const response=await fetch(new URL('project.json',base));
 if(!response.ok)throw Error('Cannot load Willowbrook project');
@@ -39,7 +40,7 @@ function checkpoint(){history.checkpoint(p);}
 function undoEdit(){const previous=history.undo(p);if(!previous){status.textContent='Nothing to undo';return;}p=previous;render();status.textContent='Undone';}
 function redoEdit(){const next=history.redo(p);if(!next){status.textContent='Nothing to redo';return;}p=next;render();status.textContent='Redone';}
 function change(fn){checkpoint();fn();render();}
-button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
+button(bar,'Export JSON',()=>{const exported=structuredClone(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(encodeProject(exported),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
 button(bar,'Validate',()=>{compileProject(p);status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
 const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readProject(file.files[0]);ensureEntityIds(next.world.maps);change(()=>{p=next;original=structuredClone(next);versions.clear();baselines.clear();mapViews.clear();});}catch(e){status.textContent=e.message;}};
