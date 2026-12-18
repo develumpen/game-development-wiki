@@ -1,3 +1,4 @@
+import {authoringScene,Component} from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
 // Project-specific adapters; the browser does not know the RPG schema.
 export function resourceCatalog(project, section) {
@@ -11,19 +12,24 @@ export function resourceCatalog(project, section) {
         value, preview, description, assign: next => collection[id] = next
     });
     if (section === 'Characters' || section === 'Objects') {
-        return Object.entries(project.world.maps).flatMap(([mapId,map]) =>
-            map.events.flatMap((event,index) => {
-                if (eventKind(event) !== (section === 'Characters' ? 'character' : 'object')) return [];
-                const title = event.nodes?.[0]?.lines?.[0];
-                return [{
-                    id: mapId + ':' + index,
-                    title: event.sprite === 'npc' && title ? title : (event.sprite || 'Object'),
-                    value: event,
-                    preview: animation(event.sprite),
-                    description: (map.name || mapId) + ' · ' + event.x + ', ' + event.y,
-                    assign: next => map.events[index] = next
-                }];
-            }));
+        const world=authoringScene(project.world.maps,eventKind);
+        const records=[];
+        for(const id of world.query(Component.position,Component.event,Component.category)) {
+            const category=world.get(id,Component.category);
+            if(category.kind !== (section==='Characters'?'character':'object')) continue;
+            const {event,index}=world.get(id,Component.event);
+            const {mapId,x,y}=world.get(id,Component.position);
+            const map=project.world.maps[mapId];
+            const sprite=world.get(id,Component.sprite)?.id;
+            const title=world.get(id,Component.dialogue)?.[0]?.lines?.[0];
+            records.push({
+                id,title:sprite==='npc'&&title?title:(sprite||'Object'),
+                value:event,preview:animation(sprite),
+                description:(map.name||mapId)+' · '+x+', '+y,
+                assign:next=>map.events[index]=next
+            });
+        }
+        return records;
     }
     if (section === 'Player & settings') {
         return [
