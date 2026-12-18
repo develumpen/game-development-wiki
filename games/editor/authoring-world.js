@@ -86,10 +86,20 @@ export function createAuthoringWorld() {
         return project;
     }
 
+    function projectViews(project) {
+        const projection = decodeProject(encodeAuthoringWorld(project,world));
+        Object.assign(project.scenario,projection.scenario);
+        for (const [mapId,map] of Object.entries(project.world.maps)) {
+            map.events = projection.world.maps[mapId].events;
+        }
+        sync(project);
+        return project;
+    }
+
     function snapshot(project) {
         sync(project);
         return encodeAuthoringWorld(project,world);
     }
 
-    return {world,sync,restore,snapshot};
+    return {world,sync,restore,snapshot,projectViews};
 }
