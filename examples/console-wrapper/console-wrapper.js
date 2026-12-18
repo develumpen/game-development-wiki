@@ -425,6 +425,7 @@
         const input = Object.freeze({ isDown });
 
         const shell = element('div', 'cw-shell');
+        shell.tabIndex = -1;
         const screen = element('div', 'cw-screen');
         const displayWidth = options.displayWidth ?? game.displayWidth ?? 512;
         if (!Number.isFinite(displayWidth) || displayWidth < 1) {
@@ -546,27 +547,40 @@
         ['b', 'a'].forEach(action => addButton(action, face));
         ['select', 'start'].forEach(action => addButton(action, system));
 
+        // Mobile browsers may blur the canvas after a touch on the casing.
+        // Logical console activation is independent of transient DOM focus.
         function activate() {
             activeShell = shell;
+            shell.classList.add('is-active');
         }
         function deactivate() {
+            shell.classList.remove('is-active');
             if (activeShell === shell) {
                 activeShell = null;
             }
             reset();
+        }
+        function focusConsole() {
+            activate();
+            canvas.focus({ preventScroll: true });
         }
         listen(shell, 'focusin', activate);
         listen(shell, 'pointerdown', event => {
             if (event.button !== 0) {
                 return;
             }
-            // Prevent the default pointer action from undoing programmatic focus.
             event.preventDefault();
-            activate();
-            canvas.focus({ preventScroll: true });
+            focusConsole();
+        });
+        listen(shell, 'click', event => {
+            if (!event.target.closest('button')) {
+                focusConsole();
+            }
         });
         listen(document, 'focusin', event => {
-            if (!shell.contains(event.target)) {
+            if (!shell.contains(event.target) &&
+                event.target !== document.body &&
+                event.target !== document.documentElement) {
                 deactivate();
             }
         });
@@ -582,7 +596,7 @@
 
         if (options.keyboard !== false) {
             listen(window, 'keydown', event => {
-                if (activeShell !== shell || !shell.contains(document.activeElement)) return;
+                if (activeShell !== shell) return;
                 if (event.target && (event.target.isContentEditable ||
                     /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
                 if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -599,10 +613,10 @@
                 }
             });
         }
-        listen(window, 'blur', reset);
-        listen(window, 'pagehide', reset);
+        listen(window, 'blur', deactivate);
+        listen(window, 'pagehide', deactivate);
         listen(document, 'visibilitychange', () => {
-            if (document.hidden) reset();
+            if (document.hidden) deactivate();
         });
         let destroyed = false;
         function destroy() {
