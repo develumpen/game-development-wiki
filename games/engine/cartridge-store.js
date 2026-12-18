@@ -3,9 +3,10 @@ import {compileProject} from './project.js';
 
 export const cartridgeKey = 'game-development-wiki:cartridges:v1';
 
-export function createCartridgeStore(storage = globalThis.localStorage) {
+export function createCartridgeStore(storage) {
+    const backend = () => storage ?? globalThis.localStorage;
     function list() {
-        const records = JSON.parse(storage.getItem(cartridgeKey) || '[]');
+        const records = JSON.parse(backend().getItem(cartridgeKey) || '[]');
         if (!Array.isArray(records)) {
             throw Error('Invalid cartridge storage');
         }
@@ -29,7 +30,7 @@ export function createCartridgeStore(storage = globalThis.localStorage) {
         } else {
             records[index] = record;
         }
-        storage.setItem(cartridgeKey,JSON.stringify(records));
+        backend().setItem(cartridgeKey,JSON.stringify(records));
         return record;
     }
     function load(id,version) {
@@ -47,7 +48,7 @@ export function createCartridgeStore(storage = globalThis.localStorage) {
         if (remaining.length === records.length) {
             throw Error('Cartridge version unavailable');
         }
-        storage.setItem(cartridgeKey,JSON.stringify(remaining));
+        backend().setItem(cartridgeKey,JSON.stringify(remaining));
     }
     return {list,save,load,remove};
 }
