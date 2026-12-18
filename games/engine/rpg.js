@@ -1,5 +1,6 @@
 import {combatActions} from './combat-systems.js';
-import {createRuntimeState} from './runtime-state.js';
+import {addEvent,Component} from './scene-ecs.js';
+import {createMotionStore,createRuntimeState} from './runtime-state.js';
 import {fightSystem,combatSystem} from './combat-systems.js';
 import {updateMovementSystem} from './movement-systems.js';
 import {eligibleSystem,effectsSystem,nearbyEventSystem,interactSystem} from './interaction-systems.js';
@@ -17,9 +18,9 @@ class Events {
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 class RPG {
  get state(){return this.runtime.state;}
- set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;}
+ set state(value){this.runtime=createRuntimeState(value);this.world=this.runtime.world;this.playerEntity=this.runtime.player;for(const [mapId,map] of Object.entries(this.data.maps))for(const event of map.events)addEvent(this.world,event,event,{mapId});}
  constructor(data){this.data=data;this.bus=new Events();this.reset();}
- reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=new WeakMap();this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
+ reset(){const d=this.data;this.state={...d.spawn,hp:d.hp,maxHp:d.hp,bag:{...d.bag},flags:{},quests:{},questLog:{},defeated:{}};this.motion=createMotionStore(this.world);this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
  snapshot(){
  if(this.mode!=='world')throw Error('Save during exploration only.');
@@ -89,7 +90,7 @@ class RPG {
  eligible(c={}){return eligibleSystem.call(this,...arguments);}
  effects(list=[]){return effectsSystem.call(this,...arguments);}
  map(){return this.data.maps[this.state.map];}
- events(){return this.map().events.filter(e=>this.eligible(e.when));}
+ events(){return [...this.world.query(Component.position,Component.event)].filter(id=>this.world.get(id,Component.position).mapId===this.state.map&&this.eligible(this.world.get(id,Component.event).event.when)).map(id=>this.world.get(id,Component.event).event);}
  say(lines,after){this.lines=lines.slice();this.after=after;this.mode='dialog';}
  advance(){this.lines.shift();if(!this.lines.length){this.mode='world';const fn=this.after;this.after=null;fn?.();}}
  updateMovement(dx,dy,dt){return updateMovementSystem.call(this,...arguments);}
