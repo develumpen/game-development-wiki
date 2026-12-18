@@ -176,3 +176,18 @@ test('dialogue transitions operate on session and conversation components',()=>{
     assert.deepEqual(chooseDialogue(world,player),{choice,journal:null});
     assert.equal(world.get(player,'session').mode,'world');
 });
+
+import {questDetails,recordQuestDialogue,recordVictory,enemyRecords} from './progress-system.js';
+test('quest journal and encounter records use progress components',()=>{
+    const world = new World();
+    const player = world.create('player');
+    world.set(player,'progress',{flags:{},quests:{seeds:'active'},questLog:{},defeated:{}});
+    const data = {quests:{seeds:'Seeds'},maps:{town:{name:'Town'}},enemies:{slime:{name:'Slime'}}};
+    const node = {lines:['Find seeds'],effects:[{quest:'seeds',status:'active'}]};
+    recordQuestDialogue(world,player,data,node,'town');
+    recordQuestDialogue(world,player,data,node,'town');
+    assert.equal(questDetails(world,player,data,'seeds').conversations.length,1);
+    recordVictory(world,player,'slime');
+    recordVictory(world,player,'slime');
+    assert.deepEqual(enemyRecords(world,player,data),[{id:'slime',count:2,name:'Slime'}]);
+});
