@@ -77,3 +77,24 @@ test('player commands synchronize components and scenario settings', () => {
     assert.throws(()=>commands.setHealth(0));
     assert.throws(()=>commands.setItem('missing',1));
 });
+
+import {mapEntityCommands} from './map-entity-commands.js';
+test('map entity lifecycle updates authoring world immediately',()=>{
+    const map = {events:[]};
+    const project = {
+        scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,bag:{}},
+        world:{maps:{town:map}}
+    };
+    const world = createAuthoringWorld().sync(project);
+    const commands = mapEntityCommands(project,map,world);
+    const npc = commands.create({x:1,y:2,sprite:'npc'});
+    const duplicate = commands.create(npc);
+    assert.notEqual(npc.entityId,duplicate.entityId);
+    assert.equal(world.get(npc.entityId,'sprite').id,'npc');
+    commands.remove(npc);
+    assert.equal(world.has(npc.entityId,'position'),false);
+    assert.equal(world.get(duplicate.entityId,'event').index,0);
+    commands.spawn(3,4);
+    assert.deepEqual(world.get('player','position'),{map:'town',x:3,y:4});
+    assert.deepEqual(project.scenario.spawn,{map:'town',x:3,y:4});
+});
