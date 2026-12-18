@@ -1,3 +1,4 @@
+import {encodeProject,decodeProject} from '../engine/project-ecs.js';
 import {World} from '../engine/ecs.js';
 import {Component, addEvent, interactionData} from '../engine/scene-ecs.js';
 import {ensureEntityIds} from '../engine/entity-ids.js';
@@ -54,5 +55,34 @@ export function createAuthoringWorld() {
         return world;
     }
 
-    return {world,sync};
+    function restore(native) {
+        const project = decodeProject(native);
+        for (const id of [...world.query()]) {
+            world.destroy(id);
+        }
+        sync(project);
+        for (const {id,components} of native.entities ?? []) {
+            for (const [type,value] of Object.entries(components)) {
+                if (type !== Component.event && !world.has(id,type)) {
+                    world.set(id,type,structuredClone(value));
+                }
+            }
+        }
+        return project;
+    }
+
+    function snapshot(project) {
+        sync(project);
+        const native = encodeProject(project,world);
+        for (const {id,components} of native.entities) {
+            for (const type of world.componentTypes(id)) {
+                if (![Component.event,Component.category].includes(type) && !Object.hasOwn(components,type)) {
+                    components[type] = structuredClone(world.get(id,type));
+                }
+            }
+        }
+        return native;
+    }
+
+    return {world,sync,restore,snapshot};
 }
