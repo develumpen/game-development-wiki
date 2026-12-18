@@ -55,7 +55,7 @@ class RPG {
  }
  restore(save){
  const clean=this.validateSnapshot(save);
- this.motion=new WeakMap();this.state=clean.state;this.facing=clean.facing;this.gateLock=clean.gateLock;
+ this.state=clean.state;this.motion=createMotionStore(this.world);this.facing=clean.facing;this.gateLock=clean.gateLock;
  this.mode='world';this.cursor=0;this.lines=[];this.after=null;this.choices=[];this.enemy=null;this.enemyId=null;this.reward=null;this.turn=0;this.message='';this.battleJournal=null;this.choiceJournal=null;
  this.bus.emit({type:'load'});
  }
