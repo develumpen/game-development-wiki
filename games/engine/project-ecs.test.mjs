@@ -63,3 +63,19 @@ test('native cartridge storage preserves additional components',async()=>{
     store.save(project,'native');
     assert.deepEqual(store.loadNative(project.id,'native'),project);
 });
+
+import {encodeAuthoringWorld} from './project-ecs.js';
+test('direct authoring serialization uses world membership and custom components',async()=>{
+    const project = decodeProject(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
+    const world = createAuthoringWorld().sync(project);
+    const removed = [...world.query('event')][0];
+    world.destroy(removed);
+    const mapId = Object.keys(project.world.maps)[0];
+    world.create('native-only');
+    world.set('native-only','position',{mapId,x:1,y:1});
+    world.set('native-only','custom',{value:42});
+    const native = encodeAuthoringWorld(project,world);
+    assert.ok(!native.entities.some(e=>e.id===removed));
+    assert.deepEqual(native.entities.find(e=>e.id==='native-only').components.custom,{value:42});
+    assert.ok(decodeProject(native).world.maps[mapId].events.some(e=>e.entityId==='native-only'));
+});
