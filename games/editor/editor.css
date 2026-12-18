@@ -158,3 +158,11 @@ body.rpg-map-expanded{overflow:hidden}
 #rpg-editor .inventory-row label {flex:1;min-width:100px;}
 #rpg-editor .item-atlas-scroll {overflow:auto;max-height:300px;border:1px solid var(--ed-border);border-radius:8px;}
 #rpg-editor .item-atlas-scroll canvas {display:block;max-width:none;}
+
+#rpg-editor .sprite-picker-dialog { width:min(720px,92vw); max-height:85dvh; box-sizing:border-box; overflow:auto; background:var(--ed-panel,#26323a); color:inherit; border:1px solid var(--ed-border); border-radius:12px; padding:16px; }
+#rpg-editor .sprite-picker-dialog::backdrop { background:#0009; }
+#rpg-editor .sprite-picker-scroll { max-height:48dvh; overflow:auto; }
+#rpg-editor .sprite-picker-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr)); gap:6px; }
+#rpg-editor .sprite-picker-cell { min-height:60px; padding:4px; background:repeating-conic-gradient(#8882 0% 25%,transparent 0% 50%) 0/12px 12px; }
+#rpg-editor .sprite-picker-cell canvas { width:48px; height:48px; image-rendering:pixelated; }
+#rpg-editor .sprite-picker-cell[aria-pressed=true] { outline:2px solid var(--ed-accent,#e8b94e); outline-offset:-2px; }
