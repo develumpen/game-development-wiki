@@ -19,3 +19,23 @@ test('Willowbrook ECS project preserves authored data and compiles',async()=>{
     entity.components.position.mapId = 'missing-map';
     assert.throws(()=>decodeProject(encoded),/Unknown entity map/);
 });
+
+import {createCartridgeStore} from './cartridge-store.js';
+test('cartridge versions share storage and preserve independent snapshots',async()=>{
+    const values = new Map();
+    const storage = {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+    const editor = createCartridgeStore(storage);
+    const consoleStore = createCartridgeStore(storage);
+    const project = decodeProject(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
+    editor.save(project,'v1');
+    project.scenario.title = 'Edited Willowbrook';
+    editor.save(encodeProject(project),'v2');
+    assert.equal(consoleStore.list().length,2);
+    assert.notEqual(consoleStore.load(project.id,'v1').scenario.title,project.scenario.title);
+    assert.equal(consoleStore.load(project.id,'v2').scenario.title,project.scenario.title);
+    assert.throws(()=>editor.save(project,'v1'),/already exists/);
+    editor.save(project,'v1',{replace:true});
+    assert.equal(consoleStore.load(project.id,'v1').scenario.title,project.scenario.title);
+    editor.remove(project.id,'v2');
+    assert.throws(()=>consoleStore.load(project.id,'v2'),/unavailable/);
+});
