@@ -1,7 +1,7 @@
 import {authoringScene,Component} from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
 // Project-specific adapters; the browser does not know the RPG schema.
-export function resourceCatalog(project, section) {
+export function resourceCatalog(project, section, scene) {
     const scenario = project.scenario;
     const animation = key => {
         const clip = project.presentation.animations?.[key];
@@ -12,7 +12,7 @@ export function resourceCatalog(project, section) {
         value, preview, description, assign: next => collection[id] = next
     });
     if (section === 'Characters' || section === 'Objects') {
-        const world=authoringScene(project.world.maps,eventKind);
+        const world=scene ?? authoringScene(project.world.maps,eventKind);
         const records=[];
         for(const id of world.query(Component.position,Component.event,Component.category)) {
             const category=world.get(id,Component.category);
