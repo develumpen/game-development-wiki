@@ -263,3 +263,23 @@ test('entity ID interactions support dialogue and map transitions',()=>{
     assert.equal(game.world.get(game.playerEntity,'position').map,'farm');
     assert.equal(game.nearbyEntity(),null);
 });
+
+test('runtime initializes serialized scene components and restores them on reset',()=>{
+    const event = {entityId:'npc',x:2,y:1,nodes:[{lines:['Legacy']}]};
+    const records = [{id:'npc',components:{
+        position:{mapId:'town',x:2,y:1},
+        interaction:{pass:false},
+        dialogue:[{lines:['Serialized']}]
+    }}];
+    const game = new globalThis.TileRPG({
+        spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
+        maps:{town:{tiles:['....','....','....'],events:[event]}},solid:[]
+    },records);
+    game.facing = [1,0];
+    game.button('a');
+    assert.equal(game.lines[0],'Serialized');
+    game.world.get('npc','dialogue')[0].lines[0]='Changed';
+    game.reset();
+    assert.equal(game.world.get('npc','dialogue')[0].lines[0],'Serialized');
+    assert.equal(game.world.has('npc','event'),false);
+});
