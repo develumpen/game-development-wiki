@@ -27,6 +27,7 @@ const isField = target => target.closest('input,textarea,select,button,[contente
 
 export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,view={}}){
   const size=p.tilesets.tileSize,w=m.tiles[0].length,h=m.tiles.length;
+  let collisionSource = null;
   let layer=view.layer||'background',tool=view.tool||'brush',setId=Object.hasOwn(p.tilesets.sets,view.setId)?view.setId:m.tileset,sheetId=null,source=view.source||'all';
   let brush=view.brush&&Object.hasOwn(p.tilesets.images,view.brush.image)?view.brush:null,terrainBrush=Object.hasOwn(p.tilesets.tiles,view.terrainBrush)?view.terrainBrush:Object.hasOwn(p.tilesets.tiles,'.')?'.':Object.keys(p.tilesets.tiles)[0];
   let collision=view.collision??true,zoom=view.zoom||2,showGrid=view.showGrid??true,hover=null,stroke=null,rectangle=null;
@@ -36,7 +37,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
   editor.setAttribute('aria-label','Visual map editor');
   const toolbar=make('div',editor,undefined,'map-toolbar');
   const toolButtons={};
-  for(const [id,label,key] of [['brush','Brush','B'],['erase','Erase','E'],['fill','Fill','G'],['rect','Rectangle','R'],['pick','Pick tile','I'],['select','Inspect','V'],['pan','Pan','H']]){
+  for(const [id,label,key] of [['brush','Brush','B'],['erase','Erase','E'],['fill','Fill','G'],['rect','Rectangle','R'],['pick','Pick tile','I'],['select','Inspect','V'],['pan','Pan','H'],['moveCollision','Move collision','M']]){
     toolButtons[id]=button(toolbar,label,()=>setTool(id),label+' ('+key+')');
   }
   const toolDivider=make('span',toolbar,undefined,'map-separator');
@@ -238,6 +239,8 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     palette.scrollTop=oldScroll;sync();
   }
   function setLayer(id){
+    collisionSource = null;
+    if (tool === 'moveCollision' && id !== 'collision') tool = 'brush';
     layer=id;hover=null;
     if(id!=='terrain'){visible[id]=true;rows[id].eye.checked=true;}
     else {visible.background=visible.objects=true;rows.background.eye.checked=rows.objects.eye.checked=true;}
@@ -246,6 +249,8 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     showPalette(true);sync();draw();
   }
   function setTool(id){
+    collisionSource = null;
+    if (id === 'moveCollision' && layer !== 'collision') setLayer('collision');
     if(layer==='events'&&!['select','pan'].includes(id))setLayer('background');
     tool=id;rectangle=null;sync();draw();
   }
@@ -299,6 +304,12 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
       for(const e of m.events)marker(e.x,e.y,e.pass?'G':'E',e.pass?'#73d6af':'#f1c56b');
       const spawn=p.scenario.spawn;if(p.world.maps[spawn?.map]===m)marker(spawn.x,spawn.y,'S','#a3c9ff');
     }
+    if (collisionSource) {
+      ctx.strokeStyle = '#ffdf66';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(collisionSource[0]*size+1,collisionSource[1]*size+1,size-2,size-2);
+      ctx.lineWidth = 1;
+    }
     if(showGrid){
       ctx.strokeStyle='#ffffff30';ctx.lineWidth=1;ctx.beginPath();
       for(let x=0;x<=w;x++){ctx.moveTo(x*size+.5,0);ctx.lineTo(x*size+.5,h*size);}
@@ -324,9 +335,19 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     if(layer==='collision')return collision;
     return brush?{image:brush.image,rect:[...brush.rect]}:undefined;
   }
+  function protectedCell(x, y) {
+    const mapId = Object.keys(p.world.maps).find(id => p.world.maps[id] === m);
+    const spawn = p.scenario.spawn;
+    return (spawn?.map === mapId && spawn.x === x && spawn.y === y) ||
+        m.events.some(event => event.pass && event.x === x && event.y === y) ||
+        Object.values(p.world.maps).some(map => map.events.some(event =>
+            event.to?.map === mapId && event.to.x === x && event.to.y === y));
+  }
   function applyCells(cells){
     const value=currentValue();if(value===undefined)return;
-    const changed=cells.filter(([x,y])=>!same(layerValue(m,layer,x,y),value));
+    const changed=cells.filter(([x,y])=>!same(layerValue(m,layer,x,y),value) &&
+      !(protectedCell(x,y) && ((layer==='collision' && (value===true || (value===null && p.tilesets.tiles[m.tiles[y][x]]?.solid))) ||
+      (layer==='terrain' && m.layers?.collision?.[y]?.[x] !== false && p.tilesets.tiles[value]?.solid))));
     if(!changed.length)return;
     if(!stroke.saved){checkpoint();stroke.saved=true;}
     for(const [x,y] of changed)writeCell(m,layer,x,y,value);
@@ -348,6 +369,22 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
   function activate(pos){
     if(!pos)return;
     const [x,y]=pos;
+    if (tool === 'moveCollision') {
+      if (!collisionSource) {
+        if (!blockedTile(m,p.tilesets,x,y)) { status.textContent = 'Choose a blocked source cell.'; return; }
+        collisionSource = pos;
+        status.textContent = 'Choose a walkable destination.';
+      } else {
+        if (blockedTile(m,p.tilesets,x,y) || protectedCell(x,y)) { status.textContent = 'Destination is blocked or protected.'; return; }
+        checkpoint();
+        writeCell(m,'collision',...collisionSource,false);
+        writeCell(m,'collision',x,y,true);
+        collisionSource = null;
+        status.textContent = 'Collision moved; artwork unchanged.';
+      }
+      draw();
+      return;
+    }
     if(tool==='select'||layer==='events'){quick(x,y);return;}
     if(tool==='pick'){pick(x,y);return;}
     if(tool==='pan')return;
@@ -401,7 +438,7 @@ export function visualMap({body,p,m,base,checkpoint,status,undoEdit,redoEdit,vie
     const key=e.key.toLowerCase();
     if((e.ctrlKey||e.metaKey)&&key==='z'){e.preventDefault();e.shiftKey?redoEdit():undoEdit();return;}
     if(e.ctrlKey||e.metaKey||e.altKey)return;
-    const shortcut={b:'brush',e:'erase',g:'fill',r:'rect',i:'pick',v:'select',h:'pan'}[key];
+    const shortcut={b:'brush',e:'erase',g:'fill',r:'rect',i:'pick',v:'select',h:'pan',m:'moveCollision'}[key];
     if(shortcut){e.preventDefault();setTool(shortcut);}
   });
   function quick(x,y){
