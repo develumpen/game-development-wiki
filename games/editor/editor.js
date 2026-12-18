@@ -2,7 +2,7 @@ import {ensureEntityIds} from '../engine/entity-ids.js';
 import {characterCommands} from './character-commands.js';
 import {presentationEditor} from './presentation-editor.js';
 import {collectionCommands} from './resource-commands.js';
-import {resourceEditor,editors} from './resource-editors.js';
+import {resourceEditor,editors} from './resource-editors.js?v=quest-hints-2';
 import {resourceCatalog} from './resource-catalog.js';
 import {resourceBrowser} from './resource-browser.js';
 import {createResourcePreview} from './resource-preview.js';
