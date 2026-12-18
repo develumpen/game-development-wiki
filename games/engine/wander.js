@@ -1,13 +1,13 @@
 import {activeEvents} from './interaction-systems.js';
-import {Component,interactionOf} from './scene-ecs.js';
+import {Component,interactionOf,interactionEntities} from './scene-ecs.js';
 import {canOccupy,positionOf} from './collision-system.js';
 
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 
 export function wanderSystem(world,{map,solid,active,player,dt,random=Math.random}) {
     const playerPosition=positionOf(world,player);
-    for(const id of world.query(Component.wander,Component.event,Component.position)){
-        if(!active.has(id)||interactionOf(world,id).pass)continue;
+    for(const id of interactionEntities(world)){
+        if(!world.has(id,Component.wander)||!active.has(id)||interactionOf(world,id).pass)continue;
         const origin=world.get(id,Component.position);
         const config=world.get(id,Component.wander);
         const motion=world.get(id,'motion')||{x:origin.x,y:origin.y,wait:1+random()*2};
