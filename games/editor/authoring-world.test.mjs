@@ -282,3 +282,24 @@ test('native cell queries and duplication preserve custom components',()=>{
     assert.deepEqual(new Set(commands.at(1,2)),new Set([npc.entityId,copy.entityId]));
     assert.equal(componentCommands(world,npc.entityId).occupied('town',0,0),true);
 });
+
+test('native projection ignores stale legacy fields and preserves world membership',()=>{
+    const authoring = createAuthoringWorld({nativeOnly:true});
+    const project = authoring.restore({
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc'}]}}}
+    });
+    const world = authoring.world;
+    world.destroy('npc');
+    world.create('new');
+    world.set('new','position',{mapId:'town',x:2,y:2});
+    world.set('new','sprite',{id:'Chest',tint:'blue'});
+    world.set('player','attack',{power:9,critical:0.2});
+    project.scenario.attack=99;
+    authoring.projectViews(project);
+    assert.equal(project.scenario.attack,9);
+    assert.deepEqual(project.world.maps.town.events.map(e=>e.entityId),['new']);
+    assert.deepEqual(world.get('new','sprite'),{id:'Chest',tint:'blue'});
+    assert.deepEqual(world.get('player','attack'),{power:9,critical:0.2});
+    assert.equal(world.has('npc','position'),false);
+});
