@@ -29,7 +29,7 @@ let original=study?createStudyProject(willowbrook,requested):willowbrook;
 ensureEntityIds(original.world.maps);
 let p=structuredClone(original),section='Maps',mapId=p.scenario.spawn.map;
 const history=new History();
-const authoring=createAuthoringWorld();
+const authoring=createAuthoringWorld({nativeOnly:true});
 p=authoring.restore(study?encodeProject(p):nativeWillowbrook);
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
@@ -123,7 +123,7 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
  visualMap({body,p,m,world:authoring.world,base,checkpoint,render,inspect,status,undoEdit,redoEdit,view:mapViews.get(mapId)});
  const details=el('details',undefined,body);el('summary','World position',details);inspect(details,m.world);
 }
-function render(){authoring.sync(p);authoring.projectViews(p);document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
+function render(){authoring.projectViews(p);document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
  if(editors.has(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
     const selection=resourceSelections.get(section);
