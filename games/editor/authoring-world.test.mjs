@@ -362,3 +362,22 @@ test('native metadata is authoritative over compatibility event fields',()=>{
     authoring.projectViews(project);
     assert.equal(project.world.maps.town.events[0].label,'Merchant');
 });
+
+test('native editor restoration and projection do not retain event components',()=>{
+    const authoring = createAuthoringWorld({nativeOnly:true});
+    const project = authoring.restore({
+        version:1,id:'test',scenario:{spawn:{map:'town',x:0,y:0},hp:10,attack:2,moveSpeed:4,bag:{}},
+        world:{maps:{town:{events:[{entityId:'npc',x:1,y:1,sprite:'npc',when:{item:'key'}}]}}}
+    });
+    const world = authoring.world;
+    assert.equal(world.has('npc','event'),false);
+    const commands = mapEntityCommands(project,project.world.maps.town,world,{projectLegacy:false});
+    const copy = commands.duplicate('npc',{x:2,y:2});
+    authoring.projectViews(project);
+    assert.equal(world.has(copy.entityId,'event'),false);
+    assert.equal(world.has('npc','event'),false);
+    assert.equal(project.world.maps.town.events.length,2);
+    assert.equal(references(project,'Items','key',world).length,2);
+    authoring.restore(authoring.snapshot(project));
+    assert.equal([...world.query('event')].length,0);
+});
