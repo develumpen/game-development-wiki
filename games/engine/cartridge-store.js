@@ -1,5 +1,5 @@
 import {encodeProject,decodeProject} from './project-ecs.js';
-import {compileProject} from './project.js';
+import {compileNativeProject} from './project.js';
 
 export const cartridgeKey = 'game-development-wiki:cartridges:v1';
 
@@ -18,7 +18,7 @@ export function createCartridgeStore(storage) {
         if (!version || version.length > 64) {
             throw Error('Enter a version name (1–64 characters)');
         }
-        compileProject(project);
+        compileNativeProject(project);
         const records = list();
         const index = records.findIndex(record=>record.id===project.id && record.version===version);
         if (index !== -1 && !replace) {
@@ -39,7 +39,7 @@ export function createCartridgeStore(storage) {
             throw Error('Cartridge version unavailable');
         }
         const project = record.project.version === 2 ? record.project : encodeProject(record.project);
-        compileProject(project);
+        compileNativeProject(project);
         return project;
     }
     function load(id,version) {
