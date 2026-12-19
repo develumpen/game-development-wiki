@@ -2,7 +2,6 @@ import {applyMapVersion,encodeMapVersion} from '../engine/map-ecs.js';
 import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {occupiedCells} from '../engine/collision-system.js';
 import {activeEvents} from '../engine/interaction-systems.js';
-import {encodeProject} from '../engine/project-ecs.js';
 import {createEcsInspector} from '../engine/ecs-inspector.js';
 import {drawHud, HUD_HEIGHT} from '../engine/hud-view.js';
 import {drawDebugOverlay} from '../engine/debug-overlay.js';
@@ -123,7 +122,7 @@ export function mount(container) {
     };
 }
 export function mountProject(container, original, options = {}) {
-    const native = original.version === 2 ? original : encodeProject(original);
+    const native = original;
     const debugMaps = Object.fromEntries(Object.entries(native.world.maps).map(([id, map]) => [id, {
         name: map.name,
         format: 'willowbrook-map-v1',
