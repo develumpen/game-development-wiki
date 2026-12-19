@@ -1,4 +1,4 @@
-import {decodeProject,encodeProject} from './project-ecs.js';
+import {decodeProject} from './project-ecs.js';
 import {compileWorld,blockedTile} from './world.js';
 import {deserializeWorld} from './ecs-serialization.js';
 
@@ -92,7 +92,7 @@ export async function readNativeProject(file) {
         throw Error('Select a project under 20 MB');
     }
     const source = JSON.parse(await file.text());
-    const native = source.version === 2 ? source : encodeProject(source);
+    const native = source;
     compileNativeProject(native);
     return native;
 }
