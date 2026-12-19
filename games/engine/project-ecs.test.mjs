@@ -170,3 +170,18 @@ test('bundled Willowbrook contains canonical native interaction records',async()
     }
     assert.doesNotThrow(()=>compileNativeProject(project));
 });
+
+test('editor restores older serialized gates into native interaction components',async()=>{
+    const native = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    const gate = native.entities.find(record=>record.components.interaction?.pass);
+    const interaction = structuredClone(gate.components.interaction);
+    gate.components.event = {...gate.components.metadata,...interaction};
+    delete gate.components.metadata;
+    delete gate.components.interaction;
+    const authoring = createAuthoringWorld({nativeOnly:true});
+    const project = authoring.restore(native);
+    assert.deepEqual(authoring.world.get(gate.id,'interaction').to,interaction.to);
+    assert.equal(authoring.world.get(gate.id,'interaction').pass,true);
+    assert.equal(authoring.world.has(gate.id,'event'),false);
+    assert.doesNotThrow(()=>compileNativeProject(authoring.snapshot(project)));
+});
