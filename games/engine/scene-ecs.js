@@ -41,18 +41,12 @@ export function interactionData(event) {
     return {pass:!!event.pass,when:structuredClone(event.when),to:structuredClone(event.to)};
 }
 
-// Compatibility for worlds constructed by older callers.
 export function interactionOf(world,id) {
-    return world.get(id,Component.interaction) ??
-        interactionData(world.get(id,Component.event).event);
+    return world.get(id,Component.interaction);
 }
 
 export function* interactionEntities(world) {
-    for (const id of world.query(Component.position)) {
-        if (world.has(id,Component.interaction) || world.has(id,Component.event)) {
-            yield id;
-        }
-    }
+    yield* world.query(Component.position,Component.interaction);
 }
 
 export function initializeRuntimeEntities(world, records) {
@@ -69,9 +63,6 @@ export function initializeRuntimeEntities(world, records) {
         }
         if (!world.has(id,Component.metadata)) {
             world.set(id,Component.metadata,{});
-        }
-        if (!world.has(id,Component.interaction)) {
-            world.set(id,Component.interaction,{});
         }
     }
 }
