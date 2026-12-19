@@ -323,3 +323,15 @@ test('runtime event views reflect live components without cached records',()=>{
     world.destroy('npc');
     assert.equal(nativeEventView(world,'npc'),undefined);
 });
+
+test('runtime preserves extended player fields without overwriting live values',()=>{
+    const data = {spawn:{map:'town',x:1,y:2},hp:10,attack:2,moveSpeed:4,bag:{}};
+    const records = [{id:'player',components:{health:{maxHp:20,armor:3},inventory:{bag:{},capacity:12},position:{map:'town',x:1,y:2,layer:1}}}];
+    const {world,player,state} = createRuntimeState(initialPlayerState(data,records));
+    state.hp = 7;
+    initializePlayerComponents(world,player,data,records);
+    assert.equal(state.hp,7);
+    assert.equal(world.get(player,'health').armor,3);
+    assert.equal(world.get(player,'inventory').capacity,12);
+    assert.equal(world.get(player,'position').layer,1);
+});
