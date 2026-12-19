@@ -22,3 +22,29 @@ test('study movement uses ECS position and respects pause',()=>{
     studyMovementSystem(world,{...context,mode:'scroll',actorVisible:false});
     assert.ok(Math.abs(world.get('camera','position').x-4.8)<1e-9);
 });
+
+import { createRovers, drive, toggle } from './ecs/rovers.js';
+
+test('rover queries change independently and each console owns its world', () => {
+    const world = createRovers();
+    const other = createRovers();
+    assert.deepEqual([...world.query('position', 'velocity')], ['mint', 'lilac']);
+    assert.deepEqual([...world.query('position', 'lamp')], ['amber', 'lilac']);
+    toggle(world, 'mint', 'velocity');
+    toggle(world, 'mint', 'lamp');
+    toggle(world, 'amber', 'velocity');
+    drive(world, { dt: 0.05 });
+    assert.equal(world.get('mint', 'position').x, 34);
+    assert.equal(world.get('amber', 'position').x, 71.5);
+    assert.ok(world.has('mint', 'lamp'));
+    assert.ok(other.has('mint', 'velocity'));
+    assert.ok(!other.has('mint', 'lamp'));
+});
+
+test('rover movement keeps fractional travel when bouncing', () => {
+    const world = createRovers();
+    world.get('mint', 'position').x = 138;
+    drive(world, { dt: 0.05 });
+    assert.equal(world.get('mint', 'position').x, 138.5);
+    assert.equal(world.get('mint', 'velocity').x, -30);
+});
