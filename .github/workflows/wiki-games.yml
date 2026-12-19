@@ -68,6 +68,9 @@ jobs:
                 await page.evaluate(async ()=>{
                   document.body.replaceChildren();
                   const host = document.createElement('div');
+                  const script = document.createElement('script');
+                  script.src='/examples/console-wrapper/console-wrapper.js';
+                  await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script);});
                   host.id = 'rpg-editor';
                   document.body.append(host);
                   await import('/games/editor/editor.js');
@@ -89,6 +92,18 @@ jobs:
                 if (await count() !== initial+1) throw Error('Redo did not remove entity');
                 await click('Validate');
                 if (await root.getByRole('status').first().textContent() !== 'Project valid') throw Error('Editor validation failed');
+                await root.getByPlaceholder('Version name',{exact:true}).fill('ecs-smoke');
+                await click('Save cartridge');
+                await click('Load cartridge');
+                await click('Validate');
+                if (await root.getByRole('status').first().textContent() !== 'Project valid') throw Error('Reloaded cartridge invalid');
+                await click('Delete cartridge');
+                await click('Maps');
+                await root.getByLabel('New version name',{exact:true}).fill('ecs-map-smoke');
+                await click('Save as new');
+                await root.getByLabel('Saved map version',{exact:true}).selectOption('');
+                await root.getByLabel('Saved map version',{exact:true}).selectOption('ecs-map-smoke');
+                await click('Delete selected');
                 if (errors.length) throw Error(errors.join('; '));
                 console.log('PASS editor '+viewport.width);
               } catch(error) {
