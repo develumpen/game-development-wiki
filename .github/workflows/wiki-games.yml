@@ -58,6 +58,45 @@ jobs:
                 await page.close();
               }
             }
+            for (const viewport of [{width:390,height:844},{width:1280,height:900}]) {
+              const page = await browser.newPage({viewport,isMobile:viewport.width===390,hasTouch:viewport.width===390});
+              const errors = [];
+              page.on('pageerror',error=>errors.push(error.message));
+              page.on('dialog',dialog=>dialog.accept());
+              try {
+                await page.goto('http://localhost:8765/');
+                await page.evaluate(async ()=>{
+                  document.body.replaceChildren();
+                  const host = document.createElement('div');
+                  host.id = 'rpg-editor';
+                  document.body.append(host);
+                  await import('/games/editor/editor.js');
+                });
+                const root = page.locator('#rpg-editor');
+                const click = name=>root.getByRole('button',{name,exact:true}).click();
+                const count = ()=>root.locator('.resource-card').count();
+                await click('Characters');
+                const initial = await count();
+                await click('New resource');
+                if (await count() !== initial+1) throw Error('Create did not add entity');
+                await click('Duplicate');
+                if (await count() !== initial+2) throw Error('Duplicate did not add entity');
+                await click('Delete');
+                if (await count() !== initial+1) throw Error('Delete did not remove entity');
+                await click('Undo');
+                if (await count() !== initial+2) throw Error('Undo did not restore entity');
+                await click('Redo');
+                if (await count() !== initial+1) throw Error('Redo did not remove entity');
+                await click('Validate');
+                if (await root.getByRole('status').first().textContent() !== 'Project valid') throw Error('Editor validation failed');
+                if (errors.length) throw Error(errors.join('; '));
+                console.log('PASS editor '+viewport.width);
+              } catch(error) {
+                failures.push('Editor '+viewport.width+': '+error.message);
+              } finally {
+                await page.close();
+              }
+            }
             if (failures.length) throw Error(failures.join('\n'));
           } finally {
             await browser.close();
