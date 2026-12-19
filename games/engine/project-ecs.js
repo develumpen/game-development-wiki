@@ -3,6 +3,9 @@ import {serializeWorld,deserializeWorld} from './ecs-serialization.js';
 import {ensureEntityIds} from './entity-ids.js';
 
 export function encodeProject(project, authoringWorld) {
+    if (project?.version === 2) {
+        return structuredClone(project);
+    }
     const result = structuredClone(project);
     ensureEntityIds(result.world.maps);
     const world = new World();
@@ -26,7 +29,7 @@ export function encodeProject(project, authoringWorld) {
             const {pass,when,to,...otherMetadata} = metadata;
             const interaction = authored?.get(entityId,'interaction') ?? {pass,when,to};
             // Preserve absent fields for legacy round trips.
-            world.set(entityId,'event',otherMetadata);
+            world.set(entityId,'metadata',otherMetadata);
             world.set(entityId,'interaction',Object.fromEntries(
                 Object.entries(interaction).filter(([key,value])=>value !== undefined &&
                     (key !== 'pass' || value || Object.hasOwn(metadata,'pass')))
