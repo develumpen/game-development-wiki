@@ -26,7 +26,7 @@ test('cartridge versions share storage and preserve independent snapshots',async
     const storage = {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
     const editor = createCartridgeStore(storage);
     const consoleStore = createCartridgeStore(storage);
-    const project = decodeProject(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
+    const project = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
     editor.save(project,'v1');
     project.scenario.title = 'Edited Willowbrook';
     editor.save(encodeProject(project),'v2');
@@ -96,14 +96,12 @@ test('native compilation and map versions retain terrain-only maps',async()=>{
 });
 
 import {readNativeProject} from './project.js';
-test('native file import preserves custom components and accepts legacy projects',async()=>{
+test('native file import preserves custom components and rejects legacy projects',async()=>{
     const native = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
     native.entities[0].components.custom = {value:42};
     const file = value=>new Blob([JSON.stringify(value)],{type:'application/json'});
     assert.deepEqual(await readNativeProject(file(native)),native);
-    const migrated = await readNativeProject(file(decodeProject(native)));
-    assert.equal(migrated.version,2);
-    assert.doesNotThrow(()=>compileNativeProject(migrated));
+    await assert.rejects(()=>readNativeProject(file(decodeProject(native))),/Invalid native project/);
     native.entities[0].components.position.x = -1;
     await assert.rejects(()=>readNativeProject(file(native)),/Invalid entity position/);
 });
