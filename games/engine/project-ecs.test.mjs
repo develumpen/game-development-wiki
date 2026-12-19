@@ -31,27 +31,28 @@ test('cartridge versions share storage and preserve independent snapshots',async
     project.scenario.title = 'Edited Willowbrook';
     editor.save(encodeProject(project),'v2');
     assert.equal(consoleStore.list().length,2);
-    assert.notEqual(consoleStore.load(project.id,'v1').scenario.title,project.scenario.title);
-    assert.equal(consoleStore.load(project.id,'v2').scenario.title,project.scenario.title);
+    assert.notEqual(consoleStore.loadNative(project.id,'v1').scenario.title,project.scenario.title);
+    assert.equal(consoleStore.loadNative(project.id,'v2').scenario.title,project.scenario.title);
     assert.throws(()=>editor.save(project,'v1'),/already exists/);
     editor.save(project,'v1',{replace:true});
-    assert.equal(consoleStore.load(project.id,'v1').scenario.title,project.scenario.title);
+    assert.equal(consoleStore.loadNative(project.id,'v1').scenario.title,project.scenario.title);
     editor.remove(project.id,'v2');
-    assert.throws(()=>consoleStore.load(project.id,'v2'),/unavailable/);
+    assert.throws(()=>consoleStore.loadNative(project.id,'v2'),/unavailable/);
 });
 
 import {createAuthoringWorld} from '../editor/authoring-world.js';
 test('project encoding reads edited components from authoring world',async()=>{
-    const project = decodeProject(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
-    const world = createAuthoringWorld().sync(project);
+    const authoring = createAuthoringWorld();
+    const project = authoring.restore(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
+    const world = authoring.world;
     const hp = project.scenario.hp;
     world.set('player','health',{hp:hp+5,maxHp:hp+5});
-    const encoded = encodeProject(project,world);
+    const encoded = authoring.snapshot(project);
     assert.equal(decodeProject(encoded).scenario.hp,hp+5);
     assert.equal(project.scenario.hp,hp);
-    const id = [...world.query('sprite','event')][0];
+    const id = [...world.query('sprite','interaction')][0];
     world.remove(id,'sprite');
-    const record = encodeProject(project,world).entities.find(entity=>entity.id===id);
+    const record = authoring.snapshot(project).entities.find(entity=>entity.id===id);
     assert.equal(Object.hasOwn(record.components,'sprite'),false);
 });
 
@@ -66,9 +67,10 @@ test('native cartridge storage preserves additional components',async()=>{
 
 import {encodeAuthoringWorld} from './project-ecs.js';
 test('direct authoring serialization uses world membership and custom components',async()=>{
-    const project = decodeProject(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
-    const world = createAuthoringWorld().sync(project);
-    const removed = [...world.query('event')][0];
+    const authoring = createAuthoringWorld();
+    const project = authoring.restore(JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8')));
+    const world = authoring.world;
+    const removed = [...world.query('interaction')][0];
     world.destroy(removed);
     const mapId = Object.keys(project.world.maps)[0];
     world.create('native-only');
@@ -169,17 +171,10 @@ test('bundled Willowbrook contains canonical native interaction records',async()
     assert.doesNotThrow(()=>compileNativeProject(project));
 });
 
-test('editor restores older serialized gates into native interaction components',async()=>{
+test('editor rejects older serialized gates',async()=>{
     const native = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
     const gate = native.entities.find(record=>record.components.interaction?.pass);
-    const interaction = structuredClone(gate.components.interaction);
-    gate.components.event = {...gate.components.metadata,...interaction};
-    delete gate.components.metadata;
+    gate.components.event = gate.components.interaction;
     delete gate.components.interaction;
-    const authoring = createAuthoringWorld({nativeOnly:true});
-    const project = authoring.restore(native);
-    assert.deepEqual(authoring.world.get(gate.id,'interaction').to,interaction.to);
-    assert.equal(authoring.world.get(gate.id,'interaction').pass,true);
-    assert.equal(authoring.world.has(gate.id,'event'),false);
-    assert.doesNotThrow(()=>compileNativeProject(authoring.snapshot(project)));
+    assert.throws(()=>createAuthoringWorld().restore(native),/Legacy event/);
 });
