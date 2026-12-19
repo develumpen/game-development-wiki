@@ -2,7 +2,6 @@ import { studyMovementSystem } from './study-systems.js';
 export { canOccupy } from './study-systems.js';
 import { World, runSystems } from '../games/engine/ecs.js';
 import { blockedTile, drawTerrain, loadTileImages } from '../games/engine/world.js';
-import { encodeProject } from '../games/engine/project-ecs.js';
 import { encodeMapVersion, applyMapVersion } from '../games/engine/map-ecs.js';
 import { compileNativeProject } from '../games/engine/project.js';
 import { depthSort } from '../games/engine/rendering.js';
@@ -24,7 +23,7 @@ async function loadResources() {
 }
 
 export function studyDescriptor(project) {
-    const native = project.version === 2 ? project : encodeProject(project);
+    const native = project;
     const original = native.world.maps.main;
     return {
         name: original.name,
@@ -32,8 +31,8 @@ export function studyDescriptor(project) {
         data: encodeMapVersion(native,'main'),
         editable: true,
         validate(candidate) {
-            const map = candidate?.version === 2 ? candidate.map : candidate;
-            const entities = candidate?.version === 2 ? candidate.entities : candidate?.events;
+            const map = candidate?.map;
+            const entities = candidate?.entities;
             if (!map || !Array.isArray(map.tiles) ||
                 map.tiles.length !== original.tiles.length ||
                 map.tiles.some(row => typeof row !== 'string' || row.length !== original.tiles[0].length) ||
@@ -171,7 +170,7 @@ function createStudyGame(id, project, images, status) {
         debugMaps: { main: studyDescriptor(project) },
         start({ canvas, input, debug }) {
             const selected = debug.maps.main;
-            map = selected.version === 2 ? selected.map : selected;
+            map = selected.map;
             context = canvas.getContext('2d');
             context.imageSmoothingEnabled = false;
             const loop = now => {
