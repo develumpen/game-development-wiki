@@ -1,8 +1,6 @@
 import {playerCommands} from './player-commands.js';
-import {createAuthoringWorld} from './authoring-world.js';
 import {componentCommands} from './component-commands.js';
-import {authoringScene,Component,eventView} from '../engine/scene-ecs.js';
-import {eventKind} from './event-kind.js';
+import {Component,eventView} from '../engine/scene-ecs.js';
 // Project-specific adapters; the browser does not know the RPG schema.
 export function resourceCatalog(project, section, scene) {
     const scenario = project.scenario;
@@ -15,31 +13,28 @@ export function resourceCatalog(project, section, scene) {
         value, preview, description, assign: next => collection[id] = next
     });
     if (section === 'Characters' || section === 'Objects') {
-        const world=scene ?? authoringScene(project.world.maps,eventKind);
+        const world=scene;
         const records=[];
         for(const id of world.query(Component.position,Component.category)) {
             const category=world.get(id,Component.category);
             if(category.kind !== (section==='Characters'?'character':'object')) continue;
-            const source=world.get(id,Component.event);
-            const event=scene ? eventView(world,id) : source.event;
-            const index=source?.index;
+            const event=eventView(world,id);
             const {mapId,x,y}=world.get(id,Component.position);
             const map=project.world.maps[mapId];
             const sprite=world.get(id,Component.sprite)?.id;
             const title=world.get(id,Component.dialogue)?.[0]?.lines?.[0];
             records.push({
                 id,title:sprite==='npc'&&title?title:(sprite||'Object'),
-                value:event,category:category.kind,components:componentCommands(world,id,{projectLegacy:!scene}),preview:animation(sprite),
-                description:(map.name||mapId)+' · '+x+', '+y,
-                assign:scene ? undefined : next=>map.events[index]=next
+                value:event,category:category.kind,components:componentCommands(world,id),preview:animation(sprite),
+                description:(map.name||mapId)+' · '+x+', '+y
             });
         }
         return records;
     }
     if (section === 'Player') {
-        const world = scene ?? createAuthoringWorld().sync(project);
+        const world = scene;
         return [
-            {id:'player',title:'Player',value:scenario,components:playerCommands(world,scenario,{projectLegacy:!scene}),preview:animation('hero'),
+            {id:'player',title:'Player',value:scenario,components:playerCommands(world,scenario),preview:animation('hero'),
                 description:'Health, movement, inventory and spawn',assign:next=>project.scenario=next,
                 keys:['hp','attack','moveSpeed','spawn','bag','title']}
         ];
