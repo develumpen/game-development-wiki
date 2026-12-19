@@ -94,6 +94,11 @@ export function createAuthoringWorld({nativeOnly=false}={}) {
             world.destroy(id);
         }
         sync(project);
+        if (nativeOnly) {
+            for (const id of world.query(Component.event)) {
+                world.remove(id,Component.event);
+            }
+        }
         for (const {id,components} of native.entities ?? []) {
             for (const [type,value] of Object.entries(components)) {
                 if (type === Component.event) {
@@ -118,9 +123,10 @@ export function createAuthoringWorld({nativeOnly=false}={}) {
         }
         if (nativeOnly) {
             for (const map of Object.values(project.world.maps)) {
-                map.events.forEach((event,index)=>{
-                    world.set(event.entityId,Component.event,{event,index});
-                    world.set(event.entityId,Component.category,{kind:eventKind(event)});
+                map.events.forEach(event=>{
+                    if (!world.has(event.entityId,Component.category)) {
+                        world.set(event.entityId,Component.category,{kind:eventKind(event)});
+                    }
                 });
             }
             return project;
