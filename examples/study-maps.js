@@ -1,5 +1,3 @@
-import {decodeProject} from '../games/engine/project-ecs.js';
-
 export const studies = Object.freeze({
     'example-square-no-scroll': {
         name: 'Drawing a tile atlas',
@@ -111,7 +109,6 @@ export function createNativeStudyProject(original, id) {
         };
     }
     map.name = study.name;
-    delete map.events;
     project.id = id;
     project.scenario.title = study.name;
     const player = project.entities.find(record=>record.id==='player');
@@ -119,9 +116,4 @@ export function createNativeStudyProject(original, id) {
     project.entities = [player];
     project.world.maps = { main: map };
     return project;
-}
-
-// Compatibility projection for older editor consumers.
-export function createStudyProject(original,id) {
-    return decodeProject(createNativeStudyProject(original,id));
 }

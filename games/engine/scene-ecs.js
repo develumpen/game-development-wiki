@@ -1,15 +1,10 @@
-import {ensureEntityIds} from './entity-ids.js';
-import {World} from './ecs.js';
 export const Component = Object.freeze({
-    position:'position', sprite:'sprite', event:'event', category:'category',
+    position:'position', sprite:'sprite', category:'category',
     dialogue:'dialogue', wander:'wander', player:'player', interaction:'interaction', metadata:'metadata'
 });
-export function addEvent(world,id,event,{mapId,index,kind,motion,retainSource=true}={}) {
+export function addEvent(world,id,event,{mapId,kind}={}) {
     world.create(id);
-    world.set(id,Component.position,{x:motion?.x??event.x,y:motion?.y??event.y,mapId});
-    if (retainSource) {
-        world.set(id,Component.event,{event,index});
-    }
+    world.set(id, Component.position, { x: event.x, y: event.y, mapId });
     const {entityId,x,y,sprite,nodes,wander,pass,when,to,...metadata} = event;
     world.set(id,Component.metadata,structuredClone(metadata));
     world.set(id,Component.interaction,interactionData(event));
@@ -19,24 +14,6 @@ export function addEvent(world,id,event,{mapId,index,kind,motion,retainSource=tr
     if(event.wander) world.set(id,Component.wander,structuredClone(event.wander));
     return id;
 }
-export function runtimeScene(events,motion,player,sprite) {
-    const world=new World();
-    for(const event of events) addEvent(world,event,event,{motion:motion.get(event)});
-    const id=world.create();
-    world.set(id,Component.position,{x:player.x,y:player.y});
-    world.set(id,Component.sprite,{id:sprite});
-    world.set(id,Component.player,{});
-    return world;
-}
-export function authoringScene(maps,classify) {
-    ensureEntityIds(maps);
-    const world=new World();
-    for(const [mapId,map] of Object.entries(maps)) {
-        map.events.forEach((event,index)=>addEvent(world,event.entityId||mapId+':'+index,event,{mapId,index,kind:classify(event)}));
-    }
-    return world;
-}
-
 export function interactionData(event) {
     return {pass:!!event.pass,when:structuredClone(event.when),to:structuredClone(event.to)};
 }
@@ -50,7 +27,7 @@ export function* interactionEntities(world) {
 }
 
 export function initializeRuntimeEntities(world, records) {
-    const excluded = new Set([Component.event,Component.player]);
+    const excluded = new Set(['event', Component.player]);
     for (const {id,components} of records) {
         if (id === 'player') {
             continue;

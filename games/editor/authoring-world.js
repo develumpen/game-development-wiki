@@ -1,7 +1,8 @@
 import {applyMapVersion} from '../engine/map-ecs.js';
-import {encodeAuthoringWorld,decodeProject} from '../engine/project-ecs.js';
+import {encodeAuthoringWorld} from '../engine/project-ecs.js';
 import {World} from '../engine/ecs.js';
-import {Component} from '../engine/scene-ecs.js';
+import { deserializeWorld } from '../engine/ecs-serialization.js';
+import { eventView } from '../engine/scene-ecs.js';
 import {eventKind} from './event-kind.js';
 
 // The editor owns one authoritative component world.
@@ -15,33 +16,35 @@ export function createAuthoringWorld() {
         if (native.entities.some(record=>Object.hasOwn(record.components,'event'))) {
             throw Error('Legacy event components are unsupported');
         }
-        const project = decodeProject(native);
+        const { entities, ...settings } = native;
+        const project = structuredClone(settings);
+        const next = deserializeWorld(entities);
+        for (const type of ['player', 'position', 'inventory', 'health', 'attack', 'locomotion']) {
+            if (!next.has('player', type)) {
+                throw Error('Missing component: ' + type);
+            }
+        }
+        const health = next.get('player', 'health');
+        health.hp = health.maxHp;
+        for (const id of next.query()) {
+            const position = next.get(id, 'position');
+            const mapId = id === 'player' ? position?.map : position?.mapId;
+            if (!Object.hasOwn(project.world.maps, mapId)) {
+                throw Error('Unknown entity map: ' + mapId);
+            }
+            if (id !== 'player' && next.has(id, 'interaction') && !next.has(id, 'category')) {
+                next.set(id, 'category', { kind: eventKind(eventView(next, id)) });
+            }
+        }
+
+        // Validate first so a rejected restore leaves live command bindings intact.
         for (const id of [...world.query()]) {
             world.destroy(id);
         }
-        for (const {id,components} of native.entities) {
+        for (const id of next.query()) {
             world.create(id);
-            for (const [type,value] of Object.entries(components)) {
-                const restored = structuredClone(value);
-                if (id === 'player' && type === 'health') {
-                    restored.hp = restored.maxHp;
-                }
-                world.set(id,type,restored);
-            }
-        }
-        projectViews(project);
-        return project;
-    }
-
-    function projectViews(project) {
-        const projection = decodeProject(snapshot(project));
-        Object.assign(project.scenario,projection.scenario);
-        for (const [mapId,map] of Object.entries(project.world.maps)) {
-            map.events = projection.world.maps[mapId].events;
-            for (const event of map.events) {
-                if (!world.has(event.entityId,Component.category)) {
-                    world.set(event.entityId,Component.category,{kind:eventKind(event)});
-                }
+            for (const type of next.componentTypes(id)) {
+                world.set(id, type, next.get(id, type));
             }
         }
         return project;
@@ -55,5 +58,5 @@ export function createAuthoringWorld() {
         return restore(applyMapVersion(snapshot(project),mapId,map));
     }
 
-    return {world,restore,snapshot,projectViews,replaceMap};
+    return {world,restore,snapshot,replaceMap};
 }

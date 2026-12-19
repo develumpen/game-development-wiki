@@ -28,8 +28,8 @@ test('native editor rejects old project formats',()=>{
 test('native property commands preserve extended components',()=>{
     const {authoring,project,world} = fixture();
     world.set('player','attack',{power:2,critical:0.1});
-    const player = playerCommands(world,project.scenario,{projectLegacy:false});
-    const npc = componentCommands(world,'npc',{projectLegacy:false});
+    const player = playerCommands(world,project.scenario);
+    const npc = componentCommands(world,'npc');
     player.setAttack(5);
     player.setHealth(20);
     player.setItem('tonic',2);
@@ -48,7 +48,7 @@ test('native property commands preserve extended components',()=>{
 
 test('native entity lifecycle and history preserve custom components',()=>{
     const {authoring,project,world} = fixture();
-    const commands = mapEntityCommands(project,project.world.maps.town,world,{projectLegacy:false});
+    const commands = mapEntityCommands(project,project.world.maps.town,world);
     world.set('npc','custom',{nested:{value:42}});
     const history = new History();
     history.checkpoint(authoring.snapshot(project));

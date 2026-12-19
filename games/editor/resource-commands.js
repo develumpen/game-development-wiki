@@ -1,7 +1,7 @@
 // Domain operations, independent of the DOM.
 export function references(project, kind, id, world) {
     const found = [];
-    if (kind === 'Items' && Object.hasOwn(world?.get('player','inventory')?.bag ?? project.scenario.bag,id)) found.push('Starting inventory');
+    if (kind === 'Items' && Object.hasOwn(world.get('player','inventory').bag,id)) found.push('Starting inventory');
     function visit(value,path) {
         if (!value || typeof value !== 'object') return;
         for (const [key,child] of Object.entries(value)) {
@@ -9,14 +9,10 @@ export function references(project, kind, id, world) {
             else if (typeof child === 'object') visit(child,path+'.'+key);
         }
     }
-    if (world) {
-        for (const entity of world.query('position')) {
-            const path = world.get(entity,'position').mapId+'.'+entity;
-            visit(world.get(entity,'dialogue'),path+'.dialogue');
-            visit(world.get(entity,'interaction'),path+'.interaction');
-        }
-    } else {
-        for (const [mapId,map] of Object.entries(project.world.maps)) visit(map.events,mapId);
+    for (const entity of world.query('position')) {
+        const path = world.get(entity, 'position').mapId + '.' + entity;
+        visit(world.get(entity, 'dialogue'), path + '.dialogue');
+        visit(world.get(entity, 'interaction'), path + '.interaction');
     }
     return [...new Set(found)];
 }

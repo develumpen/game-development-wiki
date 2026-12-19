@@ -1,8 +1,6 @@
 import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {encodeMapVersion} from '../engine/map-ecs.js';
-import {decodeProject} from '../engine/project-ecs.js';
 import {createAuthoringWorld} from './authoring-world.js';
-import {ensureEntityIds} from '../engine/entity-ids.js';
 import {characterCommands} from './character-commands.js';
 import {presentationEditor} from './presentation-editor.js';
 import {collectionCommands} from './resource-commands.js';
@@ -22,16 +20,16 @@ const root=document.querySelector('#rpg-editor'),base=new URL('../willowbrook/',
 const response=await fetch(new URL('project.json',base));
 if(!response.ok)throw Error('Cannot load Willowbrook project');
 const nativeWillowbrook=await response.json();
-const willowbrook=decodeProject(nativeWillowbrook);
+const willowbrook = nativeWillowbrook;
 const requested=new URL(location.href).searchParams.get('game');
 const study=Object.hasOwn(studies,requested);
 const initialNative=study?createNativeStudyProject(nativeWillowbrook,requested):nativeWillowbrook;
-let original=decodeProject(initialNative);
-ensureEntityIds(original.world.maps);
-let p=structuredClone(original),section='Maps',mapId=p.scenario.spawn.map;
-const history=new History();
-const authoring=createAuthoringWorld();
-p=authoring.restore(initialNative);
+const history = new History();
+const authoring = createAuthoringWorld();
+let p = authoring.restore(initialNative);
+let original = structuredClone(p);
+let section = 'Maps';
+let mapId = authoring.world.get('player', 'position').map;
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
 let originalNative=authoring.snapshot(p);
@@ -123,7 +121,7 @@ const gameLabel=el('label','Game / example',bar),gameSelect=el('select',undefine
 for(const [id,title] of [[willowbrook.id,willowbrook.scenario.title],...Object.entries(studies).map(([id,v])=>[id,v.name])])el('option',title,gameSelect).value=id;
 gameSelect.value=p.id;gameSelect.onchange=()=>{const url=new URL(location.href);if(gameSelect.value===willowbrook.id)url.searchParams.delete('game');else url.searchParams.set('game',gameSelect.value);location.assign(url.href);};
 function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[0];const settings=el('div',undefined,body);settings.className='editor-map-settings';const mapLabel=el('label','Map',settings);const sel=el('select',undefined,mapLabel);for(const id of Object.keys(maps))el('option',id,sel).value=id;sel.value=mapId;sel.onchange=()=>{mapId=sel.value;render();};
- button(settings,'New map',()=>{const id=prompt('Unique map ID');if(!id||Object.hasOwn(maps,id)||!/^[a-z0-9_-]+$/.test(id))return;change(()=>{maps[id]={name:id,world:{x:30,y:46,label:id},tileset:Object.keys(p.tilesets.sets)[0],tiles:['########','#......#','#......#','########'],events:[]};mapId=id;});});
+ button(settings,'New map',()=>{const id=prompt('Unique map ID');if(!id||Object.hasOwn(maps,id)||!/^[a-z0-9_-]+$/.test(id))return;change(()=>{maps[id]={name:id,world:{x:30,y:46,label:id},tileset:Object.keys(p.tilesets.sets)[0],tiles:['########','#......#','#......#','########']};mapId=id;});});
  const m=maps[mapId];if(!m)return;field(settings,'Name',m.name,v=>m.name=v);const setLabel=el('label','Base tileset',settings),set=el('select',undefined,setLabel);for(const id of Object.keys(p.tilesets.sets))el('option',id,set).value=id;set.value=m.tileset;set.onchange=()=>change(()=>m.tileset=set.value);
  button(settings,'Resize map',()=>{const w=Number(prompt('Width',m.tiles[0].length)),h=Number(prompt('Height',m.tiles.length));if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>128||h>128)throw Error('Dimensions 1–128');if([...authoring.world.query('position')].some(id=>{const pos=authoring.world.get(id,'position');return (pos.mapId??pos.map)===mapId&&(pos.x>=w||pos.y>=h);}))throw Error('Move events and spawn inside the new bounds before resizing');if([...authoring.world.query('interaction')].some(id=>{const to=authoring.world.get(id,'interaction').to;return to?.map===mapId&&(to.x>=w||to.y>=h);}))throw Error('Move incoming exits inside the new bounds before resizing');change(()=>{m.tiles=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>m.tiles[y]?.[x]||'.').join(''));for(const [id,grid] of Object.entries(m.layers||{}))m.layers[id]=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>grid[y]?.[x]??null));});});
  mapVersions(settings,m,{p,mapId,original,study,versions,baselines,signature,dirty,el,button,checkpoint,change,render,status,snapshot:()=>authoring.snapshot(p),originalMap:()=>originalNative.world.maps[mapId]?encodeMapVersion(originalNative,mapId):null,replaceMap:candidate=>{p=authoring.replaceMap(p,mapId,candidate);}});
@@ -131,7 +129,7 @@ function maps(){const maps=p.world.maps;if(!maps[mapId])mapId=Object.keys(maps)[
  visualMap({body,p,m,world:authoring.world,base,checkpoint,render,inspect,status,undoEdit,redoEdit,view:mapViews.get(mapId)});
  const details=el('details',undefined,body);el('summary','World position',details);inspect(details,m.world);
 }
-function render(){authoring.projectViews(p);document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
+function render(){document.body.classList.remove('rpg-map-expanded');body.replaceChildren();for(const [name,b] of Object.entries(navButtons))b.setAttribute('aria-pressed',String(name===section));el('h2',section,body);if(section==='Maps'){maps();return;}if(section==='Animations'){animationEditor({body,p,base,checkpoint});return;}const s=p.scenario;let value,assign;
  if(editors.has(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
     const selection=resourceSelections.get(section);

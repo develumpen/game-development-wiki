@@ -16,7 +16,7 @@ export function mapEntityCommands(project,map,world) {
         const target = position ?? world.get(id,Component.position);
         const copy = create({...source,x:target.x,y:target.y});
         for (const type of world.componentTypes(id)) {
-            if (type !== Component.event && type !== Component.position) {
+            if (type !== Component.position) {
                 world.set(copy.entityId,type,structuredClone(world.get(id,type)));
             }
         }
@@ -25,7 +25,7 @@ export function mapEntityCommands(project,map,world) {
     }
     function create(template) {
         const event = {...structuredClone(template),entityId:newEntityId()};
-        addEvent(world,event.entityId,event,{mapId,kind:eventKind(event),retainSource:false});
+        addEvent(world,event.entityId,event,{mapId,kind:eventKind(event)});
         return event;
     }
     function remove(event) {

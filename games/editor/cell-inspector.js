@@ -5,7 +5,7 @@ import {blockedTile} from '../engine/world.js';
 import {layerValue,writeCell} from './map-model.js';
 const TILE_NAMES={'.':'Floor','#':'Wall','~':'Water',H:'House',T:'Tree'};
 export function createCellInspector({editor,canvas,m,p,world,checkpoint,draw}) {
-  const entities=mapEntityCommands(p,m,world,{projectLegacy:false});
+  const entities=mapEntityCommands(p,m,world);
   function quick(x,y){
     const d=make('dialog',editor,undefined,'map-quick');
     const header=make('div',d,undefined,'map-canvas-header');
