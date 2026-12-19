@@ -1,3 +1,4 @@
+import {deserializeWorld} from './ecs-serialization.js';
 import {decodeProject,encodeProject} from './project-ecs.js';
 
 export function encodeMapVersion(native,mapId) {
@@ -28,6 +29,14 @@ export function applyMapVersion(native,mapId,version) {
     result.world.maps[mapId] = structuredClone(version.map);
     result.entities = result.entities.filter(record=>record.components.position?.mapId!==mapId);
     result.entities.push(...structuredClone(version.entities));
-    decodeProject(result);
+    // Validate entity identity without constructing legacy map event arrays.
+    const world = deserializeWorld(result.entities);
+    for (const id of world.query()) {
+        if (id === 'player') continue;
+        const position = world.get(id,'position');
+        if (!position || !Object.hasOwn(result.world.maps,position.mapId)) {
+            throw Error('Unknown entity map: '+position?.mapId);
+        }
+    }
     return result;
 }
