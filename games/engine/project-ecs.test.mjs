@@ -107,3 +107,15 @@ test('native file import preserves custom components and accepts legacy projects
     native.entities[0].components.position.x = -1;
     await assert.rejects(()=>readNativeProject(file(native)),/Invalid entity position/);
 });
+
+test('native map replacement rejects duplicate entity identities across maps',async()=>{
+    const native = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    const source = native.entities.find(record=>record.components.position?.mapId);
+    const mapId = Object.keys(native.world.maps).find(id=>id!==source.components.position.mapId);
+    const version = encodeMapVersion(native,mapId);
+    const duplicate = structuredClone(source);
+    duplicate.components.position.mapId = mapId;
+    version.entities.push(duplicate);
+    assert.throws(()=>applyMapVersion(native,mapId,version));
+    assert.equal(native.entities.filter(record=>record.id===source.id).length,1);
+});
