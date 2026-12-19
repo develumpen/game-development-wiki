@@ -30,7 +30,7 @@ let original=decodeProject(initialNative);
 ensureEntityIds(original.world.maps);
 let p=structuredClone(original),section='Maps',mapId=p.scenario.spawn.map;
 const history=new History();
-const authoring=createAuthoringWorld({nativeOnly:true});
+const authoring=createAuthoringWorld();
 p=authoring.restore(initialNative);
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
@@ -135,7 +135,7 @@ function render(){authoring.projectViews(p);document.body.classList.remove('rpg-
  if(editors.has(section)){
     if(!resourceSelections.has(section))resourceSelections.set(section,{});
     const selection=resourceSelections.get(section);
-    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection,authoring.world):['Characters','Objects'].includes(section)?characterCommands(p,change,selection,section==='Objects'?'object':'character',authoring.world,{projectLegacy:false}):null;
+    const commands=['Items','Enemies','Quests'].includes(section)?collectionCommands(p,section,change,selection,authoring.world):['Characters','Objects'].includes(section)?characterCommands(p,change,selection,section==='Objects'?'object':'character',authoring.world):null;
     const preview=createResourcePreview({images:p.tilesets.images,base});
     resourceBrowser({
         parent:body,records:resourceCatalog(p,section,authoring.world),selection,
