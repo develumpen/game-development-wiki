@@ -34,8 +34,9 @@ const authoring=createAuthoringWorld({nativeOnly:true});
 p=authoring.restore(study?encodeProject(p):nativeWillowbrook);
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
-let savedProjectSignature=signature(authoring.snapshot(p));
-function dirty(id){return signature(encodeMapVersion(authoring.snapshot(p),id))!==(baselines.get(id)??(original.world.maps[id]?signature(encodeMapVersion(encodeProject(original),id)):undefined));}
+let originalNative=authoring.snapshot(p);
+let savedProjectSignature=signature(originalNative);
+function dirty(id){return signature(encodeMapVersion(authoring.snapshot(p),id))!==(baselines.get(id)??(original.world.maps[id]?signature(encodeMapVersion(originalNative,id)):undefined));}
 window.addEventListener('beforeunload',e=>{if(signature(authoring.snapshot(p))!==savedProjectSignature){e.preventDefault();e.returnValue='';}});
 const mapViews=new Map();
 const resourceSelections=new Map();
@@ -52,7 +53,7 @@ function cartridgeProject(){
 button(bar,'Export JSON',()=>{const exported=authoring.snapshot(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileNativeProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
 button(bar,'Validate',()=>{compileNativeProject(authoring.snapshot(p));status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
-const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readNativeProject(file.files[0]);change(()=>{p=authoring.restore(next);original=structuredClone(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});}catch(e){status.textContent=e.message;}};
+const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readNativeProject(file.files[0]);change(()=>{p=authoring.restore(next);original=structuredClone(p);originalNative=authoring.snapshot(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});}catch(e){status.textContent=e.message;}};
 const cartridges=createCartridgeStore();
 const cartridgeLabel=el('label','Cartridge version',bar);
 const cartridgeSelect=el('select',undefined,cartridgeLabel);
@@ -88,7 +89,7 @@ button(bar,'Load cartridge',()=>{
     const [id,version]=JSON.parse(cartridgeSelect.value);
     const next=cartridges.loadNative(id,version);
     if(!confirm('Replace current editor draft?'))return;
-    change(()=>{p=authoring.restore(next);original=structuredClone(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
+    change(()=>{p=authoring.restore(next);original=structuredClone(p);originalNative=authoring.snapshot(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});
     savedProjectSignature=signature(authoring.snapshot(p));
     versionName.value=version;
     status.textContent='Loaded cartridge '+version;
