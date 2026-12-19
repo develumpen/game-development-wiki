@@ -1,9 +1,8 @@
 import {beginDialogue,advanceDialogue,applyDialogueChoice} from './dialogue-system.js';
 import {decodeSave} from './ecs-save.js';
-import {ensureEntityIds} from './entity-ids.js';
 import {questDetails,enemyRecords,journalEntry,recordQuestDialogue} from './progress-system.js';
 import {combatActions} from './combat-systems.js';
-import {addEvent,Component,initializeRuntimeEntities,eventView,interactionEntities} from './scene-ecs.js';
+import {Component,initializeRuntimeEntities,eventView,interactionEntities} from './scene-ecs.js';
 import {createMotionStore,createRuntimeState,initialPlayerState,initializePlayerComponents} from './runtime-state.js';
 import {fightSystem,combatSystem} from './combat-systems.js';
 import {updateMovementSystem} from './movement-systems.js';
@@ -27,15 +26,7 @@ class RPG {
     this.world=this.runtime.world;
     this.playerEntity=this.runtime.player;
     initializePlayerComponents(this.world,this.playerEntity,this.data,this.entityRecords);
-    if(this.entityRecords){
-        initializeRuntimeEntities(this.world,this.entityRecords);
-    }else{
-        for(const [mapId,map] of Object.entries(this.data.maps)){
-            for(const event of map.events){
-                addEvent(this.world,event.entityId,event,{mapId,retainSource:false});
-            }
-        }
-    }
+    initializeRuntimeEntities(this.world,this.entityRecords);
  }
  get mode(){return this.world.get(this.playerEntity,'session').mode;}
  set mode(value){this.world.get(this.playerEntity,'session').mode=value;}
@@ -59,7 +50,7 @@ class RPG {
  set facing(value){this.world.get(this.playerEntity,'locomotion').facing=value;}
  get gateLock(){return this.world.get(this.playerEntity,'locomotion').gateLock;}
  set gateLock(value){this.world.get(this.playerEntity,'locomotion').gateLock=value;}
- constructor(data,entityRecords=null){if(!entityRecords)ensureEntityIds(data.maps);this.entityRecords=entityRecords;this.data=data;this.bus=new Events();this.reset();}
+ constructor(data,entityRecords){if(!Array.isArray(entityRecords))throw Error('Native ECS entity records required');this.entityRecords=entityRecords;this.data=data;this.bus=new Events();this.reset();}
  reset(){this.opponentEntity=null;this.enemy=null;this.enemyId=null;const d=this.data;this.state=initialPlayerState(d,this.entityRecords);this.motion=createMotionStore(this.world);this.after=null;this.mode='world';this.cursor=0;this.facing=[0,-1];this.gateLock=false;this.battleJournal=null;this.choiceJournal=null;}
  // Save only stable exploration state, never transient dialogue callbacks or combat.
  snapshot(){
