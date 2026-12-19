@@ -10,8 +10,10 @@ export function references(project, kind, id, world) {
         }
     }
     if (world) {
-        for (const entity of world.query('position','dialogue')) {
-            visit(world.get(entity,'dialogue'),world.get(entity,'position').mapId+'.'+entity);
+        for (const entity of world.query('position')) {
+            const path = world.get(entity,'position').mapId+'.'+entity;
+            visit(world.get(entity,'dialogue'),path+'.dialogue');
+            visit(world.get(entity,'interaction'),path+'.interaction');
         }
     } else {
         for (const [mapId,map] of Object.entries(project.world.maps)) visit(map.events,mapId);
