@@ -1,5 +1,4 @@
 import {deserializeWorld} from './ecs-serialization.js';
-import {decodeProject,encodeProject} from './project-ecs.js';
 
 export function encodeMapVersion(native,mapId) {
     if (!Object.hasOwn(native.world.maps,mapId)) {
@@ -17,10 +16,8 @@ export function applyMapVersion(native,mapId,version) {
     if (!Object.hasOwn(result.world.maps,mapId)) {
         throw Error('Unknown map: '+mapId);
     }
-    if (version.version !== 2) {
-        const legacy = decodeProject(result);
-        legacy.world.maps[mapId] = structuredClone(version);
-        version = encodeMapVersion(encodeProject(legacy),mapId);
+    if (version?.version !== 2) {
+        throw Error('Unsupported map version. Reset local game data.');
     }
     if (!version.map || !Array.isArray(version.entities) ||
         version.entities.some(record=>record.id==='player'||record.components.position?.mapId!==mapId)) {
