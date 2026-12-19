@@ -1,4 +1,3 @@
-import {decodeProject} from './project-ecs.js';
 import {compileWorld,blockedTile} from './world.js';
 import {deserializeWorld} from './ecs-serialization.js';
 
@@ -27,6 +26,9 @@ export function validateNativeEntities(project) {
         }
     }
     for (const id of world.query()) {
+        if (world.has(id, 'event')) {
+            throw Error('Legacy event components are unsupported');
+        }
         const position = world.get(id,'position');
         const mapId = id === 'player' ? position?.map : position?.mapId;
         if (!position || !Number.isInteger(position.x) || !Number.isInteger(position.y) ||
@@ -48,33 +50,20 @@ export function validateNativeEntities(project) {
     return world;
 }
 
-export function compileProject(p){
- if(p?.version===2)validateNativeEntities(p);
- return compileLegacyProject(decodeProject(p));
-}
-
-function compileLegacyProject(p){
- if(p?.version!==1||! /^[a-z0-9_-]{1,64}$/.test(p.id)||!p.scenario||!p.presentation)throw Error('Invalid project');
- return validateDefinition({...p.scenario,...compileWorld(p.world,p.tilesets)},p.presentation,true);
-}
-
-function validateDefinition(d,u,legacy){
+function validateDefinition(d,u){
  const s=d.spawn;
  if(!d.title||![d.hp,d.attack,d.moveSpeed].every(n=>Number.isFinite(n)&&n>0)||!s||!d.maps[s.map]?.tiles[s.y]?.[s.x]||blockedTile(d.maps[s.map],d.tileset,s.x,s.y))throw Error('Invalid player settings or spawn');
  if(!d.items||!d.enemies||!d.quests||!d.bag||!Array.isArray(u.palette)||u.palette.length!==16||u.palette.some(c=>!/^#[0-9a-f]{6}$/i.test(c))||!Array.isArray(u.intro)||!u.sprites||typeof u.spriteImage!=='string')throw Error('Missing or invalid project settings');
  for(const [id,n] of Object.entries(d.bag))if(!Object.hasOwn(d.items,id)||!Number.isSafeInteger(n)||n<0)throw Error('Invalid starting item '+id);
  for(const [id,e] of Object.entries(d.enemies))if(!e.name||!Number.isFinite(e.hp)||e.hp<=0||!Number.isFinite(e.attack)||e.attack<0)throw Error('Invalid enemy '+id);
- if(legacy)for(const m of Object.values(d.maps))for(const e of m.events)validateDialogue(e.nodes,d);
  return d;
 }
-export async function readProject(file){if(!file||file.size>20*1024*1024)throw Error('Select a project under 20 MB');const p=decodeProject(JSON.parse(await file.text()));compileProject(p);return p;}
-
 export function compileNativeProject(project) {
     if (project?.version !== 2 || !/^[a-z0-9_-]{1,64}$/.test(project.id) || !project.scenario || !project.presentation) {
         throw Error('Invalid native project');
     }
     const entities = validateNativeEntities(project);
-    const terrain = compileWorld(project.world,project.tilesets,{validateEvents:false});
+    const terrain = compileWorld(project.world,project.tilesets);
     const definition = {
         ...project.scenario,
         ...terrain,
@@ -84,15 +73,14 @@ export function compileNativeProject(project) {
         moveSpeed:entities.get('player','locomotion').speed,
         bag:entities.get('player','inventory').bag
     };
-    return validateDefinition(definition,project.presentation,false);
+    return validateDefinition(definition,project.presentation);
 }
 
 export async function readNativeProject(file) {
     if (!file || file.size > 20*1024*1024) {
         throw Error('Select a project under 20 MB');
     }
-    const source = JSON.parse(await file.text());
-    const native = source;
+    const native = JSON.parse(await file.text());
     compileNativeProject(native);
     return native;
 }

@@ -9,7 +9,7 @@ export function blockedTile(map, tileset, x, y) {
     return override === true || override === false ? override: !!tileset.tiles[t]?.solid;
 }
 /* JSON map and tileset contract. No game-specific identifiers. */
-export function compileWorld(world, tileset, {validateEvents = true} = {}) {
+export function compileWorld(world, tileset) {
     if (world.version !== 1 || tileset.version !== 1 || !Number.isInteger(tileset.tileSize) || tileset.tileSize < 1) throw Error('Unsupported map format');
     const maps = world.maps, worldLayout = {
     }, solid = Object.keys(tileset.tiles).filter(k => tileset.tiles[k].solid);
@@ -23,9 +23,8 @@ export function compileWorld(world, tileset, {validateEvents = true} = {}) {
             for (const row of grid) for (const cell of row) if (cell !== null && (layer === 'collision' ? typeof cell !== 'boolean': !cell.rect || cell.rect.length !== 4 || !cell.rect.every(Number.isInteger) || cell.rect.some(n => n < 0) || !cell.rect[2] || !cell.rect[3] || !Object.hasOwn(tileset.images, cell.image))) throw Error('Invalid layer cell ' + id + '/' + layer);
         }
         worldLayout[id] = m.world;
-        for (const event of validateEvents ? m.events : []) {
-            if (!Number.isInteger(event.x) || !Number.isInteger(event.y) || !m.tiles[event.y]?.[event.x]) throw Error('Invalid event ' + id);
-            if (event.to && (!maps[event.to.map]?.tiles[event.to.y]?.[event.to.x] || blockedTile(maps[event.to.map], tileset, event.to.x, event.to.y))) throw Error('Invalid gate ' + id);
+        if (Object.hasOwn(m, 'events')) {
+            throw Error('Map events must be stored as entities');
         }
     }
     return {

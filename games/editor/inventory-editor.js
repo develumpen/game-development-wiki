@@ -1,6 +1,6 @@
 import {createElement as el,createButton as button} from './ui.js';
 import {group,number} from './resource-controls.js';
-export function inventoryEditor({parent,scenario,commit,preview,bag=scenario.bag,setItem=(id,count)=>commit(()=>{if(count===0)delete scenario.bag[id];else scenario.bag[id]=count;})}){
+export function inventoryEditor({ parent, scenario, preview, bag, setItem }) {
     const panel=group(parent,'Starting inventory','Items the hero carries when a new game begins.');
     const entries=Object.entries(bag).filter(([id,n])=>n>0&&scenario.items[id]);
     if(!entries.length)el('p',panel,'The hero starts with an empty bag.');

@@ -39,7 +39,7 @@ function createGame(data,records) {
         const world = new World();
         for (const [mapId,map] of Object.entries(data.maps)) {
             for (const event of map.events ?? []) {
-                addEvent(world,event.entityId,event,{mapId,retainSource:false});
+                addEvent(world,event.entityId,event,{mapId});
             }
             delete map.events;
         }

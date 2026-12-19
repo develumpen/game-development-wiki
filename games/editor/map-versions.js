@@ -7,6 +7,7 @@ export function mapVersions(parent,m,{p,mapId,original,study,versions,baselines,
  if(!store){el('p','Map version storage unavailable.',parent);return;}
  const row=el('div',undefined,parent);row.className='editor-bar';
  const label=el('label','Saved map version',row),sel=el('select',undefined,label);
+ sel.setAttribute('aria-label', 'Saved map version');
  el('option','Original / new draft',sel).value='';
  for(const record of store.list(p.id,mapId))if(record.format===mapFormat)el('option',record.version,sel).value=record.version;
  sel.value=versions.get(mapId)||'';
