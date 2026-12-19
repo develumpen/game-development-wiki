@@ -5,6 +5,10 @@ section: "Programming"
 nav_order: 10
 permalink: /topics/engine/
 ---
+## Entity component systems
+
+The [rover workshop]({{ '/topics/ecs/' | relative_url }}) shows how component queries select moving and illuminated objects. [ECS in a playable RPG]({{ '/topics/ecs-gameplay/' | relative_url }}) follows the same ideas through collision, map routes and saves.
+
 ## Separate the project from the editor
 
 An architecture explored in our cross-platform discussions stores maps, dialogue, scripts and assets in a portable project folder. A SwiftUI editor on iPad and Mac can host [CodeMirror](https://codemirror.net/docs/guide/) inside [WKWebView](https://developer.apple.com/documentation/webkit/wkwebview) alongside a Canvas preview. Keep file access in the host. Give game scripts a small interface for input, time and drawing.
