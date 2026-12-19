@@ -134,3 +134,19 @@ test('all study projects initialize natively without losing player extensions',a
         assert.doesNotThrow(()=>compileNativeProject(project));
     }
 });
+
+test('native authoring snapshots retain metadata and category without event aliases',async()=>{
+    const native = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    const authoring = createAuthoringWorld({nativeOnly:true});
+    const project = authoring.restore(native);
+    const id = native.entities.find(record=>record.id!=='player').id;
+    authoring.world.set(id,'metadata',{title:'Native metadata'});
+    authoring.world.set(id,'category',{kind:'object'});
+    const snapshot = authoring.snapshot(project);
+    const components = snapshot.entities.find(record=>record.id===id).components;
+    assert.deepEqual(components.metadata,{title:'Native metadata'});
+    assert.deepEqual(components.category,{kind:'object'});
+    assert.equal(Object.hasOwn(components,'event'),false);
+    authoring.restore(snapshot);
+    assert.deepEqual(authoring.world.get(id,'category'),{kind:'object'});
+});
