@@ -358,7 +358,7 @@ test('native metadata is authoritative over compatibility event fields',()=>{
     world.set('npc','metadata',{kind:'character',label:'Merchant'});
     project.world.maps.town.events[0].label='Stale';
     const snapshot=authoring.snapshot(project);
-    assert.equal(snapshot.entities.find(entity=>entity.id==='npc').components.event.label,'Merchant');
+    assert.equal(snapshot.entities.find(entity=>entity.id==='npc').components.metadata.label,'Merchant');
     authoring.projectViews(project);
     assert.equal(project.world.maps.town.events[0].label,'Merchant');
 });
