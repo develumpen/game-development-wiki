@@ -1,7 +1,6 @@
 import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
 import {encodeMapVersion} from '../engine/map-ecs.js';
 import {decodeProject} from '../engine/project-ecs.js';
-import {encodeProject} from '../engine/project-ecs.js';
 import {createAuthoringWorld} from './authoring-world.js';
 import {ensureEntityIds} from '../engine/entity-ids.js';
 import {characterCommands} from './character-commands.js';
@@ -52,6 +51,12 @@ function cartridgeProject(){
     return authoring.snapshot(p);
 }
 button(bar,'Export JSON',()=>{const exported=authoring.snapshot(p);if(exported.id===willowbrook.id)exported.id='willowbrook-map-editor';compileNativeProject(exported);const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=exported.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported';}).hidden=study;
+button(bar,'Reset local game data',()=>{
+    if(!confirm('Delete all locally saved games, cartridges and map versions for this wiki?'))return;
+    globalThis.ConsoleWrapper.resetLocalData();
+    savedProjectSignature=signature(authoring.snapshot(p));
+    location.reload();
+});
 button(bar,'Validate',()=>{compileNativeProject(authoring.snapshot(p));status.textContent='Project valid';});
 button(bar,'Undo',undoEdit);button(bar,'Redo',redoEdit);
 const file=el('input',undefined,bar);file.type='file';file.accept='.json';file.setAttribute('aria-label','Import project');file.onchange=async()=>{try{const next=await readNativeProject(file.files[0]);change(()=>{p=authoring.restore(next);original=structuredClone(p);originalNative=authoring.snapshot(p);versions.clear();baselines.clear();mapViews.clear();resourceSelections.clear();});}catch(e){status.textContent=e.message;}};
@@ -143,6 +148,6 @@ function render(){authoring.projectViews(p);document.body.classList.remove('rpg-
     return;
  }
  if(section==='Presentation'){presentationEditor({parent:body,project:p,commit:change});return;}
- else{value=authoring.snapshot(p);assign=v=>{const native=v.version===2?v:encodeProject(v);compileNativeProject(native);p=authoring.restore(native);};}
+ else{value=authoring.snapshot(p);assign=v=>{const native=v;compileNativeProject(native);p=authoring.restore(native);};}
  json(body,value,assign);}
 render();
