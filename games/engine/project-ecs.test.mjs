@@ -119,3 +119,18 @@ test('native map replacement rejects duplicate entity identities across maps',as
     assert.throws(()=>applyMapVersion(native,mapId,version));
     assert.equal(native.entities.filter(record=>record.id===source.id).length,1);
 });
+
+import {createNativeStudyProject,studies} from '../../examples/study-maps.js';
+test('all study projects initialize natively without losing player extensions',async()=>{
+    const original = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    original.entities.find(record=>record.id==='player').components.custom = {value:42};
+    for (const id of Object.keys(studies)) {
+        const project = createNativeStudyProject(original,id);
+        assert.equal(project.version,2);
+        assert.deepEqual(Object.keys(project.world.maps),['main']);
+        assert.equal(project.entities.length,1);
+        assert.deepEqual(project.entities[0].components.custom,{value:42});
+        assert.equal(project.entities[0].components.position.map,'main');
+        assert.doesNotThrow(()=>compileNativeProject(project));
+    }
+});
