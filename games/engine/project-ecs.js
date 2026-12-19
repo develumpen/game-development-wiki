@@ -93,17 +93,12 @@ export function encodeAuthoringWorld(project,world) {
         delete map.events;
     }
     result.version = 2;
-    result.entities = serializeWorld(world,{
-        types:undefined
-    }).map(({id,components})=>{
+    result.entities = serializeWorld(world).map(({id,components})=>{
         const source = components.event?.event;
         delete components.category;
         if (id !== 'player') {
             const {entityId,x,y,sprite,nodes,wander,pass,when,to,...metadata} = source ?? {};
             components.event = components.metadata ?? metadata;
-            if (components.interaction?.pass === false && !source) {
-                delete components.interaction.pass;
-            }
             delete components.metadata;
             if (components.interaction) {
                 components.interaction = Object.fromEntries(Object.entries(components.interaction)
