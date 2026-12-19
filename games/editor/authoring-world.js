@@ -1,5 +1,5 @@
 import {applyMapVersion} from '../engine/map-ecs.js';
-import {encodeAuthoringWorld,decodeProject} from '../engine/project-ecs.js';
+import {encodeAuthoringWorld,decodeProject,encodeProject} from '../engine/project-ecs.js';
 import {World} from '../engine/ecs.js';
 import {Component, addEvent, interactionData} from '../engine/scene-ecs.js';
 import {ensureEntityIds} from '../engine/entity-ids.js';
@@ -93,11 +93,17 @@ export function createAuthoringWorld({nativeOnly=false}={}) {
         for (const id of [...world.query()]) {
             world.destroy(id);
         }
-        sync(project);
         if (nativeOnly) {
-            for (const id of world.query(Component.event)) {
-                world.remove(id,Component.event);
+            const records = native.version === 2 ? native.entities : encodeProject(project).entities;
+            for (const {id} of records) world.create(id);
+            for (const map of Object.values(project.world.maps)) {
+                for (const event of map.events) {
+                    world.set(event.entityId,Component.category,{kind:eventKind(event)});
+                }
             }
+            native = {...native,entities:records};
+        } else {
+            sync(project);
         }
         for (const {id,components} of native.entities ?? []) {
             for (const [type,value] of Object.entries(components)) {
