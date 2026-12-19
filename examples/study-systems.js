@@ -1,3 +1,4 @@
+import { moveEntity } from '../games/engine/collision-system.js';
 import { blockedTile } from '../games/engine/world.js';
 
 export function canOccupy(map, tileset, x, y, radius = 4) {
@@ -40,12 +41,8 @@ export function studyMovementSystem(world, {input,dt,map,tileset,width,height,mo
         const oldX = hero.x;
         const oldY = hero.y;
         // The depth study intentionally permits walking behind props.
-        if (mode === 'depth' || canOccupy(map, tileset, nextX, hero.y)) {
-            hero.x = nextX;
-        }
-        if (mode === 'depth' || canOccupy(map, tileset, hero.x, nextY)) {
-            hero.y = nextY;
-        }
+        moveEntity(world,player,nextX-oldX,nextY-oldY,(x,y)=>
+            mode === 'depth' || canOccupy(map,tileset,x,y));
         animation.moving = hero.x !== oldX || hero.y !== oldY;
         animation.walkTime = animation.moving ? animation.walkTime + dt : 0;
     } else if (mode === 'scroll' || mode === 'cache') {
