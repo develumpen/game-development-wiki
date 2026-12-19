@@ -95,6 +95,16 @@
         });
     }
 
+    function resetLocalData(storage = globalThis.localStorage) {
+        const prefixes = ['game-development-wiki:rpg:', 'game-development-wiki:cartridges:', 'game-development-wiki:map-versions:'];
+        const keys = Array.from({length:storage.length}, (_, index) => storage.key(index));
+        for (const key of keys) {
+            if (key && prefixes.some(prefix => key.startsWith(prefix))) {
+                storage.removeItem(key);
+            }
+        }
+    }
+
     const mapVersions = createMapStore();
 
     function resolveMaps(gameId, descriptors, store) {
@@ -181,6 +191,12 @@
                 }
             });
         }
+        action(panel, 'Reset local game data', () => {
+            if (confirm('Delete all locally saved games, cartridges and map versions for this wiki?')) {
+                resetLocalData();
+                location.reload();
+            }
+        });
         const enabledLabel = make('label', panel);
         const enabled = make('input', enabledLabel);
         enabled.type = 'checkbox';
@@ -663,6 +679,7 @@
         mount,
         mapVersions,
         createMapStore,
+        resetLocalData,
         resolveMaps: (gameId, descriptors, store = mapVersions) => resolveMaps(gameId, descriptors, store),
         exampleMapDescriptor,
     };
