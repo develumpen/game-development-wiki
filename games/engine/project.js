@@ -34,7 +34,7 @@ export function validateNativeEntities(project) {
             throw Error('Invalid entity position: '+id);
         }
         if (id === 'player') continue;
-        const destination = world.get(id,'interaction')?.to ?? world.get(id,'event')?.to;
+        const destination = world.get(id,'interaction')?.to;
         if (destination && (!Number.isInteger(destination.x) || !Number.isInteger(destination.y) ||
             !maps[destination.map] || blockedTile(maps[destination.map],project.tilesets,destination.x,destination.y))) {
             throw Error('Invalid entity destination: '+id);
