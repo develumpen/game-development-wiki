@@ -101,6 +101,9 @@ export function encodeAuthoringWorld(project,world) {
         if (id !== 'player') {
             const {entityId,x,y,sprite,nodes,wander,pass,when,to,...metadata} = source ?? {};
             components.event = components.metadata ?? metadata;
+            if (components.interaction?.pass === false && !source) {
+                delete components.interaction.pass;
+            }
             delete components.metadata;
             if (components.interaction) {
                 components.interaction = Object.fromEntries(Object.entries(components.interaction)
