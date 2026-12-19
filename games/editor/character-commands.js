@@ -1,7 +1,7 @@
 import {blockedTile} from '../engine/world.js';
 import {mapEntityCommands} from './map-entity-commands.js';
 
-export function characterCommands(project,commit,selection,kind,world,{projectLegacy=true}={}) {
+export function characterCommands(project,commit,selection,kind,world) {
     const maps = project.world.maps;
     function place(template,sourceId) {
         const spawn = world.get('player','position');
@@ -21,7 +21,7 @@ export function characterCommands(project,commit,selection,kind,world,{projectLe
                         continue;
                     }
                     commit(()=>{
-                        const commands = mapEntityCommands(project,map,world,{projectLegacy});
+                        const commands = mapEntityCommands(project,map,world);
                         const event = sourceId ? commands.duplicate(sourceId,{x,y}) : commands.create({...template,x,y});
                         selection.id = event.entityId;
                         selection.query = '';
@@ -45,7 +45,7 @@ export function characterCommands(project,commit,selection,kind,world,{projectLe
             if (!map) {
                 throw Error('Unknown map entity');
             }
-            commit(()=>mapEntityCommands(project,map,world,{projectLegacy}).remove(record.value));
+            commit(()=>mapEntityCommands(project,map,world).remove(record.value));
         }
     };
 }
