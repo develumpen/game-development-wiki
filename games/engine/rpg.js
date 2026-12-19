@@ -71,7 +71,7 @@ class RPG {
  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const safeKey=k=>!['__proto__','constructor','prototype'].includes(k);
  const invalid=()=>{throw Error('Invalid or incompatible save.');};
- if(!record(save)||![1,2].includes(save.version)||!record(save.state))invalid();
+ if(!record(save)||save.version!==2||!record(save.state))invalid();
  const s=save.state,d=this.data;
  if(typeof s.map!=='string'||!Object.hasOwn(d.maps,s.map)||!Number.isFinite(s.x)||!Number.isFinite(s.y)||s.maxHp!==d.hp||!Number.isFinite(s.hp)||s.hp<=0||s.hp>s.maxHp)invalid();
  if(!record(s.bag)||!record(s.flags)||!record(s.quests))invalid();
@@ -79,7 +79,7 @@ class RPG {
  if(Object.entries(s.flags).some(([k,v])=>!safeKey(k)||typeof v!=='boolean'))invalid();
  if(Object.entries(s.quests).some(([k,v])=>!safeKey(k)||!Object.hasOwn(d.quests,k)||typeof v!=='string'||v.length>120))invalid();
  if(!Array.isArray(save.facing)||save.facing.length!==2||!Object.values(dirs).some(([x,y])=>x===save.facing[0]&&y===save.facing[1])||typeof save.gateLock!=='boolean')invalid();
- const journal=save.version===1?this.migrateJournal(s):{questLog:s.questLog,defeated:s.defeated};
+ const journal={questLog:s.questLog,defeated:s.defeated};
  if(!record(journal.questLog)||!record(journal.defeated))invalid();
  for(const [id,entries] of Object.entries(journal.questLog)){
  if(!safeKey(id)||!Object.hasOwn(d.quests,id)||!Object.hasOwn(s.quests,id)||!Array.isArray(entries)||entries.length>1000)invalid();
@@ -105,19 +105,7 @@ class RPG {
  enemyRecords(){return enemyRecords(this.world,this.playerEntity,this.data);}
  journalEntry(node,map){return journalEntry(this.data,node,map);}
  recordQuestDialogue(node,map,effects){return recordQuestDialogue(this.world,this.playerEntity,this.data,node,map,effects);}
- // Version 1 had flags but no journal. Recover provable milestones and flagged encounters.
- migrateJournal(s){
- const questLog={},defeated={};
- for(const map of Object.keys(this.data.maps))for(const ev of this.sceneEvents(map))for(const node of ev.nodes||[]){
- const effects=node.effects||[],flag=effects.find(e=>e.flag)?.flag;
- if(node.enemy&&flag&&s.flags[flag]===true&&Object.hasOwn(this.data.enemies,node.enemy))defeated[node.enemy]=(defeated[node.enemy]||0)+1;
- for(const effect of effects.filter(e=>e.quest)){
- if(!Object.hasOwn(s.quests,effect.quest))continue;
- if(!(flag?s.flags[flag]===true:s.quests[effect.quest]===effect.status))continue;
- const list=questLog[effect.quest]||=[];list.push(this.journalEntry(node,map));
- }}
- return {questLog,defeated};
- }
+
  count(id){return countSystem.call(this,...arguments);}
  give(id,n=1){return giveSystem.call(this,...arguments);}
  eligible(c={}){return eligibleSystem.call(this,...arguments);}
