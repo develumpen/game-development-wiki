@@ -150,3 +150,12 @@ test('native authoring snapshots retain metadata and category without event alia
     authoring.restore(snapshot);
     assert.deepEqual(authoring.world.get(id,'category'),{kind:'object'});
 });
+
+test('legacy import emits native metadata and native encoding is idempotent',async()=>{
+    const source = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    const native = encodeProject(decodeProject(source));
+    assert.ok(native.entities.filter(record=>record.id!=='player').every(record=>
+        Object.hasOwn(record.components,'metadata')&&!Object.hasOwn(record.components,'event')));
+    assert.deepEqual(encodeProject(native),native);
+    assert.notEqual(encodeProject(native),native);
+});
