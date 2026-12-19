@@ -7,7 +7,7 @@ import { encodeMapVersion, applyMapVersion } from '../games/engine/map-ecs.js';
 import { compileNativeProject } from '../games/engine/project.js';
 import { depthSort } from '../games/engine/rendering.js';
 import { drawAnimatedSprite } from '../games/engine/animation.js';
-import { createStudyProject, studies, mapFormat, studyHasActor } from './study-maps.js';
+import { createNativeStudyProject, studies, mapFormat, studyHasActor } from './study-maps.js';
 
 const projectURL = new URL('../games/willowbrook/project.json', import.meta.url);
 let resources;
@@ -213,7 +213,7 @@ export async function mountStudy(container, id) {
         container.textContent = error.message;
         return;
     }
-    const project = encodeProject(createStudyProject(loaded.project, id));
+    const project = createNativeStudyProject(loaded.project, id);
     compileNativeProject(project);
     const status = document.createElement('p');
     const host = document.createElement('div');
