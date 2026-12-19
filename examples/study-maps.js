@@ -1,4 +1,4 @@
-import {decodeProject,encodeProject} from '../games/engine/project-ecs.js';
+import {decodeProject} from '../games/engine/project-ecs.js';
 
 export const studies = Object.freeze({
     'example-square-no-scroll': {
@@ -96,7 +96,10 @@ export function createNativeStudyProject(original, id) {
         throw Error('Unknown tilemap study: ' + id);
     }
     const study = studies[id];
-    const project = original.version === 2 ? structuredClone(original) : encodeProject(original);
+    if (original?.version !== 2) {
+        throw Error('Native study project required');
+    }
+    const project = structuredClone(original);
     let map;
     if (study.source) {
         map = structuredClone(project.world.maps[study.source]);
