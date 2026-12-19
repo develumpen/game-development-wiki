@@ -1,4 +1,5 @@
 import {createCartridgeStore,cartridgeKey} from '../engine/cartridge-store.js';
+import {encodeMapVersion} from '../engine/map-ecs.js';
 import {decodeProject} from '../engine/project-ecs.js';
 import {encodeProject} from '../engine/project-ecs.js';
 import {createAuthoringWorld} from './authoring-world.js';
@@ -34,7 +35,7 @@ p=authoring.restore(study?encodeProject(p):nativeWillowbrook);
 const versions=new Map(), baselines=new Map();
 const signature=(map)=>JSON.stringify(map);
 let savedProjectSignature=signature(authoring.snapshot(p));
-function dirty(id){return signature(p.world.maps[id])!==(baselines.get(id)??signature(original.world.maps[id]));}
+function dirty(id){return signature(encodeMapVersion(authoring.snapshot(p),id))!==(baselines.get(id)??(original.world.maps[id]?signature(encodeMapVersion(encodeProject(original),id)):undefined));}
 window.addEventListener('beforeunload',e=>{if(signature(authoring.snapshot(p))!==savedProjectSignature){e.preventDefault();e.returnValue='';}});
 const mapViews=new Map();
 const resourceSelections=new Map();
