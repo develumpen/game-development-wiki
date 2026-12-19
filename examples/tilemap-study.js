@@ -1,5 +1,7 @@
 import { blockedTile, drawTerrain, loadTileImages } from '../games/engine/world.js';
-import { compileProject } from '../games/engine/project.js';
+import { encodeProject } from '../games/engine/project-ecs.js';
+import { encodeMapVersion, applyMapVersion } from '../games/engine/map-ecs.js';
+import { compileNativeProject } from '../games/engine/project.js';
 import { depthSort } from '../games/engine/rendering.js';
 import { drawAnimatedSprite } from '../games/engine/animation.js';
 import { createStudyProject, studies, mapFormat, studyHasActor } from './study-maps.js';
@@ -19,22 +21,23 @@ async function loadResources() {
 }
 
 export function studyDescriptor(project) {
-    const original = project.world.maps.main;
+    const native = project.version === 2 ? project : encodeProject(project);
+    const original = native.world.maps.main;
     return {
         name: original.name,
         format: mapFormat,
-        data: original,
+        data: encodeMapVersion(native,'main'),
         editable: true,
         validate(candidate) {
-            if (!candidate || !Array.isArray(candidate.tiles) ||
-                candidate.tiles.length !== original.tiles.length ||
-                candidate.tiles.some(row => typeof row !== 'string' || row.length !== original.tiles[0].length) ||
-                !Array.isArray(candidate.events) || candidate.events.length !== 0) {
+            const map = candidate?.version === 2 ? candidate.map : candidate;
+            const entities = candidate?.version === 2 ? candidate.entities : candidate?.events;
+            if (!map || !Array.isArray(map.tiles) ||
+                map.tiles.length !== original.tiles.length ||
+                map.tiles.some(row => typeof row !== 'string' || row.length !== original.tiles[0].length) ||
+                !Array.isArray(entities) || entities.length !== 0) {
                 return false;
             }
-            const checked = structuredClone(project);
-            checked.world.maps.main = candidate;
-            compileProject(checked);
+            compileNativeProject(applyMapVersion(native,'main',candidate));
             return true;
         },
     };
@@ -211,7 +214,8 @@ function createStudyGame(id, project, images, status) {
         displayWidth: 512,
         debugMaps: { main: studyDescriptor(project) },
         start({ canvas, input, debug }) {
-            map = debug.maps.main;
+            const selected = debug.maps.main;
+            map = selected.version === 2 ? selected.map : selected;
             context = canvas.getContext('2d');
             context.imageSmoothingEnabled = false;
             const loop = now => {
@@ -252,8 +256,8 @@ export async function mountStudy(container, id) {
         container.textContent = error.message;
         return;
     }
-    const project = createStudyProject(loaded.project, id);
-    compileProject(project);
+    const project = encodeProject(createStudyProject(loaded.project, id));
+    compileNativeProject(project);
     const status = document.createElement('p');
     const host = document.createElement('div');
     container.append(host, status);
