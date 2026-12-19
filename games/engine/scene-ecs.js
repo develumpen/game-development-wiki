@@ -68,10 +68,10 @@ export function initializeRuntimeEntities(world, records) {
             }
         }
         if (!world.has(id,Component.metadata)) {
-            world.set(id,Component.metadata,structuredClone(components.event ?? {}));
+            world.set(id,Component.metadata,{});
         }
         if (!world.has(id,Component.interaction)) {
-            world.set(id,Component.interaction,interactionData(components.event ?? {}));
+            world.set(id,Component.interaction,{});
         }
     }
 }
