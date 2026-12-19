@@ -46,7 +46,12 @@ export function initializePlayerComponents(world,player,data,records) {
             world.set(player,type,structuredClone(value));
         }
     }
-    world.set(player,'player',{});
+    for (const type of Object.keys(fields)) {
+        if (components[type]) {
+            world.set(player,type,{...structuredClone(components[type]),...world.get(player,type)});
+        }
+    }
+    world.set(player,'player',{...structuredClone(components.player)});
     world.set(player,'attack',{...structuredClone(components.attack),power:components.attack?.power ?? data.attack});
     world.set(player,'locomotion',{
         ...structuredClone(components.locomotion),
