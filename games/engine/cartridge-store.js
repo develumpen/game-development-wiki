@@ -1,4 +1,3 @@
-import {decodeProject} from './project-ecs.js';
 import {compileNativeProject} from './project.js';
 
 export const cartridgeKey = 'game-development-wiki:cartridges:v1';
@@ -42,9 +41,6 @@ export function createCartridgeStore(storage) {
         compileNativeProject(project);
         return project;
     }
-    function load(id,version) {
-        return decodeProject(loadNative(id,version));
-    }
     function remove(id,version) {
         const records = list();
         const remaining = records.filter(record=>record.id!==id || record.version!==version);
@@ -53,5 +49,5 @@ export function createCartridgeStore(storage) {
         }
         backend().setItem(cartridgeKey,JSON.stringify(remaining));
     }
-    return {list,save,load,loadNative,remove};
+    return {list,save,loadNative,remove};
 }
