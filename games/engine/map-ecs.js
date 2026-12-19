@@ -31,6 +31,11 @@ export function applyMapVersion(native,mapId,version) {
     result.entities.push(...structuredClone(version.entities));
     // Validate entity identity without constructing legacy map event arrays.
     const world = deserializeWorld(result.entities);
+    for (const type of ['player','position','health','attack','locomotion','inventory']) {
+        if (!world.has('player',type)) {
+            throw Error('Missing player component: '+type);
+        }
+    }
     for (const id of world.query()) {
         if (id === 'player') continue;
         const position = world.get(id,'position');
