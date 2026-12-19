@@ -1,4 +1,4 @@
-import {decodeProject} from '../games/engine/project-ecs.js';
+import {decodeProject,encodeProject} from '../games/engine/project-ecs.js';
 
 export const studies = Object.freeze({
     'example-square-no-scroll': {
@@ -91,12 +91,12 @@ export function studyHasActor(study) {
 }
 
 // Each example owns its map while reusing the game's tileset and animations.
-export function createStudyProject(original, id) {
+export function createNativeStudyProject(original, id) {
     if (!Object.hasOwn(studies, id)) {
         throw Error('Unknown tilemap study: ' + id);
     }
     const study = studies[id];
-    const project = decodeProject(structuredClone(original));
+    const project = original.version === 2 ? structuredClone(original) : encodeProject(original);
     let map;
     if (study.source) {
         map = structuredClone(project.world.maps[study.source]);
@@ -108,10 +108,17 @@ export function createStudyProject(original, id) {
         };
     }
     map.name = study.name;
-    map.events = [];
+    delete map.events;
     project.id = id;
     project.scenario.title = study.name;
-    project.scenario.spawn = { map: 'main', x: study.spawn[0], y: study.spawn[1] };
+    const player = project.entities.find(record=>record.id==='player');
+    player.components.position = {map:'main',x:study.spawn[0],y:study.spawn[1]};
+    project.entities = [player];
     project.world.maps = { main: map };
     return project;
+}
+
+// Compatibility projection for older editor consumers.
+export function createStudyProject(original,id) {
+    return decodeProject(createNativeStudyProject(original,id));
 }
