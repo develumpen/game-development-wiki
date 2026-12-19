@@ -33,26 +33,23 @@ test('inventory removes empty stacks and healing is capped',()=>{
 });
 
 import './rpg.js';
-import {addEvent} from './scene-ecs.js';
-function createGame(data,records) {
-    if (!records) {
-        const world = new World();
-        for (const [mapId,map] of Object.entries(data.maps)) {
-            for (const event of map.events ?? []) {
-                addEvent(world,event.entityId,event,{mapId});
-            }
-            delete map.events;
+function townCharacter(id, dialogue) {
+    return {
+        id,
+        components: {
+            position: { mapId: 'town', x: 2, y: 1 },
+            interaction: { pass: false },
+            dialogue
         }
-        records = serializeWorld(world);
-    }
-    return new globalThis.TileRPG(data,records);
+    };
 }
+
 test('runtime uses authored IDs across movement, dialogue and restore',()=>{
     const event={entityId:'npc:one',x:2,y:1,nodes:[{lines:['Hello']}]};
-    const game=createGame({
+    const game=new globalThis.TileRPG({
         spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
-        maps:{town:{tiles:['....','....','....'],events:[event]}},solid:[]
-    });
+        maps:{town:{tiles:['....','....','....']}},solid:[]
+    }, [townCharacter(event.entityId, event.nodes)]);
     assert.equal(game.world.has('npc:one','event'),false);
     assert.equal(game.authoredEvents,undefined);
     assert.equal(game.events()[0].entityId,event.entityId);
@@ -125,12 +122,13 @@ test('combat uses attack components and guard reduces retaliation', () => {
 
 import {applyEffects, matchesCondition, activeEvents, findInteraction, selectDialogue} from './interaction-systems.js';
 test('interaction queries and quest effects operate on components', () => {
-    const game = createGame({
+    const game = new globalThis.TileRPG({
         spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
-        maps:{town:{tiles:['....','....','....'],events:[
-            {entityId:'npc',x:2,y:1,nodes:[{when:{flag:'ready'},lines:['Ready']},{lines:['Wait']}]}
-        ]}},solid:[]
-    });
+        maps:{town:{tiles:['....','....','....']}},solid:[]
+    }, [townCharacter('npc', [
+        { when: { flag: 'ready' }, lines: ['Ready'] },
+        { lines: ['Wait'] }
+    ])]);
     const {world,playerEntity:player} = game;
     game.facing = [1,0];
     assert.equal(findInteraction(world,player,activeEvents(world,player)),'npc');
@@ -150,10 +148,10 @@ test('interaction queries and quest effects operate on components', () => {
 import {encodeSave, decodeSave} from './ecs-save.js';
 import './save.js';
 test('ECS save slots reject legacy snapshots and restore player components', () => {
-    const game = createGame({
+    const game = new globalThis.TileRPG({
         spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
-        maps:{town:{tiles:['....','....','....'],events:[]}},solid:[]
-    });
+        maps:{town:{tiles:['....','....','....']}},solid:[]
+    }, []);
     const data = new Map();
     const store = new globalThis.RPGSaveStore('test',()=>({
         getItem:key=>data.get(key) ?? null,
@@ -260,16 +258,22 @@ test('interaction components isolate runtime behavior from authored event data',
 });
 
 test('entity ID interactions support dialogue and map transitions',()=>{
-    const game = createGame({
+    const game = new globalThis.TileRPG({
         spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
         maps:{
-            town:{tiles:['....','....','....'],events:[
-                {entityId:'npc',x:2,y:1,nodes:[{lines:['Hello']}]},
-                {entityId:'gate',x:1,y:2,pass:true,to:{map:'farm',x:1,y:1}}
-            ]},
-            farm:{tiles:['....','....','....'],events:[]}
-        },solid:[]
-    });
+            town:{tiles:['....','....','....']},
+            farm: { tiles: ['....', '....', '....'] }
+        }, solid: []
+    }, [
+        townCharacter('npc', [{ lines: ['Hello'] }]),
+        {
+            id: 'gate',
+            components: {
+                position: { mapId: 'town', x: 1, y: 2 },
+                interaction: { pass: true, to: { map: 'farm', x: 1, y: 1 } }
+            }
+        }
+    ]);
     game.facing = [1,0];
     assert.equal(game.nearbyEntity(),'npc');
     game.button('a');
@@ -287,7 +291,7 @@ test('runtime initializes serialized scene components and restores them on reset
         dialogue:[{lines:['Serialized']}],
         custom:{value:42}
     }}];
-    const game = createGame({
+    const game = new globalThis.TileRPG({
         spawn:{map:'town',x:1,y:1},hp:10,attack:2,bag:{},items:{},quests:{},enemies:{},
         maps:{town:{tiles:['....','....','....']}},solid:[]
     },records);

@@ -18,9 +18,10 @@ test('editor round trips native records without duplicating entity state', async
     assert.deepEqual(compileNativeProject(snapshot), compileNativeProject(source));
     const restored = authoring.restore(JSON.parse(JSON.stringify(snapshot)));
     assert.deepEqual(authoring.snapshot(restored), snapshot);
+    const before = authoring.snapshot(restored);
     snapshot.entities.find(record => record.id !== 'player').components.position.mapId = 'missing-map';
     assert.throws(() => authoring.restore(snapshot), /Unknown entity map/);
-    assert.deepEqual(authoring.snapshot(restored), authoring.snapshot(project));
+    assert.deepEqual(authoring.snapshot(restored), before);
     assert.notEqual(authoring.world.get(snapshot.entities[1].id, 'position').mapId, 'missing-map');
 });
 
