@@ -108,7 +108,13 @@ export function createAuthoringWorld({nativeOnly=false}={}) {
         for (const {id,components} of native.entities ?? []) {
             for (const [type,value] of Object.entries(components)) {
                 if (type === Component.event) {
-                    world.set(id,Component.metadata,structuredClone(value));
+                    const {pass,when,to,...metadata} = value;
+                    if (!Object.hasOwn(components,Component.metadata)) {
+                        world.set(id,Component.metadata,structuredClone(metadata));
+                    }
+                    if (!Object.hasOwn(components,Component.interaction)) {
+                        world.set(id,Component.interaction,interactionData(value));
+                    }
                     continue;
                 }
                 const restored = structuredClone(value);
