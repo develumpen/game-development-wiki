@@ -1,3 +1,4 @@
+import { World, runSystems } from '../games/engine/ecs.js';
 import { blockedTile, drawTerrain, loadTileImages } from '../games/engine/world.js';
 import { encodeProject } from '../games/engine/project-ecs.js';
 import { encodeMapVersion, applyMapVersion } from '../games/engine/map-ecs.js';
@@ -95,12 +96,13 @@ function createStudyGame(id, project, images, status) {
     const actorVisible = studyHasActor(study);
     const spawn = { x: (study.spawn[0] + 0.5) * size, y: (study.spawn[1] + 0.5) * size };
     let map, context, frame;
-    let hero = { ...spawn };
-    let direction = 'hero';
-    let camera = { x: 0, y: 0 };
+    const world = new World();
+    const player = world.create('player');
+    const viewport = world.create('camera');
+    world.set(player,'position',{...spawn});
+    world.set(player,'animation',{direction:'hero',moving:false,walkTime:0});
+    world.set(viewport,'position',{x:0,y:0});
     let previous = 0;
-    let walkTime = 0;
-    let moving = false;
     let paused = false;
     let collisionOverlay = false;
     let grid = false;
@@ -113,8 +115,11 @@ function createStudyGame(id, project, images, status) {
     surface.height = height;
     const surfaceContext = surface.getContext('2d');
 
-    function update(input, dt) {
-        moving = false;
+    function movementSystem(world, {input,dt}) {
+        const hero = world.get(player,'position');
+        const camera = world.get(viewport,'position');
+        const animation = world.get(player,'animation');
+        animation.moving = false;
         if (paused) {
             return;
         }
@@ -127,7 +132,7 @@ function createStudyGame(id, project, images, status) {
         dx /= length;
         dy /= length;
         if (actorVisible) {
-            direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') :
+            animation.direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') :
                 (dy < 0 ? 'back' : 'hero');
             const distance = 64 * dt;
             const nextX = Math.max(4, Math.min(map.tiles[0].length * size - 4, hero.x + dx * distance));
@@ -141,8 +146,8 @@ function createStudyGame(id, project, images, status) {
             if (mode === 'depth' || canOccupy(map, tileset, hero.x, nextY)) {
                 hero.y = nextY;
             }
-            moving = hero.x !== oldX || hero.y !== oldY;
-            walkTime = moving ? walkTime + dt : 0;
+            animation.moving = hero.x !== oldX || hero.y !== oldY;
+            animation.walkTime = animation.moving ? animation.walkTime + dt : 0;
         } else if (mode === 'scroll' || mode === 'cache') {
             camera.x += dx * 96 * dt;
             camera.y += dy * 96 * dt;
@@ -152,6 +157,9 @@ function createStudyGame(id, project, images, status) {
     }
 
     function render(seconds) {
+        const hero = world.get(player,'position');
+        const camera = world.get(viewport,'position');
+        const {direction,moving,walkTime} = world.get(player,'animation');
         const targetX = mode === 'collision' ? hero.x - width / 2 : camera.x;
         const targetY = mode === 'collision' ? hero.y - height / 2 : camera.y;
         const view = { ...cameraPosition(map, size, width, height, targetX, targetY), w: width, h: height };
@@ -221,7 +229,7 @@ function createStudyGame(id, project, images, status) {
             const loop = now => {
                 const dt = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
                 previous = now;
-                update(input, dt);
+                runSystems(world,[movementSystem],{input,dt});
                 render(now / 1000);
                 frame = requestAnimationFrame(loop);
             };
@@ -232,8 +240,8 @@ function createStudyGame(id, project, images, status) {
             if (button === 'a') {
                 collisionOverlay = !collisionOverlay;
             } else if (button === 'b') {
-                hero = { ...spawn };
-                camera = { x: 0, y: 0 };
+                world.set(player,'position',{...spawn});
+                world.set(viewport,'position',{x:0,y:0});
             } else if (button === 'select') {
                 grid = !grid;
             } else if (button === 'start') {
