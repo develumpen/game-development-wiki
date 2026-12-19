@@ -159,3 +159,14 @@ test('legacy import emits native metadata and native encoding is idempotent',asy
     assert.deepEqual(encodeProject(native),native);
     assert.notEqual(encodeProject(native),native);
 });
+
+test('bundled Willowbrook contains canonical native interaction records',async()=>{
+    const project = JSON.parse(await readFile(new URL('../willowbrook/project.json',import.meta.url),'utf8'));
+    for (const {id,components} of project.entities) {
+        if (id==='player') continue;
+        assert.ok(Object.hasOwn(components,'metadata'));
+        assert.ok(Object.hasOwn(components,'interaction'));
+        assert.equal(Object.hasOwn(components,'event'),false);
+    }
+    assert.doesNotThrow(()=>compileNativeProject(project));
+});
