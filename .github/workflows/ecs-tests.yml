@@ -2,6 +2,7 @@ name: ECS regression tests
 on:
   push:
     paths:
+      - 'examples/**'
       - 'games/engine/**'
       - 'games/editor/**'
       - 'games/willowbrook/**'
@@ -9,6 +10,7 @@ on:
   pull_request:
     paths:
       - 'games/**'
+      - 'examples/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +23,6 @@ jobs:
         with:
           node-version: '26.x'
           check-latest: true
-      - run: node --test games/engine/ecs.test.mjs games/engine/project-ecs.test.mjs games/editor/authoring-world.test.mjs
+      - run: node --test games/engine/ecs.test.mjs games/engine/project-ecs.test.mjs games/editor/authoring-world.test.mjs examples/study-systems.test.mjs
       - run: node --check games/willowbrook/game.js
       - run: node --check games/editor/editor.js
