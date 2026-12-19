@@ -95,11 +95,11 @@ export function encodeAuthoringWorld(project,world) {
     result.version = 2;
     result.entities = serializeWorld(world).map(({id,components})=>{
         const source = components.event?.event;
-        delete components.category;
+        // Category is authored data, not a transient editor projection.
         if (id !== 'player') {
             const {entityId,x,y,sprite,nodes,wander,pass,when,to,...metadata} = source ?? {};
-            components.event = components.metadata ?? metadata;
-            delete components.metadata;
+            components.metadata = components.metadata ?? metadata;
+            delete components.event;
             if (components.interaction) {
                 components.interaction = Object.fromEntries(Object.entries(components.interaction)
                     .filter(([key,value])=>value !== undefined &&
